@@ -9,6 +9,7 @@ from pathlib import Path
 import pyghidra
 
 from elenchus.check import CHECKS, WARNINGS, close_stale_runs
+from elenchus.claims.cli import add_parser as add_verify_parser
 from elenchus.corpus.build import load_manifest
 from elenchus.corpus.cli import cmd_build_corpus
 from elenchus.corpus.dataset import (
@@ -484,6 +485,9 @@ def build_parser():
         help="also record strings that no function references",
     )
     scan.set_defaults(func=cmd_scan)
+
+    # The user's command: test one claim (docs/equivalence.md).
+    add_verify_parser(sub)
 
     v0 = sub.add_parser(
         "verify-v0",
