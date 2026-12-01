@@ -1,0 +1,281 @@
+# Equivalence claims - design and protocol
+
+Written 2 December, before any equivalence code exists. As with
+`docs/verifier.md`, what is decided here is decided before it is built, so
+the building can be measured against it. Thresholds written here are not
+relaxed afterwards.
+
+## Why this claim, and why now
+
+Until now a claim had one source: the encoder's ranking of reference
+functions. That made the verifier's value hostage to a long chain - a corpus,
+a trained model, a database of reference builds - and none of it reached a
+user until all of it worked. The chain also broke: the trained model and the
+corpus database were lost with the machine they lived on (1 December), and
+only the code, the recipes and the measurements in these documents survive.
+
+The verifier itself never depended on where a claim came from. Its whole
+discipline - run both, compare only what both define, never refute on a
+difference we caused - is about two functions, `Q` and `K`, and an input.
+So the centre moves: Elenchus is first **a verifier of behavioural claims
+about functions in a binary**, and the first claim it serves is the one the
+field now produces at scale and cannot check:
+
+> *"This C code does what that function does."*
+
+Decompilers and language models write such code every day. Research that
+checks it (DecompileBench, PCodeTrans, CODEFUSE-DeBench) swaps the function
+back into the whole program and runs the program's own tests or a fuzzing
+campaign; it needs a runnable program, tests, and usually Linux. Elenchus
+checks one function, with no tests, on a Windows binary, and when it says
+*refuted* it hands back the input that proves it.
+
+Naming does not go away. Identity claims (`docs/verifier.md`) remain a mode
+of the same verifier, and a name proposal is itself testable as soon as a
+proposer supplies the reference: a language model over MCP proposes, the
+verifier judges. The project's own encoder returns after the corpus is
+rebuilt at a larger scale (the data, not the model, was its limit:
+`docs/experiments.md`, F11 and the 11M run).
+
+## The claim
+
+> **Q ≡ S:f.** The function at address `a` in binary `B` behaves as the
+> function `f` defined in the C source `S`.
+
+- `Q` is the function in the user's binary. Nothing is known about it but
+  its address.
+- `S` is C source supplied with the claim. It may hold more than `f`: types,
+  helpers, constant tables. It must be **self-contained**: it compiles and
+  links with nothing but the C runtime, whose imports the stubs serve.
+- `K` is `f` compiled by Elenchus from `S`, with a pinned toolchain (below).
+  `K`'s debug information gives its **signature**, and the signature defines
+  the experiment, exactly as the reference's did for identity: how many
+  arguments, which are pointers, which are floating point, how wide the
+  return is. The claim therefore carries its own signature; there is one,
+  and it is recorded with the verdict.
+
+A claim that does not compile or link is **inconclusive** ("the claim does
+not build"), never refuted. A claim is a statement about `Q`; a typo in `S`
+says nothing about `Q`.
+
+### How K is built
+
+- Toolchain: the corpus toolchain, MinGW-w64 GCC 13, `x86_64-w64-mingw32`.
+  Its exact version is recorded with every verdict.
+- Flags: the corpus flags (`-g -fno-omit-frame-pointer -fno-stack-protector
+  -fno-PIE`), `-shared -Wl,--exclude-all-symbols`, `-Werror=return-type`
+  (E5), and **`-O0`**.
+- Why `-O0`: the claim is a statement about C semantics. At `-O0` the
+  compiler takes the code most literally and exploits the least undefined
+  behaviour, so `K` is the closest executable reading of what the claim
+  says. The opposite choice would let the optimiser decide the meaning of a
+  claim with undefined behaviour in it. V0-E measures that the verdict does
+  not depend on this choice for true claims (K at `-O2` as a control).
+- Builds are cached by the hash of (source, toolchain version, flags).
+
+### What compiling K adds to the risks
+
+`docs/verifier.md` lists nine ways two compilations of one function can
+look different. All nine still hold, and their answers are unchanged:
+the same harness, the same `compare`, the same stubs. Compiling `K` from a
+claim adds four that identity did not have.
+
+- **E1 - The claim's signature can be wrong.** The claimant wrote `f`'s
+  types; nobody checked them against `Q`. If `f` says `long long` and `Q`
+  returns `int`, the upper half of `Q`'s RAX is whatever was last computed
+  there, and it differs from `K`'s. That is a real difference between `Q`
+  and the claim as written, so it may refute - but the report must say
+  **which observation** refuted (return, and which bytes; written memory,
+  and where; an effect), so a refutation on the upper bits of a return reads
+  as "your signature is wrong", not "your code is wrong". Tested on true
+  claims by construction: V0-E's claims carry the right signature, so any
+  refutation there is a false refutation whatever its cause.
+- **E2 - Globals belong to different binaries.** For identity, `Q` and `K`
+  were built from the same source, so their initialised data agreed. A
+  claim's globals are the claimant's: `S` may declare a table that `B` holds
+  with other contents, or a variable that `B`'s program sets at run time.
+  V0-E cannot see this risk, because its `Q` and `K` come from one source.
+  So it is closed by a rule written now, before measurement: **an input on
+  which `K` reads its own writable data (`.data`, `.bss`) is inconclusive**.
+  Read-only data (`.rdata`: string literals, `const` tables) is part of what
+  the claim states and stays observable. The census counts how often the
+  rule fires on V0-E, so its cost is measured, not guessed.
+- **E3 - Q calls functions the claim does not have.** `Q` may call helpers
+  in `B`; `S` must carry its own copies or the claim does not link
+  (inconclusive). Binding `S`'s declarations to `B`'s functions is v2.
+- **E4 - K's runtime is not Q's.** `K` links MinGW's C runtime; `Q` may have
+  been built by MSVC with the UCRT. Every runtime call goes through the same
+  stubs on both sides, so the two runtimes never run. What remains is code
+  the compiler emits inline (struct copies, intrinsics), which is behaviour
+  of `Q` and `K` themselves and is compared as such. The cross-compiler case
+  is measured when MSVC builds exist (v1.x); until then the report says
+  that `Q` was not built by the toolchain the measurements cover.
+- **E5 - The claim can leave its return undefined.** Found by the smoke
+  test below, before this protocol was committed. A non-void `f` that can
+  reach its closing brace without a `return` returns whatever is in RAX: in
+  C, nothing. `K` at `-O0` and `Q` at `-O3` then leave different values
+  there, and the comparison of a pointer return's null-ness (F40) refutes a
+  claim built from the very source `Q` was compiled from. Answer: `K` is
+  built with **`-Werror=return-type`**, so such a claim does not build and
+  is inconclusive ("the claim does not define its return"). The flag must
+  not be combined with `-w`, which silences it. Not the seed rule (F33): the
+  value Q leaves is the harness's entry RAX, the same for both seeds.
+
+## Verdicts and the certificate
+
+The verdicts are those of `docs/verifier.md`: refuted, survived (feasible
+paths), survived on forced paths only, inconclusive. Each verdict is written
+as a **certificate**, a JSON document that is also the contract of the CLI,
+the GUI and the MCP server:
+
+- the claim: binary hash and address, source hash and the source itself,
+  function name, the signature `K`'s debug information gave;
+- the target (below), the toolchain and flags, Elenchus's version and commit;
+- the seed, the budget, the inputs;
+- for a refutation: the refuting input, what `Q` and `K` each produced, and
+  the observation that differed (return - with the differing bits; memory -
+  with buffer, offset and bytes; effect - with its name);
+- for a survival: its mass (bytes compared, whether a return was compared)
+  and whether it rests on forced paths;
+- for inconclusive: the reason, per input;
+- a schema version.
+
+`elenchus verify --replay certificate.json` rebuilds `K`, reruns every
+input and must reproduce the certificate exactly. The 2-second wall clock is
+the one recorded exception, as before.
+
+## Targets: one format today, more by design
+
+A **target** is everything that ties the verifier to one kind of binary:
+
+| part | today (`pe-x86_64-win64`) | what changes for another target |
+|---|---|---|
+| format | PE loader (`harness.Loader`, F47) | ELF loader, raw firmware image |
+| architecture | x86-64, Unicorn `UC_ARCH_X86` | AArch64, ARM, MIPS: another Unicorn mode and decoder |
+| calling convention | Win64 (`abi.py`) | System V AMD64, AAPCS64 |
+| address-space policy | user space ends at `0x8000_0000_0000` (F48) | the target OS's own limit |
+| runtime | MinGW/MSVC C runtime imports, by name (`stubs.py`) | glibc/musl through the PLT |
+| K's toolchain | `x86_64-w64-mingw32-gcc` | `gcc`, `aarch64-linux-gnu-gcc` |
+| debug information | DWARF in PE (`dwarf.py`) | DWARF in ELF (`pyelftools`, already a dependency) |
+
+Rules, decided now so that no later migration is needed (the lesson of
+`event_links.entity_kind`, whose CHECK constraint can only be widened by
+rebuilding the table):
+
+1. Every claim, verdict and certificate carries a `target` field from the
+   first version, and a `kind` field (`identity`, `equivalence`, later
+   `patch`, `algorithm`).
+2. The harness's target-specific parts move behind one interface, one
+   module per target; `compare`, the inputs and the census stay
+   target-free. The refactor changes no verdict: it is checked by V0/R0
+   before/after, byte for byte, as F47 was.
+3. **A target enters only with its own V0 and R0.** A new target is a new
+   calling convention, a new loader and new stubs - every one a way to
+   refute a true claim - so it is measured from zero, never assumed from
+   another target's numbers.
+4. v1 ships `pe-x86_64-win64`. The first addition is `elf-x86_64-sysv`
+   (v1.x): its V0-E needs nothing but the host `gcc`, because the same
+   source corpus (below) compiles natively.
+
+## V0-E - true claims must not be refuted
+
+The source: **AnghaBench** (github.com/brenocfg/AnghaBench), about a million
+C functions taken from GitHub projects, each made compilable alone by
+synthesised type declarations. It is used for measurement only: nothing from
+it is committed or shipped, and the repository commit it was taken from is
+recorded with every measurement.
+
+The population: functions that compile and link alone at all four levels
+(that is, call nothing but the C runtime), appear in the debug information of
+every build, and have a signature `placement` accepts. The funnel from
+sampled to judged is reported every time.
+
+Each function gives these true claims:
+
+- `Q` at `-O0`, `-O1`, `-O2`, `-O3`; `K` at `-O0` from the same source.
+- Control: `Q` at `-O3`, `K` at `-O2`.
+
+Requirement: **zero refutations**, on at least 3000 functions (12000 claims
+plus controls), so the 95% upper bound on the false-refutation rate is
+below 0.1% per function. A refutation stops the protocol: it is a finding,
+read with the recipe of `docs/verifier.md` before anything else changes.
+
+Also reported: the verdicts by level, the inconclusive reasons, the census
+(E2's rule included), and the survival mass, as for identity.
+
+## R0-E - false claims, and how often they fall
+
+Two families of false claim, each with its own numbers:
+
+1. **Mutants.** `S` with exactly one change, from a fixed list of operators
+   chosen to imitate the mistakes decompilers and language models make:
+   a relational operator replaced (`<` / `<=` / `>` / `>=` / `==` / `!=`),
+   an arithmetic operator replaced (`+` / `-`, `*` / `/`, `<<` / `>>`),
+   `&&` / `||` swapped, a constant changed by ±1, a signed type made
+   unsigned. Changes are made on the syntax tree (pycparser), never by text
+   substitution, so a `-` inside `->` or a string cannot be hit. Up to three
+   mutants per function, drawn from a recorded seed. `Q` is the original at
+   `-O3`, `K` the mutant at `-O0`.
+2. **Neighbours.** `K` is a different function from the sample with the
+   same signature - the R0 of identity, rebuilt for this population.
+
+Some mutants are **equivalent**: the change sits in dead code, or cannot be
+observed on any input. Their survival is not a miss. So every survival of a
+mutant is counted, and a random sample of 50 survivals is read by hand and
+classified (equivalent / not equivalent / unclear); the rate of real misses
+is reported with that sample's interval.
+
+R0-E has no pass threshold. Its numbers are what v1 states about itself in
+"what it cannot do": how often a wrong claim of each kind is refuted,
+survives, or is left undecided.
+
+## The first smoke test (2 December)
+
+Before this protocol was fixed, one question: does the existing verifier,
+unchanged, run claims built this way? A throwaway script (not in the repo)
+sampled AnghaBench files at random, built `Q` at `-O3` and `K` at `-O0`
+from each, and a crude text-substituted mutant, and called `compare` with
+the stubs.
+
+- 300 sampled (seed 0): 212 do not build alone (calls to functions the file
+  only declares), 53 have no debug entry in one of the builds, **35
+  judged**. True claims: **0 refuted**, 21 survived, 14 inconclusive.
+  Mutants built for 10 of them: 9 refuted, 1 survived.
+- 3000 sampled (seed 1, 230 s, one process): 2257 do not build alone, 516
+  have no debug entry, **227 judged**. True claims: 119 survived, 2
+  survived on forced paths only, 105 inconclusive, and **1 refuted** -
+  a false refutation. Mutants built for 77: 41 refuted, 14 survived, 22
+  inconclusive.
+
+The false refutation was `tls_arr_push` (from kphp-kdb), declared
+`void *` with no `return` statement. The `-O3` build is one store and a
+`ret`; the `-O0` build leaves the incremented argument in RAX. One returned
+null and the other did not, and F40 compares a pointer return's
+null-ness. This is E5 above. Measured on the same 227: with
+`-Werror=return-type`, 4 claims no longer build - the refuted one and three
+that were inconclusive anyway - so the rule removes the false refutation
+and costs no survival.
+
+Two things the funnel says. Most of AnghaBench calls functions it only
+declares, so the V0-E population is the leaf end of real code (about one
+file in thirteen here); V0-E reports it as such. And 516 had no debug entry:
+`static` functions the optimiser folded away, which V0-E's builder must keep
+(by compiling the function with external linkage), not drop.
+
+The smoke says the pipeline runs and that nothing broke at first contact. It
+does not replace V0-E: the sample is small, the mutants were made by text
+substitution, and `Q` was built only at `-O3`.
+
+## Order of work
+
+1. This protocol (commit).
+2. `elenchus/claims/`: building `K` (toolchain check, flags, cache), the
+   certificate and its schema, `elenchus verify` for one claim, with tests
+   on the fixtures. Exit codes are designed here: they are the MCP
+   contract.
+3. V0-E and R0-E runners (`elenchus verify-v0e`, `verify-r0e`), the same
+   way as V0/R0: parallel, a JSON report, a smoke script.
+4. V0-E at 3000, R0-E; findings recorded below, as for the verifier.
+5. The local GUI on top of certificates: function list, the two listings
+   side by side, the verdict, and stepping through the refuting input.
+6. The MCP server (`verify_claim`) and an example of use beside an RE agent.
