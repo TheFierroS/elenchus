@@ -1,0 +1,123 @@
+"""Tests for testing an equivalence claim and its certificate.
+
+Q is a function of the O3 fixture (tests/fixtures/emulation/cases.c); the
+claims are C written here. They need MinGW and unicorn and skip without.
+"""
+
+import hashlib
+import json
+import shutil
+from pathlib import Path
+
+import pytest
+
+from elenchus.claims.reference import COMPILER
+from elenchus.claims.verify import SCHEMA, sha256_file, verify_equivalence
+from elenchus.corpus.dwarf import ground_truth
+
+pytestmark = pytest.mark.skipif(shutil.which(COMPILER) is None,
+                                reason=f"{COMPILER} is not installed")
+pytest.importorskip("unicorn")
+
+Q = Path(__file__).parent / "fixtures" / "emulation" / "cases_O3.dll"
+
+TRUE_ADD3 = "int add3(int x, int y, int z) { return 3 * x + y - z; }\n"
+FALSE_ADD3 = "int add3(int a, int b, int c) { return a * 3 + b + c; }\n"
+
+
+def address_of(name):
+    return next(f.address for f in ground_truth(Q) if f.name == name)
+
+
+@pytest.fixture
+def verify(tmp_path):
+    def run(source, function, name=None, **kwargs):
+        return verify_equivalence(Q, address_of(name or function), source,
+                                  function, cache=tmp_path, **kwargs)
+    return run
+
+
+def test_a_true_claim_survives_and_says_what_was_compared(verify):
+    cert = verify(TRUE_ADD3, "add3")
+    assert cert["verdict"] == "survived"
+    assert cert["refutation"] is None
+    assert cert["survival"]["saw_return"] is True
+    assert cert["survival"]["forced_only"] is False
+    assert cert["survival"]["inputs"] == len(cert["results"]) == 6
+
+
+def test_a_false_claim_is_refuted_with_its_counterexample(verify):
+    cert = verify(FALSE_ADD3, "add3")
+    assert cert["verdict"] == "refuted"
+    refutation = cert["refutation"]
+    assert refutation["observation"] == "return value differs"
+    # The counterexample is checkable by hand: Q is a*3 + b - c, the claim
+    # a*3 + b + c, both as 32-bit ints.
+    a, b, c = (v & 0xFFFF_FFFF for v in refutation["args"])
+    q_kind, q_value = refutation["detail"]["Q"]
+    k_kind, k_value = refutation["detail"]["K"]
+    assert q_kind == k_kind == "int"
+    assert q_value == (a * 3 + b - c) & 0xFFFF_FFFF
+    assert k_value == (a * 3 + b + c) & 0xFFFF_FFFF
+    assert cert["results"][-1]["input"] == refutation["input"]
+
+
+def test_the_certificate_records_the_claim_and_how_it_was_tested(verify):
+    cert = verify(TRUE_ADD3, "add3", seed=3, budget=4000, inputs=4)
+    assert cert["schema"] == SCHEMA
+    assert cert["kind"] == "equivalence"
+    assert cert["target"] == "pe-x86_64-win64"
+    claim = cert["claim"]
+    assert claim["binary"]["sha256"] == sha256_file(Q)
+    assert claim["address"] == f"{address_of('add3'):#x}"
+    assert claim["source_sha256"] == hashlib.sha256(TRUE_ADD3.encode()).hexdigest()
+    assert claim["signature"] == "int add3(int, int, int)"
+    assert cert["reference"]["level"] == "O0"
+    assert "-Werror=return-type" in cert["reference"]["flags"]
+    assert cert["reference"]["toolchain"]
+    assert cert["experiment"] == {"seed": 3, "budget": 4000, "inputs": 4}
+    assert len(cert["results"]) == 4
+    assert cert["elenchus"]["version"]
+
+
+def test_the_certificate_is_plain_json(verify):
+    cert = verify(FALSE_ADD3, "add3")
+    assert json.loads(json.dumps(cert)) == cert
+
+
+def test_the_same_claim_gives_the_same_certificate(verify):
+    # No wall clock, no paths that change between runs: replay rests on this.
+    assert verify(FALSE_ADD3, "add3") == verify(FALSE_ADD3, "add3")
+    assert verify(TRUE_ADD3, "add3") == verify(TRUE_ADD3, "add3")
+
+
+def test_a_claim_that_does_not_build_is_inconclusive_with_the_log(verify):
+    cert = verify("int add3(int a, int b, int c) { return a + ; }\n", "add3")
+    assert cert["verdict"] == "inconclusive"
+    assert cert["reason"] == "the claim does not build"
+    assert "error" in cert["build_log"]
+    assert cert["results"] == []
+
+
+def test_a_claim_naming_a_function_its_source_lacks_is_inconclusive(verify):
+    cert = verify(TRUE_ADD3, "add4", name="add3")
+    assert cert["verdict"] == "inconclusive"
+    assert "no function named 'add4'" in cert["reason"]
+
+
+def test_a_variadic_claim_is_declined_not_judged(verify):
+    source = "int vsum(int n, ...) { return n; }\n"
+    cert = verify(source, "vsum")
+    assert cert["verdict"] == "inconclusive"
+    assert cert["reason"].startswith("the verifier declines this signature")
+
+
+def test_an_address_outside_the_binary_is_an_error_not_a_verdict(tmp_path):
+    with pytest.raises(ValueError, match="outside the image"):
+        verify_equivalence(Q, 0x10, TRUE_ADD3, "add3", cache=tmp_path)
+
+
+def test_a_missing_binary_is_an_error_not_a_verdict(tmp_path):
+    with pytest.raises(FileNotFoundError):
+        verify_equivalence(tmp_path / "absent.dll", 0x1000, TRUE_ADD3, "add3",
+                           cache=tmp_path)

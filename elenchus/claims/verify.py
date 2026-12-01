@@ -1,0 +1,171 @@
+"""Testing an equivalence claim, and the certificate that records it.
+
+docs/equivalence.md ("Verdicts and the certificate"). A claim says the
+function at `address` in `binary` behaves as `function` in `source`. This
+module builds K from the source (reference.py), runs Q and K side by side
+through the unchanged verifier (elenchus.emulation.compare), and writes
+everything that decided the verdict into a certificate: a plain JSON-ready
+dict that is also the contract of the CLI, the GUI and the MCP server.
+
+Every outcome is a certificate, including the ones that test nothing: a
+claim that does not build, or whose signature the verifier declines, is
+*inconclusive* with its reason, never an exception and never refuted.
+Exceptions are kept for what is not a claim at all: a binary that is not
+there, an address outside it.
+
+The certificate holds no wall-clock time, so the same claim tested twice
+gives the same certificate, byte for byte; that is what replay checks.
+"""
+
+import hashlib
+from importlib.metadata import PackageNotFoundError
+from importlib.metadata import version as package_version
+from pathlib import Path
+
+from elenchus.claims.reference import (
+    DEFAULT_LEVEL,
+    FLAGS,
+    ClaimDoesNotBuild,
+    build_reference,
+)
+from elenchus.db import code_version
+
+SCHEMA = "elenchus.certificate/1"
+KIND = "equivalence"
+TARGET = "pe-x86_64-win64"   # the only target v1 implements (docs/equivalence.md)
+
+DEFAULT_SEED = 0
+DEFAULT_BUDGET = 5_000       # instructions per run, as V0 and R0 measured it
+DEFAULT_INPUTS = 6
+
+
+def sha256_file(path) -> str:
+    digest = hashlib.sha256()
+    with open(path, "rb") as f:
+        for block in iter(lambda: f.read(1 << 20), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def _elenchus_version() -> str:
+    try:
+        return package_version("elenchus")
+    except PackageNotFoundError:
+        return "unknown"
+
+
+def _plain(value):
+    """A detail value as JSON can hold it: tuples become lists, enums values."""
+    if isinstance(value, dict):
+        return {str(k): _plain(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_plain(v) for v in value]
+    if hasattr(value, "value") and not isinstance(value, (int, float, str)):
+        return value.value
+    return value
+
+
+def _input_record(index, args, result) -> dict:
+    return {
+        "input": index,
+        "args": list(args),
+        "verdict": result.verdict.value,
+        "reason": result.reason,
+        "detail": _plain(result.detail),
+        "compared_bytes": result.compared_bytes,
+        "saw_return": result.saw_return,
+    }
+
+
+def verify_equivalence(binary, address: int, source: str, function: str, *,
+                       level: str = DEFAULT_LEVEL, seed: int = DEFAULT_SEED,
+                       budget: int = DEFAULT_BUDGET,
+                       inputs: int = DEFAULT_INPUTS, cache=None) -> dict:
+    """Test the claim and return its certificate."""
+    from elenchus.emulation.abi import Undecidable, placement
+    from elenchus.emulation.compare import compare
+    from elenchus.emulation.harness import Loader
+    from elenchus.emulation.inputs import input_vectors
+    from elenchus.emulation.stubs import resolver
+
+    binary = Path(binary)
+    if not binary.is_file():
+        raise FileNotFoundError(f"no binary at {binary}")
+    q_loader = Loader(binary)
+    if not q_loader.base <= address < q_loader.base + q_loader.size:
+        raise ValueError(
+            f"address {address:#x} is outside the image "
+            f"({q_loader.base:#x}-{q_loader.base + q_loader.size:#x})")
+
+    certificate = {
+        "schema": SCHEMA,
+        "kind": KIND,
+        "target": TARGET,
+        "verdict": None,
+        "reason": None,
+        "claim": {
+            "binary": {"name": binary.name, "sha256": sha256_file(binary)},
+            "address": f"{address:#x}",
+            "function": function,
+            "source": source,
+            "source_sha256": hashlib.sha256(source.encode()).hexdigest(),
+            "signature": None,
+        },
+        "reference": {"level": level, "flags": list(FLAGS), "compiler": None,
+                      "toolchain": None, "key": None},
+        "experiment": {"seed": seed, "budget": budget, "inputs": inputs},
+        "results": [],
+        "refutation": None,
+        "survival": None,
+        "elenchus": {"version": _elenchus_version(), "commit": code_version()},
+    }
+
+    def inconclusive(reason, **extra):
+        certificate.update(verdict="inconclusive", reason=reason, **extra)
+        return certificate
+
+    try:
+        k = build_reference(source, function, level=level, cache=cache)
+    except ClaimDoesNotBuild as e:
+        return inconclusive(e.reason, build_log=e.log)
+    certificate["claim"]["signature"] = k.signature
+    certificate["reference"].update(compiler=k.toolchain.compiler,
+                                    toolchain=k.toolchain.version, key=k.key)
+
+    if k.abi is None:
+        return inconclusive("the signature has a type the verifier cannot place")
+    try:
+        place = placement(k.abi)
+    except Undecidable as e:
+        return inconclusive(f"the verifier declines this signature: {e}")
+
+    vectors = input_vectors(k.abi, count=inputs, seed=seed)
+    result = compare(q_loader, address, Loader(k.path), k.address, place,
+                     vectors, budget=budget, stub_resolver=resolver)
+
+    certificate["results"] = [_input_record(i, vectors[i], r)
+                              for i, r in enumerate(result.inputs)]
+    certificate["verdict"] = result.verdict.value
+
+    if result.verdict.value == "refuted":
+        at = result.refuting_input
+        refuting = result.inputs[at]
+        certificate["reason"] = refuting.reason
+        certificate["refutation"] = {"input": at, "args": list(vectors[at]),
+                                     "observation": refuting.reason,
+                                     "detail": _plain(refuting.detail)}
+    elif result.verdict.value == "survived":
+        survived = [r for r in result.inputs if r.verdict.value == "survived"]
+        certificate["reason"] = ("agreed only on forced paths"
+                                 if result.forced_only else "agreed")
+        certificate["survival"] = {
+            "inputs": len(survived),
+            "forced_only": result.forced_only,
+            "forced_agreements": result.forced_agreements,
+            "compared_bytes": sum(r.compared_bytes for r in survived),
+            "saw_return": any(r.saw_return for r in survived),
+        }
+    else:
+        reasons = sorted({r.reason for r in result.inputs})
+        certificate["reason"] = "; ".join(reasons) or "no input could be judged"
+    return certificate
