@@ -101,9 +101,24 @@ def test_fewer_sites_than_asked_gives_every_site():
     assert len(mutants("int f(int a) { return a + 1; }\n", "f", count=10)) == 3
 
 
-def test_a_gcc_extension_does_not_parse():
-    source = "int f(int a) __attribute__((pure));\nint f(int a) { return a + 1; }\n"
+def test_a_gcc_extension_pycparser_cannot_read_does_not_parse():
+    source = "int f(int a) { __typeof__(a) t = a; return t + 1; }\n"
     with pytest.raises(CannotMutate, match="does not parse"):
+        mutants(source, "f")
+
+
+def test_a_used_static_function_is_mutated_without_its_attribute(tmp_path):
+    # AnghaBench's form for every static function.
+    source = "__attribute__((used)) static int f(int a) { return a + 1; }\n"
+    made = mutants(source, "f")
+    assert made and all("__attribute__" not in m.source for m in made)
+    assert build_reference(made[0].source, "f", cache=tmp_path).signature == "int f(int)"
+
+
+def test_an_attribute_that_may_change_layout_leaves_the_source_unmutated():
+    source = ("struct s { char c; int x; } __attribute__((aligned(16)));\n"
+              "int f(struct s *p) { return p->x + 1; }\n")
+    with pytest.raises(CannotMutate, match="attribute"):
         mutants(source, "f")
 
 

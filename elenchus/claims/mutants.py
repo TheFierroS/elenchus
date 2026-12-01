@@ -25,6 +25,7 @@ module only makes them.
 
 import copy
 import random
+import re
 import subprocess
 from dataclasses import dataclass
 
@@ -57,12 +58,47 @@ class Mutant:
     change: str      # what changed, e.g. "'<' -> '<=' (line 7)"
 
 
+# GCC attributes pycparser cannot read, and that change neither what the
+# code does nor how its data is laid out; they are removed before parsing.
+# AnghaBench marks every static function `used` (26,052 of a 40,000-file
+# sample). Any other attribute - `aligned` or `packed` change a struct's
+# layout, and a mutant built without one would be refuted for the layout,
+# not for the change - leaves the source unmutated.
+HARMLESS_ATTRIBUTES = frozenset({
+    "used", "unused", "__unused__", "noinline", "always_inline", "noreturn",
+    "weak", "format", "cold", "hot", "warn_unused_result", "nonnull",
+    "deprecated",
+})
+_ATTRIBUTE = re.compile(r"__attribute__\s*\(\(\s*([A-Za-z_]\w*)")
+
+
 def preprocess(source: str, compiler: str = COMPILER) -> str:
     result = subprocess.run([compiler, "-E", "-P", "-x", "c", "-"], input=source,
                             capture_output=True, text=True, timeout=60)
     if result.returncode != 0:
         raise CannotMutate("does not preprocess")
-    return result.stdout
+    text = result.stdout
+    if set(_ATTRIBUTE.findall(text)) - HARMLESS_ATTRIBUTES:
+        raise CannotMutate("an attribute that may change behaviour or layout")
+    return _strip_attributes(text)
+
+
+def _strip_attributes(text: str) -> str:
+    """Remove every __attribute__((...)), balancing the parentheses."""
+    out = []
+    i = 0
+    while (j := text.find("__attribute__", i)) != -1:
+        out.append(text[i:j])
+        k = text.index("(", j)
+        depth = 0
+        while True:
+            depth += {"(": 1, ")": -1}.get(text[k], 0)
+            k += 1
+            if depth == 0:
+                break
+        i = k
+    out.append(text[i:])
+    return "".join(out)
 
 
 def parse(source: str) -> c_ast.FileAST:
