@@ -11,6 +11,7 @@ import json
 import sys
 import types
 from collections import defaultdict
+from collections.abc import Mapping
 
 import pytest
 import torch
@@ -42,6 +43,19 @@ from elenchus.evaluation.store import dataset_fingerprint
 
 MNEMONICS = ["push", "pop", "xor", "imul", "shl", "shr", "add", "sub", "lea", "cmp",
              "test", "and", "or", "not", "neg", "inc", "dec", "sar", "rol", "ror"]
+
+
+def approx_nested(expected):
+    """pytest.approx at every level of a metrics mapping.
+
+    Measurements nest (package_mean, per_package). pytest refuses nested
+    mappings in approx, and before 9.2 an OrderedDict on the outside hid them
+    from that check, so the inner values were compared exactly. Here every
+    number is compared approximately and every key must match.
+    """
+    if isinstance(expected, Mapping):
+        return {key: approx_nested(value) for key, value in expected.items()}
+    return pytest.approx(expected)
 
 
 def add_function(conn, package, name, level, body):
@@ -309,7 +323,7 @@ def test_the_recorded_val_score_is_the_kept_checkpoints(corpus, vocab, tmp_path)
     stored = corpus.execute(
         "SELECT metrics FROM measurements WHERE run_id = ? AND method = ?",
         (summary["run_id"], f"encoder-{summary['run_id']}")).fetchone()[0]
-    assert json.loads(stored) == pytest.approx(again)
+    assert json.loads(stored) == approx_nested(again)
     assert again["mrr"] == pytest.approx(summary["best_val_mrr"])
 
 
@@ -647,11 +661,11 @@ def test_the_start_score_belongs_to_the_starting_weights(corpus, vocab, tmp_path
     queries, pool, gold = retrieval_task(corpus, split="val")
     expected = measure_checkpoint(pretrained, vocab, queries, pool, gold)
 
-    assert summary["start_val_metrics"] == pytest.approx(expected)
+    assert summary["start_val_metrics"] == approx_nested(expected)
     stored = corpus.execute(
         "SELECT metrics FROM measurements WHERE run_id = ? AND method = ?",
         (summary["run_id"], f"encoder-{summary['run_id']}-start")).fetchone()[0]
-    assert json.loads(stored) == pytest.approx(expected)
+    assert json.loads(stored) == approx_nested(expected)
 
 
 def test_the_start_is_never_kept_as_the_best_checkpoint(corpus, vocab, tmp_path,
