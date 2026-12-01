@@ -1,0 +1,178 @@
+"""Building K from a claim's own C source (docs/equivalence.md, "How K is built").
+
+An equivalence claim says that the function at an address in a binary
+behaves as a function `f` of some C source. The verifier cannot run C; it
+runs machine code. So the source is compiled - by a pinned toolchain, with
+fixed flags, at -O0 - into a small DLL, and `f` in that DLL is K. K's debug
+information gives the signature that defines the experiment, exactly as a
+reference build's did for identity claims.
+
+A claim that does not compile, does not link, or does not define `f` is not
+evidence about Q, so it raises ClaimDoesNotBuild and the caller records the
+claim as inconclusive - never refuted.
+
+Builds are cached by the hash of everything that decides their bytes (the
+source, the compiler's version, the flags), so the same claim tested twice
+is compiled once.
+"""
+
+import functools
+import hashlib
+import json
+import os
+import shutil
+import subprocess
+import tempfile
+from dataclasses import dataclass
+from pathlib import Path
+
+from elenchus.corpus.dwarf import ground_truth
+
+COMPILER = "x86_64-w64-mingw32-gcc"
+
+# The corpus flags (elenchus/corpus/build.py), a DLL with nothing exported
+# so the function is found by its debug information, and E5's rule: a
+# non-void function that can end without a return defines no return value,
+# so the claim does not build. Never add -w here: it silences -Werror=.
+FLAGS = (
+    "-g",
+    "-fno-omit-frame-pointer",
+    "-fno-stack-protector",
+    "-fno-PIE",
+    "-shared",
+    "-Wl,--exclude-all-symbols",
+    "-Werror=return-type",
+)
+
+# -O0 by default: the most literal reading of the claim, with the least
+# undefined behaviour exploited. Other levels exist for V0-E's control.
+LEVELS = ("O0", "O1", "O2", "O3")
+DEFAULT_LEVEL = "O0"
+
+COMPILE_TIMEOUT = 60  # seconds; a claim that takes longer does not build
+
+
+class ToolchainMissing(RuntimeError):
+    """The compiler that builds K is not installed."""
+
+
+class ClaimDoesNotBuild(Exception):
+    """The claim's source gives no K to test, so the claim is inconclusive.
+
+    reason is one line for the verdict; log is the compiler's output, kept
+    so the person who wrote the claim can fix it.
+    """
+
+    def __init__(self, reason: str, log: str = ""):
+        super().__init__(reason)
+        self.reason = reason
+        self.log = log
+
+
+@dataclass(frozen=True)
+class Toolchain:
+    compiler: str
+    version: str  # the first line of `--version`, recorded with every verdict
+
+
+@dataclass(frozen=True)
+class Reference:
+    """K: the claimed function, compiled, and what its debug information says."""
+
+    path: Path
+    function: str
+    address: int
+    signature: str
+    abi: dict | None  # None when a type could not be resolved; the verifier
+    #                   then declines the claim, as for any unknown signature
+    level: str
+    key: str          # the cache key, which is also the build's identity
+    toolchain: Toolchain
+
+
+@functools.cache
+def toolchain(compiler: str = COMPILER) -> Toolchain:
+    """The compiler that builds K, or ToolchainMissing if it is absent."""
+    if shutil.which(compiler) is None:
+        raise ToolchainMissing(
+            f"{compiler} is not installed; on Ubuntu: "
+            "sudo apt install gcc-mingw-w64-x86-64")
+    out = subprocess.run([compiler, "--version"], capture_output=True,
+                         text=True, check=True).stdout
+    return Toolchain(compiler, out.splitlines()[0].strip())
+
+
+def cache_dir() -> Path:
+    """Where built references are kept: ELENCHUS_CACHE, else the XDG cache."""
+    if os.environ.get("ELENCHUS_CACHE"):
+        root = Path(os.environ["ELENCHUS_CACHE"])
+    else:
+        root = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache"))
+        root = root / "elenchus"
+    return root / "references"
+
+
+def build_key(source: str, tools: Toolchain, level: str) -> str:
+    """The hash of everything that decides the build's bytes."""
+    material = json.dumps({
+        "source": source,
+        "compiler": tools.compiler,
+        "version": tools.version,
+        "flags": FLAGS,
+        "level": level,
+    }, sort_keys=True)
+    return hashlib.sha256(material.encode()).hexdigest()
+
+
+def compile_source(source: str, level: str = DEFAULT_LEVEL,
+                   cache: Path | None = None,
+                   compiler: str = COMPILER) -> tuple[Path, str, Toolchain]:
+    """Compile the source into a cached DLL; return its path, key and toolchain."""
+    if level not in LEVELS:
+        raise ValueError(f"unknown optimisation level {level!r}")
+    tools = toolchain(compiler)
+    key = build_key(source, tools, level)
+    cache = cache or cache_dir()
+    out = cache / f"{key}.dll"
+    if out.exists():
+        return out, key, tools
+
+    cache.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=cache) as work:
+        src = Path(work) / "claim.c"
+        src.write_text(source)
+        tmp = Path(work) / "claim.dll"
+        try:
+            result = subprocess.run(
+                [tools.compiler, *FLAGS, f"-{level}", "-o", str(tmp), str(src)],
+                capture_output=True, text=True, timeout=COMPILE_TIMEOUT)
+        except subprocess.TimeoutExpired as e:
+            raise ClaimDoesNotBuild(
+                f"the compiler took longer than {COMPILE_TIMEOUT} s") from e
+        if result.returncode != 0:
+            raise ClaimDoesNotBuild("the claim does not build",
+                                    result.stdout + result.stderr)
+        # Atomic: a concurrent build of the same claim, or a crash midway,
+        # never leaves a half-written DLL under the final name.
+        os.replace(tmp, out)
+    return out, key, tools
+
+
+def build_reference(source: str, function: str, level: str = DEFAULT_LEVEL,
+                    cache: Path | None = None,
+                    compiler: str = COMPILER) -> Reference:
+    """Compile the claim's source and find `function` in it: K."""
+    path, key, tools = compile_source(source, level, cache, compiler)
+    found = [f for f in ground_truth(path) if f.name == function]
+    if not found:
+        raise ClaimDoesNotBuild(
+            f"the source defines no function named {function!r}")
+    if len(found) > 1:
+        # Two definitions of one name cannot both be K; guessing one would
+        # be testing a claim nobody made.
+        raise ClaimDoesNotBuild(
+            f"the source defines {function!r} more than once")
+    f = found[0]
+    return Reference(path=path, function=function, address=f.address,
+                     signature=f.signature, abi=f.abi, level=level, key=key,
+                     toolchain=tools)
