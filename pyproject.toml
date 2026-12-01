@@ -58,6 +58,10 @@ verify = [
     # (docs/verifier.md, two tiers). Only used when predicate recording is
     # asked for, so an ordinary run never pays for it.
     "capstone>=5.0",
+    # Mutants for R0-E are made on the syntax tree, never on the text
+    # (docs/equivalence.md); pycparser reads preprocessed C into that tree
+    # and writes it back.
+    "pycparser>=2.22",
 ]
 
 [project.scripts]
