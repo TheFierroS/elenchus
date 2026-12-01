@@ -40,6 +40,24 @@ def test_builds_the_function_and_reads_its_signature(tmp_path):
     assert k.toolchain.version  # recorded with every verdict
 
 
+def test_k_is_built_with_the_claims_rules_in_one_piece():
+    from elenchus.claims.reference import CLAIM_RULES, CORPUS_FLAGS, K_SHAPE
+
+    assert FLAGS == CORPUS_FLAGS + CLAIM_RULES + K_SHAPE
+    assert {"-Werror=return-type", "-fsanitize=undefined",
+            "-fsanitize-trap=undefined"} <= set(CLAIM_RULES)
+    assert "-w" not in FLAGS
+
+
+def test_k_at_o2_is_still_found(tmp_path):
+    # E6's trap paths would be split into a .cold part at -O2 (K_SHAPE).
+    source = "int mix(int a, int b) { return (a << 3) ^ (b * 7); }\n"
+    assert build_reference(source, "mix", level="O2", cache=tmp_path).address
+    # And a static function nothing calls would be dropped.
+    lonely = "static int lonely(int x) { return x + 1; }\n"
+    assert build_reference(lonely, "lonely", level="O2", cache=tmp_path).address
+
+
 def test_a_function_that_can_end_without_returning_does_not_build(tmp_path):
     # E5: its return value is undefined, and two builds disagree about it.
     source = "void *f(void **p) { ++p; *p = 0; }\n"

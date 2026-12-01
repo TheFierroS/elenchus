@@ -13,9 +13,22 @@ pytestmark = pytest.mark.skipif(shutil.which(COMPILER) is None,
 pytest.importorskip("unicorn")
 
 
-def test_q_is_built_without_the_claims_rule_and_keeps_statics():
-    assert "-Werror=return-type" not in Q_FLAGS
+def test_q_is_built_without_the_claims_rules_and_keeps_statics():
+    from elenchus.claims.reference import CLAIM_RULES
+
+    assert not set(CLAIM_RULES) & set(Q_FLAGS)
     assert "-fkeep-static-functions" in Q_FLAGS
+
+
+def test_undefined_behaviour_in_the_source_is_never_held_against_it(tmp_path):
+    # E6, from V0-E's first 5000 files: a shift by the type's width or more
+    # (AnghaBench makes uint64_t an int). -O0 and -O1 and up give different
+    # values, so without the rule all four Q levels refuted a true claim.
+    source = "typedef int u64;\nint hi(u64 x) { return x >> 32; }\n"
+    result = judge_true_claims(source, "hi", cache=tmp_path)
+    assert result.refuted == 0
+    assert {c["reason"] for c in result.claims} == {
+        "the claim's code has undefined behaviour on this input"}
 
 
 def test_five_true_claims_per_function_with_the_control():

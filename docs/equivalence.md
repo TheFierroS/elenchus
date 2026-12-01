@@ -63,8 +63,11 @@ says nothing about `Q`.
 - Toolchain: the corpus toolchain, MinGW-w64 GCC 13, `x86_64-w64-mingw32`.
   Its exact version is recorded with every verdict.
 - Flags: the corpus flags (`-g -fno-omit-frame-pointer -fno-stack-protector
-  -fno-PIE`), `-shared -Wl,--exclude-all-symbols`, `-Werror=return-type`
-  (E5), and **`-O0`**.
+  -fno-PIE`), `-shared -Wl,--exclude-all-symbols`, the claim's own rules -
+  `-Werror=return-type` (E5), `-fsanitize=undefined -fsanitize-trap=undefined`
+  (E6) - `-fno-reorder-blocks-and-partition` (E6's note), and **`-O0`**.
+  Anything that stands for a binary's code (V0-E's `Q`) is built with the
+  corpus flags alone.
 - Why `-O0`: the claim is a statement about C semantics. At `-O0` the
   compiler takes the code most literally and exploits the least undefined
   behaviour, so `K` is the closest executable reading of what the claim
@@ -120,6 +123,31 @@ claim adds four that identity did not have.
   is inconclusive ("the claim does not define its return"). The flag must
   not be combined with `-w`, which silences it. Not the seed rule (F33): the
   value Q leaves is the harness's entry RAX, the same for both seeds.
+- **E6 - The claim's code can be undefined on an input.** Found by V0-E's
+  first run over 5000 files (2 December): 17 true claims refuted, in 6
+  functions, every one with `Q` at `-O1` or above against `K` at `-O0` and
+  none in the `-O3`/`-O2` control. jsdtoa's `multiply` is the clearest:
+  AnghaBench declares `uint64_t` an `int`, so `x.f >> 32` shifts by the
+  type's width, which C leaves undefined; x86 masks the count, so `-O0`
+  does not shift at all, while `-O1` folds the expression another way. The
+  value differs in the bits of `f` and agrees in `e`. This is item 3 of
+  `docs/verifier.md` in a new form: the undefined behaviour is in the code,
+  not only in the inputs. Answer: `K` is built with
+  **`-fsanitize=undefined -fsanitize-trap=undefined`**. Where the claim's
+  own code would commit undefined behaviour - a shift by the width or
+  more, a signed overflow, a division by zero, a `bool` load of neither 0
+  nor 1 - `K` executes `ud2` instead (no runtime library is needed), the
+  run faults, and the input is inconclusive; the harness labels such a
+  fault, and the certificate says "the claim's code has undefined behaviour
+  on this input". Only `K` carries the traps: the binary does whatever it
+  does. Note: from `-O2` GCC moves the unlikely trap paths into a separate
+  `.cold` part, whose debug information has address ranges and no start
+  address, so `K` is also built with `-fno-reorder-blocks-and-partition`.
+  Measured on the same 5000 files, before and after: refuted 17 -> 0;
+  feasible survivals 2194 -> 2146 (-2.2%), the loss being inputs on which
+  the claim's C was undefined; survivals on forced paths only 96 -> 22,
+  since a path forced on invented data reaches undefined behaviour easily;
+  time unchanged.
 
 ## Verdicts and the certificate
 
@@ -282,17 +310,34 @@ substitution, and `Q` was built only at `-O3`.
   generator does not have them. Changing the inputs changes measured
   identity verdicts too, so it waits for its own protocol and a census on
   V0-E: how many claims gain a feasible survival, and that none is refuted.
+- **EQ2 - A function split into hot and cold parts is not found.** GCC can
+  move a function's unlikely paths into a `.cold` part from `-O2`; its
+  debug information then gives address ranges and no `DW_AT_low_pc`, and
+  `dwarf.py` reads only the latter. For `K` the split is turned off (E6's
+  note); for `Q`, which stands for a real binary, it must be read instead:
+  3 of V0-E's first 5000 files were lost to it at `-O2`/`-O3`. The same
+  gap is in the identity corpus's ground truth.
+- **EQ3 - E6 and claims from decompilers.** A decompiler writes `int`
+  arithmetic where the binary simply wraps; E6 makes every input on which
+  that C overflows inconclusive, though the binary's behaviour there is
+  defined. Building `K` with `-fwrapv` would define it instead, but then a
+  claim is no longer read as the C standard reads it. The choice waits for
+  a measurement on decompiled claims (S16), with its own protocol.
 
 ## Order of work
 
-1. This protocol (commit).
-2. `elenchus/claims/`: building `K` (toolchain check, flags, cache), the
-   certificate and its schema, `elenchus verify` for one claim, with tests
-   on the fixtures. Exit codes are designed here: they are the MCP
-   contract.
-3. V0-E and R0-E runners (`elenchus verify-v0e`, `verify-r0e`), the same
-   way as V0/R0: parallel, a JSON report, a smoke script.
-4. V0-E at 3000, R0-E; findings recorded below, as for the verifier.
-5. The local GUI on top of certificates: function list, the two listings
+1. This protocol. *Done.*
+2. `elenchus/claims/`: building `K`, the certificate, `elenchus verify` and
+   `elenchus replay`. *Done.*
+3. V0-E and R0-E runners (`elenchus verify-v0e`, `verify-r0e`) and
+   `experiments/smoke_equivalence.sh`. *Done; E6 found by their first run.*
+4. V0-E on the full sample (40,000 files, about 6,800 functions judged) and
+   R0-E; recorded below under "Measured".
+5. E2's rule - an input on which `K` reads its own writable data is
+   inconclusive - decided above and **not yet built**. V0-E cannot show
+   its need (its `Q` and `K` share a source), so it is built with a test of
+   its own before any claim from outside the corpus is trusted.
+6. EQ1, the inputs' missing small positives, with its own protocol.
+7. The local GUI on top of certificates: function list, the two listings
    side by side, the verdict, and stepping through the refuting input.
-6. The MCP server (`verify_claim`) and an example of use beside an RE agent.
+8. The MCP server (`verify_claim`) and an example of use beside an RE agent.

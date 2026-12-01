@@ -31,6 +31,9 @@ from elenchus.claims.reference import (
 from elenchus.db import code_version
 
 SCHEMA = "elenchus.certificate/1"
+
+# E6 (docs/equivalence.md): K traps where the claim's own C is undefined.
+UB_REASON = "the claim's code has undefined behaviour on this input"
 KIND = "equivalence"
 TARGET = "pe-x86_64-win64"   # the only target v1 implements (docs/equivalence.md)
 
@@ -65,12 +68,23 @@ def _plain(value):
     return value
 
 
+def _reason(result) -> str:
+    """The input's reason, saying so when K stopped at an E6 trap."""
+    from elenchus.emulation.harness import UB_TRAP
+
+    detail = result.detail.get("detail") if isinstance(result.detail, dict) else None
+    if (result.reason == "K fault" and isinstance(detail, str)
+            and detail.startswith(UB_TRAP)):
+        return UB_REASON
+    return result.reason
+
+
 def _input_record(index, args, result) -> dict:
     return {
         "input": index,
         "args": list(args),
         "verdict": result.verdict.value,
-        "reason": result.reason,
+        "reason": _reason(result),
         "detail": _plain(result.detail),
         "compared_bytes": result.compared_bytes,
         "saw_return": result.saw_return,
@@ -166,6 +180,6 @@ def verify_equivalence(binary, address: int, source: str, function: str, *,
             "saw_return": any(r.saw_return for r in survived),
         }
     else:
-        reasons = sorted({r.reason for r in result.inputs})
+        reasons = sorted({_reason(r) for r in result.inputs})
         certificate["reason"] = "; ".join(reasons) or "no input could be judged"
     return certificate

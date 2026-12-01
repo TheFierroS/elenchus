@@ -19,7 +19,7 @@ always known.
 from dataclasses import dataclass, field
 
 from elenchus.claims.reference import (
-    FLAGS,
+    CORPUS_FLAGS,
     LEVELS,
     ClaimDoesNotBuild,
     compile_source,
@@ -27,12 +27,11 @@ from elenchus.claims.reference import (
 from elenchus.claims.verify import DEFAULT_BUDGET, DEFAULT_INPUTS, DEFAULT_SEED
 from elenchus.corpus.dwarf import ground_truth
 
-# Q is built as a real binary is: the corpus flags, without the rule that is
-# only the claim's (E5: -Werror=return-type), and keeping static functions
-# the optimiser would fold away when nothing in the file calls them - the
-# 516 of 3000 the smoke test lost (docs/equivalence.md).
-Q_FLAGS = tuple(f for f in FLAGS if f != "-Werror=return-type") + (
-    "-fkeep-static-functions",)
+# Q is built as a real binary is: the corpus flags, none of the rules that
+# are only the claim's (E5, E6), and keeping static functions the optimiser
+# would fold away when nothing in the file calls them - the 516 of 3000 the
+# smoke test lost (docs/equivalence.md).
+Q_FLAGS = CORPUS_FLAGS + ("-fkeep-static-functions",)
 
 # (Q level, K level) for every true claim one function gives.
 CLAIMS = tuple((level, "O0") for level in LEVELS) + (("O3", "O2"),)

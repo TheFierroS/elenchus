@@ -30,19 +30,44 @@ from elenchus.corpus.dwarf import ground_truth
 
 COMPILER = "x86_64-w64-mingw32-gcc"
 
-# The corpus flags (elenchus/corpus/build.py), a DLL with nothing exported
-# so the function is found by its debug information, and E5's rule: a
-# non-void function that can end without a return defines no return value,
-# so the claim does not build. Never add -w here: it silences -Werror=.
-FLAGS = (
+# The corpus flags (elenchus/corpus/build.py) and a DLL with nothing
+# exported, so the function is found by its debug information. Anything
+# built from C to stand for a binary's code is built with these.
+CORPUS_FLAGS = (
     "-g",
     "-fno-omit-frame-pointer",
     "-fno-stack-protector",
     "-fno-PIE",
     "-shared",
     "-Wl,--exclude-all-symbols",
-    "-Werror=return-type",
 )
+
+# Rules that belong to the claim alone (docs/equivalence.md). A claim is C,
+# and where C leaves behaviour undefined two builds of the very source a
+# binary came from disagree, so the verifier must not hold either against
+# the other. Never add -w: it silences -Werror=.
+#
+# E5: a non-void function that can end without a return defines no return
+#     value, so the claim does not build.
+# E6: where the claim's own code commits undefined behaviour on an input -
+#     a shift by the width or more, a signed overflow, a division by zero,
+#     a load of a bool that is neither 0 nor 1 - K executes a trap (ud2,
+#     with no runtime library) instead, so that input is inconclusive.
+#     Only K is built with it: the binary does whatever it does.
+CLAIM_RULES = (
+    "-Werror=return-type",
+    "-fsanitize=undefined",
+    "-fsanitize-trap=undefined",
+)
+
+# How K is laid out, never what it does. E6's traps sit on paths GCC thinks
+# unlikely, and from -O2 it moves such paths into a separate .cold part of
+# the function, whose debug information then has address ranges rather than
+# one start address, so it is not found: K is kept in one piece. And a
+# static function nothing in its file calls is dropped from -O2 unless kept.
+K_SHAPE = ("-fno-reorder-blocks-and-partition", "-fkeep-static-functions")
+
+FLAGS = CORPUS_FLAGS + CLAIM_RULES + K_SHAPE   # K's flags
 
 # -O0 by default: the most literal reading of the claim, with the least
 # undefined behaviour exploited. Other levels exist for V0-E's control.

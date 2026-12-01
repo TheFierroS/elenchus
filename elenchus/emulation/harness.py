@@ -713,6 +713,32 @@ def _close(uc) -> None:
     finalizer()
 
 
+
+UD2 = b"\x0f\x0b"
+UB_TRAP = "undefined-behaviour trap"
+
+
+def _trap_detail(uc) -> str:
+    """Say so when a fault is a ud2: code built to trap where C is undefined.
+
+    A claim's reference is built with -fsanitize-trap (docs/equivalence.md,
+    E6), which puts a ud2 where the claim's own code would commit undefined
+    behaviour. Unicorn reports it as any invalid instruction; the status
+    stays FAULT and nothing about the verdict changes - the detail only lets
+    a certificate say why the input decided nothing.
+    """
+    from unicorn import UcError
+    from unicorn.x86_const import UC_X86_REG_RIP
+
+    rip = uc.reg_read(UC_X86_REG_RIP)
+    try:
+        if bytes(uc.mem_read(rip, len(UD2))) == UD2:
+            return f"{UB_TRAP} at {rip:#x}"
+    except UcError:
+        pass
+    return ""
+
+
 def run(loader: Loader, address: int, placement: Placement, args,
         seed: int = 1, budget: int = 5_000_000, stub_resolver=None,
         timeout_us: int = DEFAULT_TIMEOUT_US,
@@ -1121,6 +1147,8 @@ def _run_in(uc, loader, address, placement, args, seed, budget, stub_resolver,
             try:
                 uc.emu_start(entry, SENTINEL, count=remaining)
             except UcError:
+                if state["status"] is None and not state["detail"]:
+                    state["detail"] = _trap_detail(uc)
                 return state["status"] or Status.FAULT
             if state["status"] is not None:
                 return state["status"]

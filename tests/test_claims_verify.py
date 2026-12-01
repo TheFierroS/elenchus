@@ -12,7 +12,12 @@ from pathlib import Path
 import pytest
 
 from elenchus.claims.reference import COMPILER
-from elenchus.claims.verify import SCHEMA, sha256_file, verify_equivalence
+from elenchus.claims.verify import (
+    SCHEMA,
+    UB_REASON,
+    sha256_file,
+    verify_equivalence,
+)
 from elenchus.corpus.dwarf import ground_truth
 
 pytestmark = pytest.mark.skipif(shutil.which(COMPILER) is None,
@@ -43,7 +48,27 @@ def test_a_true_claim_survives_and_says_what_was_compared(verify):
     assert cert["refutation"] is None
     assert cert["survival"]["saw_return"] is True
     assert cert["survival"]["forced_only"] is False
-    assert cert["survival"]["inputs"] == len(cert["results"]) == 6
+    # 3 * x overflows on some inputs: undefined in C, so those inputs are
+    # inconclusive (E6) and the rest survive.
+    reasons = [r["reason"] for r in cert["results"]]
+    assert len(reasons) == 6
+    assert set(reasons) == {"agreed on this input", UB_REASON}
+    assert cert["survival"]["inputs"] == reasons.count("agreed on this input") >= 2
+
+
+def test_an_input_on_which_the_claim_is_undefined_says_so(tmp_path):
+    from elenchus.claims.reference import compile_source
+    from elenchus.claims.v0e import Q_FLAGS
+
+    source = "int inc(int a) { return a + 1; }\n"
+    q, _, _ = compile_source(source, "O3", tmp_path, flags=Q_FLAGS)
+    address = next(f.address for f in ground_truth(q) if f.name == "inc")
+    cert = verify_equivalence(q, address, source, "inc", cache=tmp_path)
+    assert cert["verdict"] == "survived"
+    # INT_MAX + 1 is signed overflow: K traps rather than wrapping.
+    undefined = [r for r in cert["results"] if r["reason"] == UB_REASON]
+    assert [r["args"] for r in undefined] == [[0x7FFF_FFFF]]
+    assert undefined[0]["detail"]["detail"].startswith("undefined-behaviour trap at 0x")
 
 
 def test_a_false_claim_is_refuted_with_its_counterexample(verify):
