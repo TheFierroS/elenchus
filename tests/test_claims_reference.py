@@ -14,6 +14,7 @@ import pytest
 from elenchus.claims import reference
 from elenchus.claims.reference import (
     COMPILER,
+    FLAGS,
     ClaimDoesNotBuild,
     build_key,
     build_reference,
@@ -92,6 +93,12 @@ def test_the_key_covers_source_and_level():
     assert build_key(ADD + "\n", tools, "O0") != base
     assert build_key(ADD, tools, "O2") != base
     assert build_key(ADD, tools, "O0") == base
+    assert build_key(ADD, tools, "O0", FLAGS + ("-fkeep-static-functions",)) != base
+
+
+def test_the_cache_may_be_given_as_a_string(tmp_path):
+    k = build_reference(ADD, "add", cache=str(tmp_path))
+    assert k.path.parent == tmp_path
 
 
 def test_an_unknown_level_is_refused(tmp_path):

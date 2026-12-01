@@ -270,6 +270,19 @@ The smoke says the pipeline runs and that nothing broke at first contact. It
 does not replace V0-E: the sample is small, the mutants were made by text
 substitution, and `Q` was built only at `-O3`.
 
+## Open questions
+
+- **EQ1 - No input makes a loop bound a small number above one.** Found
+  while writing V0-E's tests (2 December). For an integer parameter the
+  generator tries 0, 1, -1, the type's limits and seeded random values. A
+  function like `rev(p, n)`, reversing `n` bytes, never loops at 0, 1 or a
+  negative, and at the limits or a large random value it exhausts the
+  budget: every true claim about it survived on forced paths only, with no
+  byte compared. `docs/verifier.md` intended "small positives"; the
+  generator does not have them. Changing the inputs changes measured
+  identity verdicts too, so it waits for its own protocol and a census on
+  V0-E: how many claims gain a feasible survival, and that none is refuted.
+
 ## Order of work
 
 1. This protocol (commit).

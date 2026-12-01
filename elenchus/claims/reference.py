@@ -112,13 +112,14 @@ def cache_dir() -> Path:
     return root / "references"
 
 
-def build_key(source: str, tools: Toolchain, level: str) -> str:
+def build_key(source: str, tools: Toolchain, level: str,
+              flags: tuple[str, ...] = FLAGS) -> str:
     """The hash of everything that decides the build's bytes."""
     material = json.dumps({
         "source": source,
         "compiler": tools.compiler,
         "version": tools.version,
-        "flags": FLAGS,
+        "flags": list(flags),
         "level": level,
     }, sort_keys=True)
     return hashlib.sha256(material.encode()).hexdigest()
@@ -126,13 +127,19 @@ def build_key(source: str, tools: Toolchain, level: str) -> str:
 
 def compile_source(source: str, level: str = DEFAULT_LEVEL,
                    cache: Path | None = None,
-                   compiler: str = COMPILER) -> tuple[Path, str, Toolchain]:
-    """Compile the source into a cached DLL; return its path, key and toolchain."""
+                   compiler: str = COMPILER,
+                   flags: tuple[str, ...] = FLAGS) -> tuple[Path, str, Toolchain]:
+    """Compile the source into a cached DLL; return its path, key and toolchain.
+
+    flags default to K's. Measurement builds the binary side (Q) from the
+    same source with other flags (elenchus/claims/v0e.py); they are part of
+    the key, so the two never share a cache entry.
+    """
     if level not in LEVELS:
         raise ValueError(f"unknown optimisation level {level!r}")
     tools = toolchain(compiler)
-    key = build_key(source, tools, level)
-    cache = cache or cache_dir()
+    key = build_key(source, tools, level, flags)
+    cache = Path(cache) if cache else cache_dir()
     out = cache / f"{key}.dll"
     if out.exists():
         return out, key, tools
@@ -144,7 +151,7 @@ def compile_source(source: str, level: str = DEFAULT_LEVEL,
         tmp = Path(work) / "claim.dll"
         try:
             result = subprocess.run(
-                [tools.compiler, *FLAGS, f"-{level}", "-o", str(tmp), str(src)],
+                [tools.compiler, *flags, f"-{level}", "-o", str(tmp), str(src)],
                 capture_output=True, text=True, timeout=COMPILE_TIMEOUT)
         except subprocess.TimeoutExpired as e:
             raise ClaimDoesNotBuild(
