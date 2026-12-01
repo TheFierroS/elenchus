@@ -1,0 +1,77 @@
+#!/usr/bin/env bash
+# A quick pulse of the equivalence verifier, run before a long run or after a
+# change: V0-E and R0-E on the first files of the AnghaBench sample
+# (docs/equivalence.md). A few minutes on eight workers.
+#
+# Exit status:
+#   0  every rule held and the counts are the expected ones
+#   1  STOP: a true claim was refuted, a file raised an error, or a run failed
+#   2  the counts moved: read the difference before going on; if the change
+#      was meant, update the expected counts in the same commit as its
+#      measurement
+#
+# Usage: experiments/smoke_equivalence.sh [size]   (default 1000 files)
+set -uo pipefail
+cd "$(git rev-parse --show-toplevel)"
+
+SIZE="${1:-1000}"
+OUT=data/smoke_equivalence
+mkdir -p "$OUT"
+DIRTY=""; [ -n "$(git status --porcelain)" ] && DIRTY=" (dirty)"
+echo "smoke: $(git rev-parse --short HEAD)$DIRTY, $SIZE files"
+
+elenchus verify-v0e --size "$SIZE" --out "$OUT/v0e.json" > "$OUT/v0e.out" 2> "$OUT/v0e.log"
+V0E=$?
+elenchus verify-r0e --size "$SIZE" --out "$OUT/r0e.json" > "$OUT/r0e.out" 2> "$OUT/r0e.log"
+R0E=$?
+
+python3 - "$OUT" "$SIZE" "$V0E" "$R0E" <<'EOF'
+import json, sys
+out, size, v0e_code, r0e_code = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), int(sys.argv[4])
+
+# Measured at the commit that last changed what a verdict can be; see
+# docs/equivalence.md, "V0-E and R0-E, measured". Only for the default size.
+EXPECTED = {
+    1000: {"judged": None, "survived": None, "mutants refuted": None},
+}
+
+stop = []
+if v0e_code not in (0, 1) or r0e_code != 0:
+    stop.append(f"a run failed (exit V0-E {v0e_code}, R0-E {r0e_code}); see {out}/*.log")
+try:
+    v0e = json.load(open(f"{out}/v0e.json"))
+    r0e = json.load(open(f"{out}/r0e.json"))
+except (OSError, ValueError) as e:
+    print(f"STOP: no report ({e})"); sys.exit(1)
+
+refuted = len(v0e["refuted"])
+errors = len(v0e["errors"]) + len(r0e["errors"])
+if refuted:
+    stop.append(f"{refuted} true claim(s) refuted: {sorted({r['path'] for r in v0e['refuted']})}")
+if errors:
+    stop.append(f"{errors} file(s) raised an error; see the reports' errors")
+
+judged = v0e["funnel"].get("judged", 0)
+survived = sum(n for counts in v0e["claims"].values()
+               for verdict, n in counts.items() if verdict == "survived")
+mutants = r0e["mutants"]["verdicts"].get("refuted", 0)
+seen = {"judged": judged, "survived": survived, "mutants refuted": mutants}
+print(f"V0-E  {judged} functions judged, {survived} claims survived, {refuted} refuted")
+print(f"R0-E  {r0e['mutants']['total']} mutants: {r0e['mutants']['verdicts']}")
+print(f"      {r0e['neighbours']['total']} neighbours: {r0e['neighbours']['verdicts']}")
+
+if stop:
+    for line in stop:
+        print("STOP:", line)
+    sys.exit(1)
+expected = EXPECTED.get(size)
+if expected and None not in expected.values():
+    moved = {k: (expected[k], seen[k]) for k in expected if expected[k] != seen[k]}
+    if moved:
+        for k, (want, got) in moved.items():
+            print(f"MOVED: {k} expected {want}, got {got}")
+        sys.exit(2)
+    print("ok: every rule held, counts as expected")
+else:
+    print("ok: every rule held (no expected counts recorded for this size)")
+EOF
