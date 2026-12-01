@@ -10,6 +10,7 @@ import pyghidra
 
 from elenchus.check import CHECKS, WARNINGS, close_stale_runs
 from elenchus.claims.cli import add_parser as add_verify_parser
+from elenchus.claims.cli import add_replay_parser
 from elenchus.corpus.build import load_manifest
 from elenchus.corpus.cli import cmd_build_corpus
 from elenchus.corpus.dataset import (
@@ -488,6 +489,7 @@ def build_parser():
 
     # The user's command: test one claim (docs/equivalence.md).
     add_verify_parser(sub)
+    add_replay_parser(sub)
 
     v0 = sub.add_parser(
         "verify-v0",

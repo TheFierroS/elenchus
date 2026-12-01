@@ -140,9 +140,13 @@ the GUI and the MCP server:
 - for inconclusive: the reason, per input;
 - a schema version.
 
-`elenchus verify --replay certificate.json` rebuilds `K`, reruns every
-input and must reproduce the certificate exactly. The 2-second wall clock is
-the one recorded exception, as before.
+`elenchus replay certificate.json BINARY` rebuilds `K`, reruns every
+input and must reproduce the certificate exactly. The certificate keeps the
+binary's hash and not its path, which differs between machines, so the
+binary is named again and its hash must match. Who ran the test (the
+`elenchus` block: version, commit) is a record, not a result, and is not
+compared; a replay on other code says so. The 2-second wall clock is the one
+recorded exception, as before.
 
 ## Targets: one format today, more by design
 

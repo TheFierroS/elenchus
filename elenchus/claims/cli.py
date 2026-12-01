@@ -10,6 +10,9 @@ never has to say:
     3  inconclusive  the claim could not be put to a test either way
 
 argparse already exits 2 on a usage error, which is why "error" is 2.
+
+`elenchus replay` tests a certificate's claim again: 0 when the new
+certificate is the old one, 1 when anything differs, 2 on an error.
 """
 
 import json
@@ -17,6 +20,7 @@ import sys
 from pathlib import Path
 
 from elenchus.claims.reference import LEVELS, ToolchainMissing
+from elenchus.claims.replay import CannotReplay, replay
 from elenchus.claims.verify import (
     DEFAULT_BUDGET,
     DEFAULT_INPUTS,
@@ -28,6 +32,9 @@ EXIT_SURVIVED = 0
 EXIT_REFUTED = 1
 EXIT_ERROR = 2
 EXIT_INCONCLUSIVE = 3
+
+EXIT_REPRODUCED = 0
+EXIT_DIFFERS = 1
 
 EXIT_CODES = {"survived": EXIT_SURVIVED, "refuted": EXIT_REFUTED,
               "inconclusive": EXIT_INCONCLUSIVE}
@@ -125,3 +132,42 @@ def cmd_verify(args) -> int:
     if args.out and not args.json:
         print(f"certificate written to {args.out}")
     return EXIT_CODES[cert["verdict"]]
+
+
+def add_replay_parser(sub):
+    again = sub.add_parser(
+        "replay",
+        help="test a certificate's claim again and check the result is the same",
+        description="Rebuild K from the certificate's source, rerun every input "
+                    "against BINARY, and compare the new certificate with the old. "
+                    "Exit status: 0 reproduced, 1 differs, 2 error.")
+    again.add_argument("certificate", help="a certificate written by elenchus verify")
+    again.add_argument("binary", help="the binary the certificate is about "
+                                      "(its sha256 must match)")
+    again.set_defaults(func=cmd_replay)
+    return again
+
+
+def cmd_replay(args) -> int:
+    try:
+        old = json.loads(Path(args.certificate).read_text())
+        new, found = replay(old, args.binary)
+    except (OSError, ValueError, KeyError, ToolchainMissing) as e:
+        # CannotReplay and a malformed JSON file are ValueErrors; a
+        # certificate missing a field is a KeyError.
+        kind = "" if isinstance(e, CannotReplay) else f"{type(e).__name__}: "
+        print(f"elenchus replay: {kind}{e}", file=sys.stderr)
+        return EXIT_ERROR
+
+    then, now = old.get("elenchus", {}), new["elenchus"]
+    if then.get("commit") != now["commit"]:
+        print(f"recorded by elenchus {then.get('version')} ({then.get('commit')}), "
+              f"replayed by {now['version']} ({now['commit']})")
+    if not found:
+        print(f"REPRODUCED: {new['verdict']}, {len(new['results'])} input(s), "
+              f"every field the same")
+        return EXIT_REPRODUCED
+    print(f"DIFFERS in {len(found)} place(s):")
+    for line in found:
+        print(f"  {line}")
+    return EXIT_DIFFERS
