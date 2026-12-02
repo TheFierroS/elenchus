@@ -75,7 +75,10 @@ done written before it starts.
 - Crash isolation: an emulator crash marks one claim inconclusive and the
   run goes on, recorded, never hidden.
 - Speed: the full V0-E took about an hour on eight workers; find where the
-  time goes before choosing a fix.
+  time goes before choosing a fix. *Measured and done for now: 62 -> 22
+  minutes (WSL's Windows PATH in every link, the C runtime's debug units
+  read for nothing, DLLs loaded again per claim; sixteen workers agree
+  with eight row for row).*
 - The verifier's target-specific parts behind one interface
   (`docs/equivalence.md`, "Targets"), changing no verdict.
 

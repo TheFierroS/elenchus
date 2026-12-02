@@ -407,9 +407,53 @@ survivals and some of V0-E's too; it is measured on both sides when built,
 and until then R0-E's neighbour figure is read with this in mind.
 
 **Time.** Two workers judged about 450 files a minute in V0-E and 700 in
-R0-E. A machine with eight workers should take roughly 20 minutes for
-V0-E on the full 40,000-file sample (about 6,800 functions judged) and
-somewhat less for R0-E.
+R0-E. The estimate written here for eight workers on the full sample, 20
+minutes, was a guess from a cloud machine and was wrong by three times on
+a laptop under WSL; see the full runs below.
+
+### The full sample (2 December)
+
+All 40,000 files of the sample, AnghaBench d8034ac, on a laptop under WSL
+2 (20 logical cores), the same machine for every run.
+
+**V0-E.** 6884 functions in the population: 32,993 files do not build
+alone, 111 are missing from some level's debug information (EQ2), 9
+signatures and 3 names declined. 34,420 true claims.
+
+| commit | workers | outcome | time |
+|---|---|---|---|
+| 2e83a9b (E6) | 8 | FAIL: 21 refuted in 6 functions | 62.2 min |
+| fd245c2 (E7-E10) | 16 | **PASS: 0 refuted in 6884 functions** | 37.8 min |
+| 02fcb33 (no Windows PATH) | 16 | **PASS: 0 refuted in 6884 functions** | 22.4 min |
+
+The first run's 21 refutations are E7 to E10. The second and third agree
+row for row: the PATH change moved no verdict. The first 3000 files on
+eight workers agree row for row with the same files of the sixteen-worker
+run, so the worker count is free to fit the machine. Zero in 6884
+functions puts the false refutation rate, at 95% confidence, below 3 in
+6884 per function (0.044%), on this population.
+
+**Where the time went.** On that machine 20 compiles of a small file took
+0.19 s and 20 links 3.0 s, the processor busy for 0.3 s of them; writing
+the DLL to RAM or linking without libraries changed nothing, and strace
+showed the linker driver probing 389 paths, 341 of them missing. WSL
+appends Windows's PATH to Linux's, 68 directories under /mnt/, each slow
+to look in; without them the 20 links took 0.17 s. The compiler now runs
+without them (`compiler_env`). Before that, reading only the claim's own
+debug unit and loading each DLL once had taken 22% off on the cloud
+machine. The smoke test went from about four minutes to one.
+
+**R0-E**, at 2e83a9b (before E7-E10 and the speed work; to be run again):
+
+| family | claims | refuted | survived | forced only | inconclusive |
+|---|---|---|---|---|---|
+| mutants | 11,663 | 2244 (19.2%) | 2495 (21.4%) | 72 | 6852 |
+| neighbours | 6556 | 2002 (30.5%) | 733 (11.2%) | 17 | 3804 |
+
+By operator, mutants refuted: constant 1361 of 5153, relational 598 of
+4029, arithmetic 210 of 1275, logical 60 of 512, signedness 15 of 694. 34
+neighbour pairs were left out as the same source; 0 errors; 68.5 minutes
+on eight workers.
 
 ## Open questions
 
