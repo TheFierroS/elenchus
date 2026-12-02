@@ -298,6 +298,60 @@ The smoke says the pipeline runs and that nothing broke at first contact. It
 does not replace V0-E: the sample is small, the mutants were made by text
 substitution, and `Q` was built only at `-O3`.
 
+## V0-E and R0-E, measured (2 December)
+
+The first 5000 files of the sample (seed 0), at AnghaBench d8034ac, two
+workers on a cloud machine. The full run is the next step; these numbers
+are what the code was checked against before it was handed over, and what
+the smoke test's expected counts come from.
+
+**V0-E.** 853 functions in the population (4132 do not build alone, 14 are
+missing from some level's debug information, one name and one signature
+declined), 4265 true claims, **0 refuted**. 11 minutes.
+
+| claim | survived | on forced paths only | inconclusive | refuted |
+|---|---|---|---|---|
+| Q-O0 vs K-O0 | 429 | 3 | 421 | 0 |
+| Q-O1 vs K-O0 | 429 | 3 | 421 | 0 |
+| Q-O2 vs K-O0 | 429 | 3 | 421 | 0 |
+| Q-O3 vs K-O0 | 429 | 3 | 421 | 0 |
+| Q-O3 vs K-O2 | 430 | 10 | 413 | 0 |
+
+The inconclusive reasons are the identity verifier's familiar ones:
+nothing observable (843), Q faulting on invented data (786), an import
+without a stub (176), and E6's undefined behaviour (69). A true claim
+survives on a feasible path in half the cases (2146 of 4265).
+
+**R0-E.** 7 minutes.
+
+| family | claims | refuted | survived | inconclusive |
+|---|---|---|---|---|
+| mutants | 1373 | 256 (18.6%) | 311 (22.7%) | 806 |
+| neighbours | 768 | 206 (26.8%) | 96 (12.5%) | 466 |
+
+By operator, mutants are refuted: arithmetic 36 of 159, constant 147 of
+632, relational 64 of 437, logical 6 of 48, signedness 3 of 97. A mutant's
+survival may be an equivalent mutant; the hand reading of fifty waits for
+the full run.
+
+**Why the neighbours survive.** A survived neighbour is a false claim the
+verifier did not catch, and 12.5% is far above identity's 3%. Reading a
+sample: AnghaBench declares every constant it cannot resolve - `EINVAL`, a
+register's mask and shift - as a zero-initialised global, so a great many
+of its functions reduce to returning 0, and two such functions agree:
+`return 0;` and `return -EINVAL;` return the same thing. 89 of the 96
+survivals rest on a return alone, no byte compared. This is a property of
+the corpus, not of the verifier, and it is exactly the case E2's rule
+covers: an input on which K reads its own writable data is inconclusive,
+because that data is the claim's and not the binary's. E2 will remove these
+survivals and some of V0-E's too; it is measured on both sides when built,
+and until then R0-E's neighbour figure is read with this in mind.
+
+**Time.** Two workers judged about 450 files a minute in V0-E and 700 in
+R0-E. A machine with eight workers should take roughly 20 minutes for
+V0-E on the full 40,000-file sample (about 6,800 functions judged) and
+somewhat less for R0-E.
+
 ## Open questions
 
 - **EQ1 - No input makes a loop bound a small number above one.** Found
