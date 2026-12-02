@@ -78,8 +78,15 @@ def _float_bits(size, rng, extra):
     return out
 
 
-def input_vectors(abi, count=6, seed=0):
+def input_vectors(abi, count=6, seed=0, small=()):
     """Return up to `count` input vectors for a resolved signature.
+
+    small, if given, adds one vector per value after the `count` ordinary
+    ones, in which every integer parameter takes that value. The boundaries
+    and random values never include a small count above one, so a loop
+    bounded by a parameter ran zero times, once, or past the budget, and
+    never a few times (docs/equivalence.md, EQ1). Left out, the vectors are
+    exactly what they were, which is what the identity verifier uses.
 
     Each vector is a list of integers, positional, one per parameter, ready
     for the harness: an integer or a float's packed bits, or a pointer's
@@ -100,16 +107,23 @@ def input_vectors(abi, count=6, seed=0):
     # Per-parameter candidate values, and a fixed buffer address for pointers.
     per_param = []
     buffer_index = 0
+    # Each entry's kind and width, for the small values (EQ1).
+    kinds = []
+    width_of = []
 
     if returns_through_hidden_pointer(abi.get("return")):
         # An aggregate too large for a register comes back written into space
         # the caller provides, whose address leads the arguments (abi.py).
         # It gets a buffer of its own, before the declared parameters.
         per_param.append(("fixed", [BUFFER_BASE]))
+        kinds.append("pointer")
+        width_of.append(8)
         buffer_index = 1
 
     for p in params:
         kind, size = p["kind"], p["size"]
+        kinds.append(kind)
+        width_of.append(size or 8)
         if kind in ("struct", "union") and not aggregate_in_register(size):
             # Passed by reference: the argument is the address of a copy, and
             # the buffer's fill pattern is that copy's contents.
@@ -145,6 +159,18 @@ def input_vectors(abi, count=6, seed=0):
                 vector.append(values[0])
             else:
                 vector.append(values[i % len(values)])
+        if vector not in vectors:
+            vectors.append(vector)
+    for j, value in enumerate(small):
+        vector = []
+        for (mode, values), kind in zip(per_param, kinds):
+            if mode == "fixed":
+                vector.append(values[0])
+            elif kind == "int":
+                vector.append(value & ((1 << (8 * width_of[len(vector)])) - 1))
+            else:
+                # Floats and register-sized structs go on with their cycle.
+                vector.append(values[(count + j) % len(values)])
         if vector not in vectors:
             vectors.append(vector)
     return vectors

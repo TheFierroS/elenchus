@@ -51,7 +51,7 @@ def test_a_true_claim_survives_and_says_what_was_compared(verify):
     # 3 * x overflows on some inputs: undefined in C, so those inputs are
     # inconclusive (E6) and the rest survive.
     reasons = [r["reason"] for r in cert["results"]]
-    assert len(reasons) == 6
+    assert len(reasons) == 6 + 3          # the ordinary inputs and EQ1's
     assert set(reasons) == {"agreed on this input", UB_REASON}
     assert cert["survival"]["inputs"] == reasons.count("agreed on this input") >= 2
 
@@ -100,8 +100,9 @@ def test_the_certificate_records_the_claim_and_how_it_was_tested(verify):
     assert cert["reference"]["level"] == "O0"
     assert "-Werror=return-type" in cert["reference"]["flags"]
     assert cert["reference"]["toolchain"]
-    assert cert["experiment"] == {"seed": 3, "budget": 4000, "inputs": 4}
-    assert len(cert["results"]) == 4
+    assert cert["experiment"] == {"seed": 3, "budget": 4000, "inputs": 4,
+                                  "small": [2, 3, 8]}
+    assert len(cert["results"]) == 4 + 3
     assert cert["elenchus"]["version"]
 
 
@@ -171,6 +172,28 @@ def test_a_privileged_instruction_faults_as_on_a_real_machine(tmp_path):
     first = cert["results"][0]
     assert first["reason"] == "Q fault"
     assert first["detail"]["detail"].startswith("privileged instruction (in, port")
+
+
+def test_a_loop_bounded_by_a_parameter_is_judged_on_a_feasible_path(tmp_path):
+    # EQ1: rev(p, n) never looped on 0, 1, a negative or a limit; on 2, 3
+    # and 8 it reverses that many bytes, which are compared.
+    from elenchus.claims.reference import compile_source
+    from elenchus.claims.v0e import Q_FLAGS
+
+    source = ("void rev(unsigned char *p, int n) {\n"
+              "    for (int i = 0, j = n - 1; i < j; i++, j--) {\n"
+              "        unsigned char t = p[i]; p[i] = p[j]; p[j] = t; } }\n")
+    q, _, _ = compile_source(source, "O3", tmp_path, flags=Q_FLAGS)
+    address = next(f.address for f in ground_truth(q) if f.name == "rev")
+    cert = verify_equivalence(q, address, source, "rev", cache=tmp_path)
+    assert cert["verdict"] == "survived"
+    assert cert["survival"]["forced_only"] is False
+    assert cert["survival"]["compared_bytes"] > 0
+    # And a claim that stops one byte short is caught there.
+    short = source.replace("i < j", "i < j - 1")
+    wrong = verify_equivalence(q, address, short, "rev", cache=tmp_path)
+    assert wrong["verdict"] == "refuted"
+    assert wrong["refutation"]["args"][1] in (2, 3, 8)   # one of EQ1's inputs
 
 
 def test_an_address_outside_the_binary_is_an_error_not_a_verdict(tmp_path):

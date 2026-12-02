@@ -46,6 +46,10 @@ TARGET = "pe-x86_64-win64"   # the only target v1 implements (docs/equivalence.m
 DEFAULT_SEED = 0
 DEFAULT_BUDGET = 5_000       # instructions per run, as V0 and R0 measured it
 DEFAULT_INPUTS = 6
+# EQ1 (docs/equivalence.md): after the ordinary vectors, one each in which
+# every integer parameter is 2, 3 and 8 - a loop of two, an odd count, a
+# word's bytes. The ordinary vectors are unchanged.
+SMALL_INTS = (2, 3, 8)
 
 
 def sha256_file(path) -> str:
@@ -155,7 +159,8 @@ def verify_equivalence(binary, address: int, source: str, function: str, *,
         "reference": {"level": level, "flags": list(FLAGS), "compiler": None,
                       "toolchain": None, "key": None, "fills": None,
                       "key_seed_b": None},
-        "experiment": {"seed": seed, "budget": budget, "inputs": inputs},
+        "experiment": {"seed": seed, "budget": budget, "inputs": inputs,
+                       "small": list(SMALL_INTS)},
         "results": [],
         "refutation": None,
         "survival": None,
@@ -187,7 +192,7 @@ def verify_equivalence(binary, address: int, source: str, function: str, *,
     except Undecidable as e:
         return inconclusive(f"the verifier declines this signature: {e}")
 
-    vectors = input_vectors(k.abi, count=inputs, seed=seed)
+    vectors = input_vectors(k.abi, count=inputs, seed=seed, small=SMALL_INTS)
     result = compare(q_loader, address, loader(k.path), k.address, place,
                      vectors, budget=budget, stub_resolver=resolver,
                      k_at_seed_b=(loader(k_b.path), k_b.address),

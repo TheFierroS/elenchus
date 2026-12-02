@@ -71,7 +71,8 @@ done written before it starts.
 - E2's rule (K reading its own writable data), measured on both sides.
   *Done: V0-E's feasible survivals -35%, R0-E's surviving neighbours
   12.4% -> 6.6% (`docs/equivalence.md`, E2).*
-- EQ1: small positive integer inputs, by its own protocol.
+- EQ1: small positive integer inputs, by its own protocol. *Done: 2, 3
+  and 8 after the ordinary inputs; bytes compared +46%, 0 refuted.*
 - EQ2: functions split into hot and cold parts read from the debug
   information.
 - Crash isolation: an emulator crash marks one claim inconclusive and the

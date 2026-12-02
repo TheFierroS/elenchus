@@ -483,6 +483,19 @@ on eight workers.
   generator does not have them. Changing the inputs changes measured
   identity verdicts too, so it waits for its own protocol and a census on
   V0-E: how many claims gain a feasible survival, and that none is refuted.
+  *Done 3 December.* `input_vectors(small=...)` adds, after the ordinary
+  vectors and leaving them as they were, one vector per value in which
+  every integer parameter takes it; equivalence claims use 2, 3 and 8 (a
+  loop of two, an odd count, a word's bytes), recorded in the
+  certificate's experiment. The identity verifier passes none and sees the
+  same vectors. On the first 5000 files, against E2: V0-E 0 refuted,
+  funnel the same, feasible survivals 1385 -> 1390 (one function), but
+  bytes compared across all claims 8942 -> 13057 (+46%): the survivals
+  rest on more. R0-E: mutants refuted 200 -> 206, surviving 188 -> 185;
+  neighbours refuted 138 -> 139. A small gain on this corpus, where most
+  inconclusive claims are so for other reasons; `rev(p, n)` itself now
+  survives on a feasible path comparing bytes, and a claim one byte short
+  is refuted at n = 2.
 - **EQ2 - A function split into hot and cold parts is not found.** GCC can
   move a function's unlikely paths into a `.cold` part from `-O2`; its
   debug information then gives address ranges and no `DW_AT_low_pc`, and
@@ -509,7 +522,7 @@ on eight workers.
 5. E2's rule - an input on which `K` reads its own writable data is
    inconclusive. *Done, with tests of its own (V0-E cannot show its need);
    its cost on V0-E and R0-E is recorded under E2.*
-6. EQ1, the inputs' missing small positives, with its own protocol.
+6. EQ1, the inputs' missing small positives. *Done; recorded under EQ1.*
 7. The local GUI on top of certificates: function list, the two listings
    side by side, the verdict, and stepping through the refuting input.
 8. The MCP server (`verify_claim`) and an example of use beside an RE agent.
