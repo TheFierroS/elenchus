@@ -21,6 +21,7 @@ which is where a future Linux corpus would begin.
 
 import io
 from dataclasses import dataclass
+from pathlib import PurePath
 from struct import error as struct_error
 
 import pefile
@@ -417,13 +418,18 @@ def _abi_type(die, offsets, depth=0):
     return result("unknown")
 
 
-def ground_truth(path):
+def ground_truth(path, unit=None):
     """Yield a GroundTruthFunction for every defined function with an address.
 
     Compilation units that pyelftools cannot parse - a malformed header, an
     empty unit from the CRT - are skipped rather than aborting the whole file.
     A binary is a mix of the code we compiled and runtime glue; the glue is
     allowed to be messy.
+
+    unit, if given, is the file name of the one compilation unit to read;
+    every other unit is passed over after reading only its first entry. A
+    claim's DLL holds one unit of ours and sixteen of MinGW's startup code,
+    and reading them all was the largest single cost of V0-E.
     """
     dwarf = _dwarf_from_pe(path)
     if dwarf is None:
@@ -439,6 +445,14 @@ def ground_truth(path):
             # One unit was malformed. The iterator cannot recover its
             # position, so we stop - the units we care about come first.
             break
+
+        if unit is not None:
+            try:
+                name = _die_name(cu.get_top_DIE())
+            except DWARF_ERRORS:
+                continue
+            if name is None or PurePath(name.replace("\\", "/")).name != unit:
+                continue
 
         try:
             dies = list(cu.iter_DIEs())

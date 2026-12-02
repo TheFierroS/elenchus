@@ -35,7 +35,7 @@ from pathlib import Path
 
 from elenchus.claims import anghabench
 from elenchus.claims.mutants import CannotMutate, mutants
-from elenchus.claims.reference import compile_source
+from elenchus.claims.reference import compile_source, functions_in
 from elenchus.claims.v0e import CLAIMS, Q_FLAGS, NotEligible, build_q, judge_true_claims
 from elenchus.claims.verify import (
     DEFAULT_BUDGET,
@@ -168,8 +168,7 @@ def v0e_report(rows, meta) -> dict:
 
 def _q_at_o3(source, function, cache):
     path, _, _ = compile_source(source, "O3", cache, flags=Q_FLAGS)
-    from elenchus.corpus.dwarf import ground_truth
-    found = [f for f in ground_truth(path) if f.name == function]
+    found = [f for f in functions_in(path) if f.name == function]
     if len(found) != 1:
         raise NotEligible("not in the debug information at -O3")
     return path, found[0].address, found[0].abi

@@ -119,6 +119,27 @@ def test_the_cache_may_be_given_as_a_string(tmp_path):
     assert k.path.parent == tmp_path
 
 
+def test_only_the_claims_own_unit_is_read_and_it_gives_the_same_entry(tmp_path):
+    k = build_reference(ADD, "add", cache=tmp_path)
+    everything = list(ground_truth(k.path))
+    ours = list(ground_truth(k.path, unit="claim.c"))
+    assert [f.name for f in ours] == ["add"]
+    assert len(everything) > 10             # MinGW's startup code is in the DLL
+    assert ours == [f for f in everything if f.name == "add"]
+
+
+def test_a_dlls_functions_are_read_once_per_process(tmp_path, monkeypatch):
+    k = build_reference(ADD, "add", cache=tmp_path)
+    first = reference.functions_in(k.path)
+
+    def no_second_read(*args, **kwargs):
+        raise AssertionError("read twice")
+
+    monkeypatch.setattr(reference, "ground_truth", no_second_read)
+    assert reference.functions_in(k.path) == first
+    assert build_reference(ADD, "add", cache=tmp_path).address == k.address
+
+
 def test_an_unknown_level_is_refused(tmp_path):
     with pytest.raises(ValueError):
         compile_source(ADD, "O9", cache=tmp_path)

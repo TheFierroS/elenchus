@@ -23,9 +23,9 @@ from elenchus.claims.reference import (
     LEVELS,
     ClaimDoesNotBuild,
     compile_source,
+    functions_in,
 )
 from elenchus.claims.verify import DEFAULT_BUDGET, DEFAULT_INPUTS, DEFAULT_SEED
-from elenchus.corpus.dwarf import ground_truth
 
 # Q is built as a real binary is: the corpus flags, none of the rules that
 # are only the claim's (E5, E6), and keeping static functions the optimiser
@@ -66,7 +66,7 @@ def build_q(source: str, function: str, cache=None) -> dict:
             path, _, _ = compile_source(source, level, cache, flags=Q_FLAGS)
         except ClaimDoesNotBuild as e:
             raise NotEligible("does not build alone") from e
-        found = [f for f in ground_truth(path) if f.name == function]
+        found = [f for f in functions_in(path) if f.name == function]
         if len(found) != 1:
             raise NotEligible(f"not in the debug information at -{level}")
         f = found[0]

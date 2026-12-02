@@ -190,12 +190,33 @@ def compile_source(source: str, level: str = DEFAULT_LEVEL,
     return out, key, tools
 
 
+# Every claim, and every source measurement builds, is compiled as claim.c
+# (compile_source), so its debug information names that one unit.
+UNIT = "claim.c"
+
+
+@functools.lru_cache(maxsize=256)
+def _functions(path: str, size: int, mtime_ns: int) -> tuple:
+    return tuple(ground_truth(path, unit=UNIT))
+
+
+def functions_in(path) -> tuple:
+    """The functions of a DLL compile_source built, read once per process.
+
+    Only the claim's own unit is read, not the C runtime's. The file's size
+    and modification time are part of the key, so a rebuilt file is read
+    again; a cached build is never rewritten in place (os.replace).
+    """
+    stat = os.stat(path)
+    return _functions(str(path), stat.st_size, stat.st_mtime_ns)
+
+
 def build_reference(source: str, function: str, level: str = DEFAULT_LEVEL,
                     cache: Path | None = None,
                     compiler: str = COMPILER) -> Reference:
     """Compile the claim's source and find `function` in it: K."""
     path, key, tools = compile_source(source, level, cache, compiler)
-    found = [f for f in ground_truth(path) if f.name == function]
+    found = [f for f in functions_in(path) if f.name == function]
     if not found:
         raise ClaimDoesNotBuild(
             f"the source defines no function named {function!r}")

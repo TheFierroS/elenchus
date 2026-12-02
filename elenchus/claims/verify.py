@@ -17,7 +17,9 @@ The certificate holds no wall-clock time, so the same claim tested twice
 gives the same certificate, byte for byte; that is what replay checks.
 """
 
+import functools
 import hashlib
+import os
 from importlib.metadata import PackageNotFoundError
 from importlib.metadata import version as package_version
 from pathlib import Path
@@ -48,6 +50,24 @@ def sha256_file(path) -> str:
         for block in iter(lambda: f.read(1 << 20), b""):
             digest.update(block)
     return digest.hexdigest()
+
+
+@functools.lru_cache(maxsize=16)
+def _loader(path: str, size: int, mtime_ns: int):
+    from elenchus.emulation.harness import Loader
+    return Loader(path)
+
+
+def loader(path):
+    """A binary's Loader, built once per process for as long as the file stays.
+
+    V0-E tests five claims per function against six distinct DLLs, and
+    loading each anew was a fifth of its time. A Loader is read only after
+    it is built (the identity verifier's V0 and R0 cache theirs the same
+    way), so sharing it changes nothing a run sees.
+    """
+    stat = os.stat(path)
+    return _loader(str(path), stat.st_size, stat.st_mtime_ns)
 
 
 def _elenchus_version() -> str:
@@ -98,14 +118,13 @@ def verify_equivalence(binary, address: int, source: str, function: str, *,
     """Test the claim and return its certificate."""
     from elenchus.emulation.abi import Undecidable, placement
     from elenchus.emulation.compare import compare
-    from elenchus.emulation.harness import Loader
     from elenchus.emulation.inputs import input_vectors
     from elenchus.emulation.stubs import resolver
 
     binary = Path(binary)
     if not binary.is_file():
         raise FileNotFoundError(f"no binary at {binary}")
-    q_loader = Loader(binary)
+    q_loader = loader(binary)
     if not q_loader.base <= address < q_loader.base + q_loader.size:
         raise ValueError(
             f"address {address:#x} is outside the image "
@@ -154,7 +173,7 @@ def verify_equivalence(binary, address: int, source: str, function: str, *,
         return inconclusive(f"the verifier declines this signature: {e}")
 
     vectors = input_vectors(k.abi, count=inputs, seed=seed)
-    result = compare(q_loader, address, Loader(k.path), k.address, place,
+    result = compare(q_loader, address, loader(k.path), k.address, place,
                      vectors, budget=budget, stub_resolver=resolver)
 
     certificate["results"] = [_input_record(i, vectors[i], r)

@@ -137,6 +137,25 @@ def test_a_variadic_claim_is_declined_not_judged(verify):
     assert cert["reason"].startswith("the verifier declines this signature")
 
 
+def test_each_binary_is_loaded_once_however_many_claims(verify, monkeypatch):
+    import elenchus.claims.verify as module
+    import elenchus.emulation.harness as harness
+
+    built = []
+    real = harness.Loader
+
+    def counting(path):
+        built.append(Path(path).name)
+        return real(path)
+
+    module._loader.cache_clear()
+    monkeypatch.setattr(harness, "Loader", counting)
+    first = verify(TRUE_ADD3, "add3")
+    again = verify(TRUE_ADD3, "add3")
+    assert first == again
+    assert len(built) == 2                  # Q and K, once each
+
+
 def test_an_address_outside_the_binary_is_an_error_not_a_verdict(tmp_path):
     with pytest.raises(ValueError, match="outside the image"):
         verify_equivalence(Q, 0x10, TRUE_ADD3, "add3", cache=tmp_path)
