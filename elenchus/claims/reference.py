@@ -147,7 +147,7 @@ def toolchain(compiler: str = COMPILER) -> Toolchain:
         raise ToolchainMissing(
             f"{compiler} is not installed; on Ubuntu: "
             "sudo apt install gcc-mingw-w64-x86-64")
-    out = subprocess.run([compiler, "--version"], capture_output=True,
+    out = subprocess.run([compiler, "--version"], capture_output=True, env=compiler_env(),
                          text=True, check=True).stdout
     return Toolchain(compiler, out.splitlines()[0].strip())
 
@@ -175,13 +175,31 @@ def build_key(source: str, tools: Toolchain, level: str,
     return hashlib.sha256(material.encode()).hexdigest()
 
 
+def compiler_env() -> dict:
+    """The environment the compiler runs in.
+
+    The C locale keeps the compiler's messages in English and its quotes
+    plain, so E7 can read them.
+
+    And PATH loses every directory under /mnt/. WSL appends Windows's own
+    PATH there (68 directories on the machine this was found on), and the
+    linker driver looks for its programs in each of them: through WSL's file
+    system bridge every look is slow. Measured there, 20 links of one DLL
+    took 3.0 s with them and 0.17 s without, with the compile step alone
+    unaffected - and every file V0-E reads is linked at least once. Nothing
+    of the toolchain lives under /mnt/, and the user's own PATH is left as
+    it is.
+    """
+    path = os.pathsep.join(d for d in os.environ.get("PATH", "").split(os.pathsep)
+                           if d and not d.startswith("/mnt/"))
+    return {**os.environ, "LC_ALL": "C", "PATH": path}
+
+
 def _compile(tools: Toolchain, arguments: list) -> subprocess.CompletedProcess:
-    # The C locale keeps the compiler's messages in English and its quotes
-    # plain, so E7 can read them.
     try:
         return subprocess.run([tools.compiler, *arguments], capture_output=True,
                               text=True, timeout=COMPILE_TIMEOUT,
-                              env={**os.environ, "LC_ALL": "C"})
+                              env=compiler_env())
     except subprocess.TimeoutExpired as e:
         raise ClaimDoesNotBuild(
             f"the compiler took longer than {COMPILE_TIMEOUT} s") from e

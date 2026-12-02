@@ -31,7 +31,7 @@ from dataclasses import dataclass
 
 from pycparser import c_ast, c_generator, c_parser
 
-from elenchus.claims.reference import COMPILER
+from elenchus.claims.reference import COMPILER, compiler_env
 
 OPERATORS = ("relational", "arithmetic", "logical", "constant", "signedness")
 
@@ -74,7 +74,8 @@ _ATTRIBUTE = re.compile(r"__attribute__\s*\(\(\s*([A-Za-z_]\w*)")
 
 def preprocess(source: str, compiler: str = COMPILER) -> str:
     result = subprocess.run([compiler, "-E", "-P", "-x", "c", "-"], input=source,
-                            capture_output=True, text=True, timeout=60)
+                            capture_output=True, text=True, timeout=60,
+                            env=compiler_env())
     if result.returncode != 0:
         raise CannotMutate("does not preprocess")
     text = result.stdout

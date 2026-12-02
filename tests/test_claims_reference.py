@@ -195,6 +195,17 @@ def test_a_dlls_functions_are_read_once_per_process(tmp_path, monkeypatch):
     assert build_reference(ADD, "add", cache=tmp_path).address == k.address
 
 
+def test_the_compiler_never_searches_windows_directories(tmp_path, monkeypatch):
+    # WSL appends Windows's PATH under /mnt/; the linker driver looking for
+    # its programs there made every link about 18 times slower.
+    monkeypatch.setenv("PATH", "/mnt/c/Windows:/usr/local/bin:"
+                               "/mnt/c/Program Files/Tool:/usr/bin:/bin")
+    env = reference.compiler_env()
+    assert env["PATH"] == "/usr/local/bin:/usr/bin:/bin"
+    assert env["LC_ALL"] == "C"
+    assert build_reference(ADD, "add", cache=tmp_path).address
+
+
 def test_an_unknown_level_is_refused(tmp_path):
     with pytest.raises(ValueError):
         compile_source(ADD, "O9", cache=tmp_path)
