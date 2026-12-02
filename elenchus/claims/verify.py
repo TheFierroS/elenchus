@@ -26,6 +26,7 @@ from pathlib import Path
 
 from elenchus.claims.reference import (
     DEFAULT_LEVEL,
+    FILLS,
     FLAGS,
     ClaimDoesNotBuild,
     build_reference,
@@ -145,7 +146,8 @@ def verify_equivalence(binary, address: int, source: str, function: str, *,
             "signature": None,
         },
         "reference": {"level": level, "flags": list(FLAGS), "compiler": None,
-                      "toolchain": None, "key": None},
+                      "toolchain": None, "key": None, "fills": None,
+                      "key_seed_b": None},
         "experiment": {"seed": seed, "budget": budget, "inputs": inputs},
         "results": [],
         "refutation": None,
@@ -158,12 +160,18 @@ def verify_equivalence(binary, address: int, source: str, function: str, *,
         return certificate
 
     try:
-        k = build_reference(source, function, level=level, cache=cache)
+        # K twice, its unwritten locals zeroed for SEED_A and patterned for
+        # SEED_B (E9); the same source, so the same function and signature.
+        k = build_reference(source, function, level=level, cache=cache,
+                            fill=FILLS[0])
+        k_b = build_reference(source, function, level=level, cache=cache,
+                              fill=FILLS[1])
     except ClaimDoesNotBuild as e:
         return inconclusive(e.reason, build_log=e.log)
     certificate["claim"]["signature"] = k.signature
     certificate["reference"].update(compiler=k.toolchain.compiler,
-                                    toolchain=k.toolchain.version, key=k.key)
+                                    toolchain=k.toolchain.version, key=k.key,
+                                    fills=list(FILLS), key_seed_b=k_b.key)
 
     if k.abi is None:
         return inconclusive("the signature has a type the verifier cannot place")
@@ -174,7 +182,8 @@ def verify_equivalence(binary, address: int, source: str, function: str, *,
 
     vectors = input_vectors(k.abi, count=inputs, seed=seed)
     result = compare(q_loader, address, loader(k.path), k.address, place,
-                     vectors, budget=budget, stub_resolver=resolver)
+                     vectors, budget=budget, stub_resolver=resolver,
+                     k_at_seed_b=(loader(k_b.path), k_b.address))
 
     certificate["results"] = [_input_record(i, vectors[i], r)
                               for i, r in enumerate(result.inputs)]

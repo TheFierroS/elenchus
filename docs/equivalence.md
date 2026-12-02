@@ -65,7 +65,11 @@ says nothing about `Q`.
 - Flags: the corpus flags (`-g -fno-omit-frame-pointer -fno-stack-protector
   -fno-PIE`), `-shared -Wl,--exclude-all-symbols`, the claim's own rules -
   `-Werror=return-type` (E5), `-fsanitize=undefined -fsanitize-trap=undefined`
-  (E6) - `-fno-reorder-blocks-and-partition` (E6's note), and **`-O0`**.
+  (E6), `-Werror=pointer-to-int-cast` (E8) - K's shape
+  (`-fno-reorder-blocks-and-partition -fkeep-static-functions`), one of
+  `-ftrivial-auto-var-init=zero|pattern` (E9), and **`-O0`**. Two checks no
+  flag states run on every build of `K`: E7's reading of GCC's warnings, and
+  E9's lint at `-O1`.
   Anything that stands for a binary's code (V0-E's `Q`) is built with the
   corpus flags alone.
 - Why `-O0`: the claim is a statement about C semantics. At `-O0` the
@@ -148,6 +152,61 @@ claim adds four that identity did not have.
   the claim's C was undefined; survivals on forced paths only 96 -> 22,
   since a path forced on invented data reaches undefined behaviour easily;
   time unchanged.
+
+The full V0-E (40,000 files, 6884 functions, 2 December) refuted 21 true
+claims in 6 functions, none of them in the first 5000 files. They are four
+more kinds, each something C leaves undefined or a real machine would not
+do, and each now has its rule:
+
+- **E7 - A floating-point library function declared with another type.**
+  RetroArch's `easing_in_out_sine` and PHP's `php_asinh`, as AnghaBench
+  declares them: `int cos(float)`, `double log(long)`. The call passes its
+  value through `RAX` where `cos` reads `XMM0`, and from `-O1` GCC uses its
+  own knowledge of `cos` instead; the two builds disagree. GCC warns
+  (`-Wbuiltin-declaration-mismatch`, with the expected type); when that
+  type is floating-point the claim does not build. Other library functions
+  declared loosely - `memcpy`, `strlen`, `printf`, `malloc`, 114 of the
+  first 853 functions declare at least one - are served by the stubs by
+  the real calling convention and refuted nothing in 6884 functions, so
+  they pass: refusing them all would have cost 240 feasible survivals of
+  2146 to remove no false refutation.
+- **E8 - A pointer made an integer of another width.** FreeBSD amd's
+  `amqproc_null_1_svc` and `nfsproc_root_2_svc` return `(voidp)&res`, a
+  static's address truncated to an `int` (AnghaBench makes `voidp` an
+  `int`). Two builds place the static differently, so even `-O0` against
+  `-O0` disagreed. `-Werror=pointer-to-int-cast`: the claim does not build.
+  E9's two builds of `K` catch the same thing when their layouts differ,
+  which is likely but not certain, so the rule stays.
+- **E9 - A local read before it is written.** ReactOS's
+  `DeltaTimeToSeconds` reads half of a local struct it never wrote. The
+  seed rule (F33) missed it: both seeds' garbage took the same branch. Two
+  mechanisms, because each misses what the other catches. Statically, the
+  claim is also compiled at `-O1` for GCC's analysis alone, and a read it
+  reports (`-Werror=uninitialized -Werror=maybe-uninitialized`) makes the
+  claim not build; GCC reports `DeltaTimeToSeconds` but misses reads it
+  folds away (`int x; if (a) x = 1; return x;`). Dynamically, `K` is built
+  twice, its unwritten locals filled with zeros
+  (`-ftrivial-auto-var-init=zero`) for `SEED_A` and with a pattern for
+  `SEED_B`, and `compare` runs the second build at `SEED_B`
+  (`k_at_seed_b`); behaviour resting on an unwritten local moves with the
+  seed and decides nothing. That half misses `DeltaTimeToSeconds` itself
+  by coincidence: both of its branches return 0 there, since AnghaBench's
+  `TIMEQ_FOREVER` is a zeroed global. The identity verifier passes no
+  second build and is unchanged.
+- **E10 - A privileged instruction.** os-tutorial's `port_byte_in` reads a
+  hardware port with `in`. A user-mode Windows process cannot: the CPU
+  raises a privileged-instruction exception. Unicorn ran it and made a
+  value up, and two builds disagreed about the bits around it. The harness
+  now hooks `in` and `out` and faults, saying why (F48's principle: the
+  harness does nothing a real process could not).
+
+On the six functions, after: 0 refuted, every claim inconclusive with its
+reason. On the first 5000 files, against the run before these rules: the
+funnel the same, 0 refuted before and after, feasible survivals 2146 ->
+2126 (-0.9%, in 4 functions: 10 to E8, 5 to E9's lint, 5 to E7 over
+`fabs`); E9's two builds cost no survival. They cost time: V0-E 6.9 ->
+8.4 min on two workers, `K` being built twice and linted once. The full
+V0-E is to be run again at this code.
 
 ## Verdicts and the certificate
 

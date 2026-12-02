@@ -153,7 +153,24 @@ def test_each_binary_is_loaded_once_however_many_claims(verify, monkeypatch):
     first = verify(TRUE_ADD3, "add3")
     again = verify(TRUE_ADD3, "add3")
     assert first == again
-    assert len(built) == 2                  # Q and K, once each
+    assert len(built) == 3                  # Q and K's two fills, once each
+
+
+def test_a_privileged_instruction_faults_as_on_a_real_machine(tmp_path):
+    # E10: a user-mode process cannot execute in or out.
+    from elenchus.claims.reference import compile_source
+    from elenchus.claims.v0e import Q_FLAGS
+
+    source = ("unsigned char inb(unsigned short port) { unsigned char r;\n"
+              "  __asm__ volatile (\"inb %1, %0\" : \"=a\"(r) : \"Nd\"(port));"
+              " return r; }\n")
+    q, _, _ = compile_source(source, "O0", tmp_path, flags=Q_FLAGS)
+    address = next(f.address for f in ground_truth(q) if f.name == "inb")
+    cert = verify_equivalence(q, address, source, "inb", cache=tmp_path)
+    assert cert["verdict"] == "inconclusive"
+    first = cert["results"][0]
+    assert first["reason"] == "Q fault"
+    assert first["detail"]["detail"].startswith("privileged instruction (in, port")
 
 
 def test_an_address_outside_the_binary_is_an_error_not_a_verdict(tmp_path):

@@ -904,6 +904,7 @@ def _run_in(uc, loader, address, placement, args, seed, budget, stub_resolver,
     run()'s finally without repeating the cleanup."""
     from unicorn import (
         UC_HOOK_CODE,
+        UC_HOOK_INSN,
         UC_HOOK_MEM_FETCH_UNMAPPED,
         UC_HOOK_MEM_READ_UNMAPPED,
         UC_HOOK_MEM_WRITE,
@@ -912,7 +913,13 @@ def _run_in(uc, loader, address, placement, args, seed, budget, stub_resolver,
         UC_MEM_WRITE_UNMAPPED,
         UcError,
     )
-    from unicorn.x86_const import UC_X86_REG_RAX, UC_X86_REG_RIP, UC_X86_REG_RSP
+    from unicorn.x86_const import (
+        UC_X86_INS_IN,
+        UC_X86_INS_OUT,
+        UC_X86_REG_RAX,
+        UC_X86_REG_RIP,
+        UC_X86_REG_RSP,
+    )
 
     uc.mem_map(loader.base, loader.size)
     loader.write_sections(uc)
@@ -1124,6 +1131,23 @@ def _run_in(uc, loader, address, placement, args, seed, budget, stub_resolver,
                 | UC_HOOK_MEM_FETCH_UNMAPPED, on_unmapped)
     uc.hook_add(UC_HOOK_MEM_WRITE, on_write)
     uc.hook_add(UC_HOOK_CODE, on_code)
+
+    def privileged(uc, port, size, *rest):
+        # in and out read and write hardware ports. A user-mode Windows
+        # process may not execute them - the CPU raises a privileged
+        # instruction exception - but Unicorn runs them and makes up a value,
+        # so two builds of one function disagreed over it (docs/equivalence.md,
+        # E10). The harness does not do what a real process cannot (F48).
+        if state["status"] is None:
+            which = "out" if len(rest) == 2 else "in"
+            state["status"] = Status.FAULT
+            state["detail"] = (f"privileged instruction ({which}, port {port:#x}): "
+                               "a user-mode process faults here")
+        uc.emu_stop()
+        return 0
+
+    uc.hook_add(UC_HOOK_INSN, privileged, None, 1, 0, UC_X86_INS_IN)
+    uc.hook_add(UC_HOOK_INSN, privileged, None, 1, 0, UC_X86_INS_OUT)
 
     def execute(call_address, call_placement, call_args):
         """Run one call to its return, and say how it ended.

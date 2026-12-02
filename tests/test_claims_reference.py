@@ -45,7 +45,8 @@ def test_k_is_built_with_the_claims_rules_in_one_piece():
 
     assert FLAGS == CORPUS_FLAGS + CLAIM_RULES + K_SHAPE
     assert {"-Werror=return-type", "-fsanitize=undefined",
-            "-fsanitize-trap=undefined"} <= set(CLAIM_RULES)
+            "-fsanitize-trap=undefined",
+            "-Werror=pointer-to-int-cast"} <= set(CLAIM_RULES)
     assert "-w" not in FLAGS
 
 
@@ -64,6 +65,60 @@ def test_a_function_that_can_end_without_returning_does_not_build(tmp_path):
     with pytest.raises(ClaimDoesNotBuild) as caught:
         build_reference(source, "f", cache=tmp_path)
     assert "return-type" in caught.value.log
+
+
+def test_a_missing_return_is_named_as_such(tmp_path):
+    with pytest.raises(ClaimDoesNotBuild, match="does not define its return"):
+        build_reference("int f(int *p) { *p = 1; }\n", "f", cache=tmp_path)
+
+
+def test_a_floating_point_library_function_declared_wrongly_does_not_build(tmp_path):
+    # E7: the call goes through RAX where cos expects XMM0.
+    source = "int cos(float);\nfloat f(float x) { return cos(x); }\n"
+    with pytest.raises(ClaimDoesNotBuild,
+                       match="floating-point library function 'cos'"):
+        build_reference(source, "f", cache=tmp_path)
+
+
+def test_other_library_functions_declared_loosely_still_build(tmp_path):
+    # The stubs serve memcpy by the real calling convention.
+    source = ("int memcpy(void *, void *, int);\n"
+              "void f(char *p, char *q) { memcpy(p, q, 4); }\n")
+    assert build_reference(source, "f", cache=tmp_path).address
+
+
+def test_a_pointer_made_a_narrower_integer_does_not_build(tmp_path):
+    # E8: the low half of an address is neither an address nor a value.
+    source = "int f(void) { static char r; return (int)&r; }\n"
+    with pytest.raises(ClaimDoesNotBuild,
+                       match="pointer to an integer of another width"):
+        build_reference(source, "f", cache=tmp_path)
+
+
+def test_a_read_before_any_write_that_gcc_sees_does_not_build(tmp_path):
+    # E9, statically: found only by an optimising pass, so the claim is
+    # also linted at -O1. (GCC misses some: int x; if (a) x = 1; return x;
+    # folds to 1 and goes unwarned. The dynamic half of E9 covers those.)
+    source = "int f(int a) { int x; if (a > 3) x = a; return x * 2; }\n"
+    with pytest.raises(ClaimDoesNotBuild, match="read a variable before writing"):
+        build_reference(source, "f", cache=tmp_path)
+
+
+def test_k_is_built_with_each_fill_of_its_unwritten_locals(tmp_path):
+    # E9, dynamically: two builds, two cache entries, one function.
+    zero = build_reference(ADD, "add", cache=tmp_path, fill="zero")
+    pattern = build_reference(ADD, "add", cache=tmp_path, fill="pattern")
+    assert zero.key != pattern.key and zero.signature == pattern.signature
+    with pytest.raises(ValueError):
+        build_reference(ADD, "add", cache=tmp_path, fill="random")
+
+
+def test_a_syntax_error_is_not_mistaken_for_a_rule(tmp_path):
+    # A body that does not parse has no return either; the mistake is the
+    # reason, not E5.
+    with pytest.raises(ClaimDoesNotBuild) as caught:
+        build_reference("int f(int a) { return a + ; }\n", "f", cache=tmp_path)
+    assert caught.value.reason == "the claim does not build"
 
 
 def test_source_that_does_not_compile_does_not_build(tmp_path):

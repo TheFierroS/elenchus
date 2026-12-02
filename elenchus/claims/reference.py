@@ -20,6 +20,7 @@ import functools
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -54,11 +55,35 @@ CORPUS_FLAGS = (
 #     a load of a bool that is neither 0 nor 1 - K executes a trap (ud2,
 #     with no runtime library) instead, so that input is inconclusive.
 #     Only K is built with it: the binary does whatever it does.
+#
+# E8: a pointer converted to an integer of another width is no longer an
+#     address and not yet a value two builds agree on.
 CLAIM_RULES = (
     "-Werror=return-type",
     "-fsanitize=undefined",
     "-fsanitize-trap=undefined",
+    "-Werror=pointer-to-int-cast",
 )
+
+# E7: a floating-point library function declared with another type is
+# called through the wrong registers (XMM against RAX), and GCC's own
+# knowledge of the function then disagrees with the call; such a claim does
+# not build. Other library functions declared loosely (memcpy, strlen,
+# printf: AnghaBench declares most of them so) are served by the stubs by
+# the real calling convention and never refuted a claim in V0-E, so they
+# pass. GCC states the expected type in its warning, which is read here.
+_BUILTIN_MISMATCH = re.compile(
+    r"conflicting types for built-in function '(\w+)'; expected '([^']*)'")
+
+# E9: a read of a local that may never have been written. Two mechanisms,
+# because each catches what the other misses (docs/equivalence.md):
+# - statically, the claim is also compiled at -O1 for GCC's analysis alone,
+#   and a read it finds makes the claim not build;
+# - dynamically, K is built twice, its unwritten locals filled with zeros
+#   for one seed and with a pattern for the other (FILLS), so a behaviour
+#   that rests on one moves with the seed and decides nothing (F33).
+LINT = ("-O1", "-c", "-Werror=uninitialized", "-Werror=maybe-uninitialized")
+FILLS = ("zero", "pattern")     # K at SEED_A, K at SEED_B
 
 # How K is laid out, never what it does. E6's traps sit on paths GCC thinks
 # unlikely, and from -O2 it moves such paths into a separate .cold part of
@@ -150,15 +175,65 @@ def build_key(source: str, tools: Toolchain, level: str,
     return hashlib.sha256(material.encode()).hexdigest()
 
 
+def _compile(tools: Toolchain, arguments: list) -> subprocess.CompletedProcess:
+    # The C locale keeps the compiler's messages in English and its quotes
+    # plain, so E7 can read them.
+    try:
+        return subprocess.run([tools.compiler, *arguments], capture_output=True,
+                              text=True, timeout=COMPILE_TIMEOUT,
+                              env={**os.environ, "LC_ALL": "C"})
+    except subprocess.TimeoutExpired as e:
+        raise ClaimDoesNotBuild(
+            f"the compiler took longer than {COMPILE_TIMEOUT} s") from e
+
+
+# A claim's own rule that stopped the build, said in a sentence.
+_RULE_REASONS = {
+    "-Werror=return-type": "the claim does not define its return",               # E5
+    "-Werror=pointer-to-int-cast":
+        "the claim converts a pointer to an integer of another width",          # E8
+}
+
+
+def _why_not(messages: str) -> str:
+    """Name the rule only when every error the compiler gave is that rule's.
+
+    A plain mistake - a syntax error, an undeclared name - often sets off a
+    rule as well (a body that fails to parse has no return either), and is
+    then the reason, not the rule.
+    """
+    errors = [line for line in messages.splitlines() if " error: " in line]
+    for flag, reason in _RULE_REASONS.items():
+        if errors and all(line.endswith(f"[{flag}]") for line in errors):
+            return reason
+    return "the claim does not build"
+
+
+def _check_claim(tools: Toolchain, src: Path, work: Path, messages: str) -> None:
+    """E7 and E9: raise ClaimDoesNotBuild where the claim is undefined C."""
+    for name, expected in _BUILTIN_MISMATCH.findall(messages):
+        if "double" in expected or "float" in expected:
+            raise ClaimDoesNotBuild(
+                f"the claim declares the floating-point library function "
+                f"{name!r} with another type than {expected!r}", messages)
+    lint = _compile(tools, [*LINT, "-o", str(work / "lint.o"), str(src)])
+    if lint.returncode != 0:
+        raise ClaimDoesNotBuild(
+            "the claim may read a variable before writing it", lint.stderr)
+
+
 def compile_source(source: str, level: str = DEFAULT_LEVEL,
                    cache: Path | None = None,
                    compiler: str = COMPILER,
-                   flags: tuple[str, ...] = FLAGS) -> tuple[Path, str, Toolchain]:
+                   flags: tuple[str, ...] = FLAGS,
+                   claim: bool = False) -> tuple[Path, str, Toolchain]:
     """Compile the source into a cached DLL; return its path, key and toolchain.
 
     flags default to K's. Measurement builds the binary side (Q) from the
     same source with other flags (elenchus/claims/v0e.py); they are part of
-    the key, so the two never share a cache entry.
+    the key, so the two never share a cache entry. claim applies the claim's
+    rules that no flag can state (E7, E9's lint); only K is built with it,
+    and a K that fails them is never cached.
     """
     if level not in LEVELS:
         raise ValueError(f"unknown optimisation level {level!r}")
@@ -174,16 +249,13 @@ def compile_source(source: str, level: str = DEFAULT_LEVEL,
         src = Path(work) / "claim.c"
         src.write_text(source)
         tmp = Path(work) / "claim.dll"
-        try:
-            result = subprocess.run(
-                [tools.compiler, *flags, f"-{level}", "-o", str(tmp), str(src)],
-                capture_output=True, text=True, timeout=COMPILE_TIMEOUT)
-        except subprocess.TimeoutExpired as e:
-            raise ClaimDoesNotBuild(
-                f"the compiler took longer than {COMPILE_TIMEOUT} s") from e
+        result = _compile(tools, [*flags, f"-{level}", "-o", str(tmp), str(src)])
         if result.returncode != 0:
-            raise ClaimDoesNotBuild("the claim does not build",
+            raise ClaimDoesNotBuild(_why_not(result.stderr),
                                     result.stdout + result.stderr)
+        if claim:
+            # The claim's own rules that a flag alone cannot state.
+            _check_claim(tools, src, Path(work), result.stderr)
         # Atomic: a concurrent build of the same claim, or a crash midway,
         # never leaves a half-written DLL under the final name.
         os.replace(tmp, out)
@@ -213,9 +285,16 @@ def functions_in(path) -> tuple:
 
 def build_reference(source: str, function: str, level: str = DEFAULT_LEVEL,
                     cache: Path | None = None,
-                    compiler: str = COMPILER) -> Reference:
-    """Compile the claim's source and find `function` in it: K."""
-    path, key, tools = compile_source(source, level, cache, compiler)
+                    compiler: str = COMPILER, fill: str = FILLS[0]) -> Reference:
+    """Compile the claim's source and find `function` in it: K.
+
+    fill is how K's unwritten locals are filled (E9): one of FILLS.
+    """
+    if fill not in FILLS:
+        raise ValueError(f"unknown fill {fill!r}")
+    path, key, tools = compile_source(
+        source, level, cache, compiler,
+        flags=FLAGS + (f"-ftrivial-auto-var-init={fill}",), claim=True)
     found = [f for f in functions_in(path) if f.name == function]
     if not found:
         raise ClaimDoesNotBuild(

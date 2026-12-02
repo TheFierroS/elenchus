@@ -74,6 +74,44 @@ def test_a_variadic_function_is_not_eligible(tmp_path):
         judge_true_claims("int v(int n, ...) { return n; }\n", "v", cache=tmp_path)
 
 
+# The four kinds of false refutation the full V0-E found (docs/equivalence.md,
+# E7-E10), each in a small form written for the test. Without its rule each
+# was refuted at some Q level; with it, none may be.
+FOUND_BY_THE_FULL_V0E = {
+    "E7": ("int cos(float);\nfloat level;\n"
+           "static float ease(float t, float d) { return cos(level * t / d) + 1; }\n",
+           "ease"),
+    "E8": ("typedef int handle;\n"
+           "handle null_service(handle a) {\n"
+           "    static char result; return (handle)&result; }\n",
+           "null_service"),
+    "E9": ("struct pair { int whole; long high; int low; };\n"
+           "static unsigned seconds(struct pair t) {\n"
+           "    struct pair s;\n"
+           "    if (t.whole == 0) return 0;\n"
+           "    s.whole = -t.whole / 1000;\n"
+           "    if (s.high != 0) return 7;\n"
+           "    return s.low; }\n",
+           "seconds"),
+    "E10": ("typedef int byte;\n"
+            "byte read_port(unsigned short port) {\n"
+            "    byte r;\n"
+            "    __asm__ volatile (\"in %%dx, %%al\" : \"=a\"(r) : \"d\"(port));\n"
+            "    return r; }\n",
+            "read_port"),
+}
+
+
+@pytest.mark.parametrize("rule", sorted(FOUND_BY_THE_FULL_V0E))
+def test_what_the_full_v0e_refuted_is_never_refuted(rule, tmp_path):
+    source, function = FOUND_BY_THE_FULL_V0E[rule]
+    result = judge_true_claims(source, function, cache=tmp_path)
+    assert result.refuted == 0
+    # And no agreement on a feasible path: what is undefined proves nothing.
+    assert not [c for c in result.claims
+                if c["verdict"] == "survived" and not c["forced_only"]]
+
+
 def test_a_missing_return_leaves_the_claims_inconclusive_never_refuted(tmp_path):
     # tls_arr_push, the smoke test's false refutation (E5): Q builds, as a
     # real binary would; the claim does not.
@@ -82,7 +120,8 @@ def test_a_missing_return_leaves_the_claims_inconclusive_never_refuted(tmp_path)
               " struct tl_tree **vars) {\n  ++arr;\n  *arr = 0;\n}\n")
     result = judge_true_claims(source, "tls_arr_push", cache=tmp_path)
     assert result.refuted == 0
-    assert {c["reason"] for c in result.claims} == {"the claim does not build"}
+    assert {c["reason"] for c in result.claims} == {
+        "the claim does not define its return"}
 
 
 def test_a_refutation_keeps_its_whole_certificate(tmp_path, monkeypatch):

@@ -552,7 +552,8 @@ def compare(q_loader: Loader, q_address: int,
             budget: int = 5_000_000, stub_resolver=None,
             q_prepare=None, k_prepare=None,
             force_when_unjudged: bool = True,
-            forcing_seed: int = 1) -> Comparison:
+            forcing_seed: int = 1,
+            k_at_seed_b: tuple | None = None) -> Comparison:
     """Test whether Q behaves as K across the given inputs.
 
     Each side is run twice per input, at SEED_A and SEED_B, so a
@@ -564,11 +565,21 @@ def compare(q_loader: Loader, q_address: int,
     stub_resolver serves the two sides' import calls; both sides get the same
     resolver, so a claim is judged against one set of stubs. Passed None -
     the default - every import is inconclusive, which is layer A of V0.
+
+    k_at_seed_b, if given, is a second build of K as (loader, address), run
+    in K's place at SEED_B in the first tier. An equivalence claim's K is
+    built twice, its uninitialised locals filled with zeros for SEED_A and
+    with a pattern for SEED_B (docs/equivalence.md, E9), so behaviour that
+    rests on a local never written moves with the seed and is not held
+    against the claim (F33). Left out, K is run at both seeds, as always.
     """
+    k_b_loader, k_b_address = k_at_seed_b or (k_loader, k_address)
     # The regions the two builds lay out differently, so a written pointer
     # into any of them is recognised as an address rather than compared as
     # data (F23, F35).
     foreign = foreign_ranges(q_loader, k_loader)
+    if k_b_loader is not k_loader:
+        foreign += ((k_b_loader.base, k_b_loader.base + k_b_loader.size),)
     results = []
     traces = []
     judged_any = False
@@ -586,10 +597,11 @@ def compare(q_loader: Loader, q_address: int,
                 run(loader, address, placement, args, seed=seed, budget=budget,
                     stub_resolver=stub_resolver, input_variant=variant,
                     prepare=prepare)
-                for loader, address, prepare in (
-                    (q_loader, q_address, q_prepare),
-                    (k_loader, k_address, k_prepare))
-                for seed in (SEED_A, SEED_B)
+                for loader, address, prepare, seed in (
+                    (q_loader, q_address, q_prepare, SEED_A),
+                    (q_loader, q_address, q_prepare, SEED_B),
+                    (k_loader, k_address, k_prepare, SEED_A),
+                    (k_b_loader, k_b_address, k_prepare, SEED_B))
             ]
             q_a, q_b, k_a, k_b = runs[0], runs[1], runs[2], runs[3]
             peak = max(peak, *(r.instructions for r in runs))
