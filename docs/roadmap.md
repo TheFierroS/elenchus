@@ -1,0 +1,142 @@
+# Roadmap
+
+Written 2 December 2026. It replaces the week-by-week plan the project grew
+up with. The order is binding; the dates are not.
+
+## What Elenchus is for
+
+Reverse engineers - malware analysts, vulnerability and bug-bounty
+researchers, people solving crackmes - spend their days making statements
+about code they did not write: *this function decrypts the strings*, *this
+one checks the serial*, *this one is CRC-32*. Most of those statements are
+never checked. A debugger can check some of them, at the price of running
+the whole program, past its anti-debugging, in a virtual machine; a
+language model can make many more of them, and is wrong often enough that
+its reports are not to be trusted on their own.
+
+Elenchus makes such statements checkable. Its core is a verifier that runs
+a function of a binary in an emulator, beside the reader's claim about it,
+and either refutes the claim with the input that proves it wrong or reports
+that it could not; and it never refutes a true claim (`docs/verifier.md`,
+`docs/equivalence.md`). Around that core it is to become a workbench a
+reverse engineer keeps open all day.
+
+## What it will not be
+
+Elenchus does not rewrite what Ghidra, x64dbg and their peers already do
+well. Their disassembly, decompilation and debugging are the work of large
+teams over many years; a weaker copy would be no reason to switch. Ghidra
+already runs behind Elenchus as a headless engine, and its decompiler
+output is shown, not reproduced. The effort goes into what none of them
+has.
+
+## Three things no other tool puts together
+
+1. **A function sandbox (`elenchus run`).** Pick one function, give it
+   inputs, see what it returns, what memory it writes and which APIs it
+   calls - without running the program, its anti-debugging, or anything
+   else in it. A malware sample's string or configuration decoder can be
+   fed its encrypted blobs without the sample ever executing; a crackme's
+   check can be tried on fifty serials.
+2. **A judge (`elenchus verify`).** A claim about a function - C code that
+   is said to behave as it, and later a name, a known algorithm, or a
+   patch - is tested by running both. Refuted, with the counterexample;
+   survived, with what was compared; or inconclusive, with why.
+3. **A model with a judge.** A language model reads a function and writes C
+   for it; the judge tests it; a refutation goes back to the model with its
+   counterexample, and the loop ends when a claim survives or the model
+   gives up. What reaches the reader is not "the model says", but "the
+   model says, and running it found no input on which it is wrong".
+
+### Two modes, never mixed
+
+- **Exploration** (`run`) is for understanding. An API with no faithful
+  stub is recorded and answered with a plausible value so the run goes on;
+  the reader is shown that it was faked.
+- **Evidence** (`verify`) is for conclusions. Nothing is faked: an API with
+  no faithful stub makes the input inconclusive.
+
+A "verified" mark in any view comes only from evidence mode. Exploration
+can show anything; it can prove nothing.
+
+## Stages
+
+Each stage ends with something a person can use, and with a definition of
+done written before it starts.
+
+### Stage 1 - The judge is solid (now)
+
+- V0-E on the full 40,000-file sample: zero refuted in at least 3000
+  functions; R0-E with the hand reading of fifty survived mutants.
+- E2's rule (K reading its own writable data), measured on both sides.
+- EQ1: small positive integer inputs, by its own protocol.
+- EQ2: functions split into hot and cold parts read from the debug
+  information.
+- Crash isolation: an emulator crash marks one claim inconclusive and the
+  run goes on, recorded, never hidden.
+- Speed: the full V0-E took about an hour on eight workers; find where the
+  time goes before choosing a fix.
+- The verifier's target-specific parts behind one interface
+  (`docs/equivalence.md`, "Targets"), changing no verdict.
+
+*Done when:* V0-E passes on the full sample with E2 and EQ1 in place, and
+`elenchus verify` gives the same certificates before and after the target
+refactor. Release **v0.8.0**.
+
+### Stage 2 - The engine reaches real binaries
+
+- `elenchus run`: the function sandbox, in exploration mode, with a call
+  log and the memory it wrote.
+- 32-bit PE (`pe-x86-win32`): cdecl, stdcall, fastcall, thiscall; its own
+  V0-E and R0-E, from AnghaBench built with the 32-bit MinGW compiler.
+- A Windows API layer: the most-used kernel32, user32 and advapi32
+  functions, faithful stubs for evidence mode and recorded fakes for
+  exploration, each stub under the stub rules of `docs/verifier.md`.
+- A real crackme and a real malware string decoder, solved with the tool
+  end to end, written up as examples.
+
+*Done when:* both examples work from the command line, and V0-E passes on
+the 32-bit target. Release **v0.9.0**.
+
+### Stage 3 - The engine talks
+
+- A local service: the engine behind a JSON API on the reader's machine,
+  the same contract as the certificates and the command line's exit codes.
+- An MCP server over it (`run_function`, `verify_claim`), usable from any
+  model-driven reverse-engineering setup, including REA-style agents.
+- The model-with-a-judge loop, with its own measurement: how often the
+  final claim survives, and how often a surviving claim is wrong (R0-E's
+  question, asked of the loop).
+
+*Done when:* a model, given only a binary and an address, produces a
+surviving claim for a share of V0-E's functions that is measured and
+written down. Release **v0.10.0**.
+
+### Stage 4 - The workbench
+
+- A desktop application in Rust (Tauri), talking to the local service.
+- Functions, disassembly and Ghidra's decompilation side by side; the
+  sandbox panel; the claims panel; a mark on every function for its
+  strongest verdict.
+- Stepping through a refuting input: both functions, instruction by
+  instruction, registers and memory, up to where they part.
+
+*Done when:* the stage 2 examples can be done entirely in the workbench.
+Release **v1.0.0**, with a "what it cannot do" document.
+
+### After v1
+
+ELF and Linux (`elf-x86_64-sysv` first, by the same V0-E), ARM and AArch64
+firmware, MSVC builds as references, identity claims at scale with a
+reference library, and a model of our own trained on the final corpus -
+when the rest is solid and a model is what is missing.
+
+## Rules carried over
+
+- A verification capability enters only with a V0/R0 counterpart, no new
+  trust assumption in the verifier's core, replay, and its place in "what
+  it cannot do".
+- A new target enters only with its own V0 and R0.
+- Protocol and expected effect before code; thresholds are not relaxed
+  afterwards; a change that moves expectations carries its measurement.
+- Measure, don't guess - and when a guess is made, say it is one.
