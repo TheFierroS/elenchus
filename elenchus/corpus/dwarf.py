@@ -470,7 +470,8 @@ def ground_truth(path, unit=None):
             # raises here, on the one function that carries it. Losing that
             # function is acceptable; losing the unit around it is not.
             try:
-                function = _subprogram(die, offsets, file_table, cu.cu_offset)
+                function = _subprogram(die, offsets, file_table, cu.cu_offset,
+                                       dwarf, cu)
             except DWARF_ERRORS:
                 continue
 
@@ -478,11 +479,45 @@ def ground_truth(path, unit=None):
                 yield function
 
 
-def _subprogram(die, offsets, file_table, cu_offset):
+def _range_entry(dwarf, cu, die):
+    """The entry address of a function given as address ranges, or None.
+
+    From -O2 GCC can move a function's unlikely paths into a separate
+    .cold part; its subprogram then has DW_AT_ranges - the hot part first,
+    the cold part after - and no DW_AT_low_pc. The function is entered at
+    the start of its first range (checked against the symbol table of such
+    a build: the first range starts at the function's symbol, the second at
+    its .cold symbol). Missed before, such functions were left out of the
+    ground truth: 111 of V0-E's 6995 (docs/equivalence.md, EQ2).
+    """
+    attr = die.attributes.get("DW_AT_ranges")
+    if attr is None or dwarf is None:
+        return None
+    try:
+        lists = dwarf.range_lists()
+        if lists is None:
+            return None
+        top = cu.get_top_DIE().attributes.get("DW_AT_low_pc")
+        base = top.value if top else 0
+        for entry in lists.get_range_list_at_offset(attr.value, cu=cu):
+            if hasattr(entry, "base_address"):         # a base address entry
+                base = entry.base_address
+                continue
+            if entry.begin_offset == entry.end_offset:  # an empty range
+                continue
+            return (entry.begin_offset if getattr(entry, "is_absolute", False)
+                    else base + entry.begin_offset)
+    except DWARF_ERRORS:
+        return None
+    return None
+
+
+def _subprogram(die, offsets, file_table, cu_offset, dwarf=None, cu=None):
     """Build a GroundTruthFunction from one subprogram DIE, or None."""
     name = _die_name(die)
     low = die.attributes.get("DW_AT_low_pc")
-    if name is None or low is None:
+    address = low.value if low is not None else _range_entry(dwarf, cu, die)
+    if name is None or address is None:
         return None
 
     ret_ref = die.attributes.get("DW_AT_type")
@@ -508,7 +543,7 @@ def _subprogram(die, offsets, file_table, cu_offset):
     file_attr = die.attributes.get("DW_AT_decl_file")
 
     return GroundTruthFunction(
-        address=low.value,
+        address=address,
         name=name,
         return_type=_type_name(ret_die, offsets),
         param_types=tuple(params),

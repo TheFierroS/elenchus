@@ -503,6 +503,21 @@ on eight workers.
   note); for `Q`, which stands for a real binary, it must be read instead:
   3 of V0-E's first 5000 files were lost to it at `-O2`/`-O3`. The same
   gap is in the identity corpus's ground truth.
+  *Done 3 December.* `dwarf.py` takes a subprogram with `DW_AT_ranges` and
+  no `DW_AT_low_pc` as entered at the start of its first range: built and
+  checked against the symbol table, the first range starts at the
+  function's symbol and the second at its `.cold` one. On the first 5000
+  files: 2 more functions judged, all ten of their claims surviving; the
+  853 judged before give identical rows; 0 refuted. One function is still
+  missing at `-O3`, for another reason (EQ4).
+- **EQ4 - An out-of-line copy names itself through its abstract origin.**
+  genpeep's recursive `print_path` at `-O3`: GCC gives the function an
+  abstract entry and a concrete out-of-line one, which carries the address
+  and only `DW_AT_abstract_origin` for a name; `dwarf.py` does not follow
+  it (as for `.isra` and `.constprop` clones, which must stay out: they
+  are not the declared function). Following the origin only when the
+  concrete entry's symbol is the function's own name would read it. 1 file
+  in 5000.
 - **EQ3 - E6 and claims from decompilers.** A decompiler writes `int`
   arithmetic where the binary simply wraps; E6 makes every input on which
   that C overflows inconclusive, though the binary's behaviour there is

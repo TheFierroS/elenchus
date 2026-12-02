@@ -32,7 +32,7 @@ out, size, v0e_code, r0e_code = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]),
 # Measured at the commit that last changed what a verdict can be; see
 # docs/equivalence.md, "V0-E and R0-E, measured". Only for the default size.
 EXPECTED = {
-    1000: {"judged": 171, "survived": 265, "mutants refuted": 39},
+    1000: {"judged": 172, "survived": 270, "mutants refuted": 39},
 }
 
 stop = []

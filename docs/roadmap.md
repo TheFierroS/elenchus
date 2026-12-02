@@ -75,6 +75,7 @@ done written before it starts.
   and 8 after the ordinary inputs; bytes compared +46%, 0 refuted.*
 - EQ2: functions split into hot and cold parts read from the debug
   information.
+  *Done: entered at the first range; 2 more functions in 5000.*
 - Crash isolation: an emulator crash marks one claim inconclusive and the
   run goes on, recorded, never hidden.
 - Speed: the full V0-E took about an hour on eight workers; find where the
