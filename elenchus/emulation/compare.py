@@ -504,9 +504,21 @@ FORCED_ATTEMPTS = 2
 FORCED_INPUTS = 1
 
 
+OWN_DATA = "K read its own variables"
+
+
+def _own_data_read(k_a, k_b):
+    """An inconclusive result if either K run read its own .data or .bss (E2)."""
+    for r in (k_a, k_b):
+        if r.read_watched is not None:
+            return InputResult(Verdict.INCONCLUSIVE, OWN_DATA,
+                               {"address": r.read_watched})
+    return None
+
+
 def _forced_agreement(q_loader, q_address, k_loader, k_address, placement,
                       args, budget, stub_resolver, q_prepare, k_prepare,
-                      foreign, seed) -> tuple[int, int]:
+                      foreign, seed, k_watch=()) -> tuple[int, int]:
     """Run both versions with corresponding branches forced, and count.
 
     Returns (attempts, agreements). A difference here is discarded: the path
@@ -532,13 +544,15 @@ def _forced_agreement(q_loader, q_address, k_loader, k_address, placement,
         runs = [
             run(loader, address, placement, args, seed=run_seed, budget=budget,
                 stub_resolver=stub_resolver, input_variant=variant,
-                prepare=prepare, force=force)
-            for loader, address, prepare, force in (
-                (q_loader, q_address, q_prepare, q_force),
-                (k_loader, k_address, k_prepare, k_force))
+                prepare=prepare, force=force, watch_reads=watch)
+            for loader, address, prepare, force, watch in (
+                (q_loader, q_address, q_prepare, q_force, ()),
+                (k_loader, k_address, k_prepare, k_force, k_watch))
             for run_seed in (SEED_A, SEED_B)
             for variant in (VARIANT_A,)
         ]
+        if _own_data_read(runs[2], runs[3]) is not None:
+            continue
         judged = _judge(runs[0], runs[1], runs[2], runs[3], placement,
                         foreign, effects=False)
         if judged.verdict is Verdict.SURVIVED:
@@ -553,7 +567,8 @@ def compare(q_loader: Loader, q_address: int,
             q_prepare=None, k_prepare=None,
             force_when_unjudged: bool = True,
             forcing_seed: int = 1,
-            k_at_seed_b: tuple | None = None) -> Comparison:
+            k_at_seed_b: tuple | None = None,
+            k_own_data: bool = False) -> Comparison:
     """Test whether Q behaves as K across the given inputs.
 
     Each side is run twice per input, at SEED_A and SEED_B, so a
@@ -572,6 +587,13 @@ def compare(q_loader: Loader, q_address: int,
     with a pattern for SEED_B (docs/equivalence.md, E9), so behaviour that
     rests on a local never written moves with the seed and is not held
     against the claim (F33). Left out, K is run at both seeds, as always.
+
+    k_own_data, if set, watches K's reads of its own variables (.data and
+    .bss). An input on which K read one is inconclusive: an equivalence
+    claim's variables are the claim's, holding what its author wrote, while
+    the binary's hold whatever its program put there (docs/equivalence.md,
+    E2). An agreement on a forced path counts only if K read none either.
+    Left unset, nothing is watched, as always.
     """
     k_b_loader, k_b_address = k_at_seed_b or (k_loader, k_address)
     # The regions the two builds lay out differently, so a written pointer
@@ -580,6 +602,8 @@ def compare(q_loader: Loader, q_address: int,
     foreign = foreign_ranges(q_loader, k_loader)
     if k_b_loader is not k_loader:
         foreign += ((k_b_loader.base, k_b_loader.base + k_b_loader.size),)
+    k_watch = k_loader.data_ranges if k_own_data else ()
+    k_b_watch = k_b_loader.data_ranges if k_own_data else ()
     results = []
     traces = []
     judged_any = False
@@ -596,12 +620,12 @@ def compare(q_loader: Loader, q_address: int,
             runs = [
                 run(loader, address, placement, args, seed=seed, budget=budget,
                     stub_resolver=stub_resolver, input_variant=variant,
-                    prepare=prepare)
-                for loader, address, prepare, seed in (
-                    (q_loader, q_address, q_prepare, SEED_A),
-                    (q_loader, q_address, q_prepare, SEED_B),
-                    (k_loader, k_address, k_prepare, SEED_A),
-                    (k_b_loader, k_b_address, k_prepare, SEED_B))
+                    prepare=prepare, watch_reads=watch)
+                for loader, address, prepare, seed, watch in (
+                    (q_loader, q_address, q_prepare, SEED_A, ()),
+                    (q_loader, q_address, q_prepare, SEED_B, ()),
+                    (k_loader, k_address, k_prepare, SEED_A, k_watch),
+                    (k_b_loader, k_b_address, k_prepare, SEED_B, k_b_watch))
             ]
             q_a, q_b, k_a, k_b = runs[0], runs[1], runs[2], runs[3]
             peak = max(peak, *(r.instructions for r in runs))
@@ -614,7 +638,9 @@ def compare(q_loader: Loader, q_address: int,
             variant_traces.append(tuple(
                 trace(r, run_seed, variant, garbage_return=garbage)
                 for r, run_seed in zip(runs, (SEED_A, SEED_B, SEED_A, SEED_B))))
+            own = _own_data_read(k_a, k_b)
             per_variant.append(
+                own if own is not None else
                 _judge(q_a, q_b, k_a, k_b, placement, foreign,
                        variant=variant, copies=copies))
 
@@ -640,7 +666,8 @@ def compare(q_loader: Loader, q_address: int,
     for args in (input_vectors[:FORCED_INPUTS] if force_when_unjudged else ()):
         made, agreed = _forced_agreement(
             q_loader, q_address, k_loader, k_address, placement, args, budget,
-            stub_resolver, q_prepare, k_prepare, foreign, forcing_seed)
+            stub_resolver, q_prepare, k_prepare, foreign, forcing_seed,
+            k_watch)
         attempts += made
         agreements += agreed
         if agreements:

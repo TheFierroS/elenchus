@@ -107,6 +107,22 @@ claim adds four that identity did not have.
   Read-only data (`.rdata`: string literals, `const` tables) is part of what
   the claim states and stays observable. The census counts how often the
   rule fires on V0-E, so its cost is measured, not guessed.
+  *Built 2 December.* The Loader knows the image's `.data` and `.bss` (not
+  the import table, `.CRT` or `.tls`, which the runtime reads on every
+  call); `run` flags a read inside ranges it is asked to watch
+  (`watch_reads`, `Outcome.read_watched`); `compare(k_own_data=True)`
+  watches K's runs only, makes an input on which K read one inconclusive,
+  and counts no forced agreement where it did. The identity verifier sets
+  nothing and is unchanged. On the first 5000 files, against E7-E10: V0-E's
+  funnel the same, 0 refuted, feasible survivals 2126 -> 1385 (-35%, in 154
+  of 853 functions); R0-E's neighbours surviving 95 -> 51 of 768 (12.4% ->
+  6.6%) and refuted 206 -> 138; mutants refuted 256 -> 200 and surviving
+  304 -> 188. Most of the cost is AnghaBench's: it declares every constant
+  it cannot resolve as a zeroed global, so reading `EINVAL` is reading a
+  variable. A claim written by a person or a model names such constants as
+  constants (`#define`, an enum, a literal), and a decompiler's `DAT_`
+  references do not build at all; how often E2 fires on such claims is
+  measured when there are some (EQ3's measurement).
 - **E3 - Q calls functions the claim does not have.** `Q` may call helpers
   in `B`; `S` must carry its own copies or the claim does not link
   (inconclusive). Binding `S`'s declarations to `B`'s functions is v2.
@@ -491,9 +507,8 @@ on eight workers.
 4. V0-E on the full sample (40,000 files, about 6,800 functions judged) and
    R0-E; recorded below under "Measured".
 5. E2's rule - an input on which `K` reads its own writable data is
-   inconclusive - decided above and **not yet built**. V0-E cannot show
-   its need (its `Q` and `K` share a source), so it is built with a test of
-   its own before any claim from outside the corpus is trusted.
+   inconclusive. *Done, with tests of its own (V0-E cannot show its need);
+   its cost on V0-E and R0-E is recorded under E2.*
 6. EQ1, the inputs' missing small positives, with its own protocol.
 7. The local GUI on top of certificates: function list, the two listings
    side by side, the verdict, and stepping through the refuting input.

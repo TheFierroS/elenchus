@@ -37,6 +37,9 @@ SCHEMA = "elenchus.certificate/1"
 
 # E6 (docs/equivalence.md): K traps where the claim's own C is undefined.
 UB_REASON = "the claim's code has undefined behaviour on this input"
+# E2: K read a variable of its own, whose value in the binary is unknown.
+OWN_DATA_REASON = ("the claim reads a variable of its own, "
+                   "whose value in the binary is unknown")
 KIND = "equivalence"
 TARGET = "pe-x86_64-win64"   # the only target v1 implements (docs/equivalence.md)
 
@@ -90,8 +93,12 @@ def _plain(value):
 
 
 def _reason(result) -> str:
-    """The input's reason, saying so when K stopped at an E6 trap."""
+    """The input's reason, in the claim's terms where a rule decided it."""
+    from elenchus.emulation.compare import OWN_DATA
     from elenchus.emulation.harness import UB_TRAP
+
+    if result.reason == OWN_DATA:
+        return OWN_DATA_REASON
 
     detail = result.detail.get("detail") if isinstance(result.detail, dict) else None
     if (result.reason == "K fault" and isinstance(detail, str)
@@ -183,7 +190,8 @@ def verify_equivalence(binary, address: int, source: str, function: str, *,
     vectors = input_vectors(k.abi, count=inputs, seed=seed)
     result = compare(q_loader, address, loader(k.path), k.address, place,
                      vectors, budget=budget, stub_resolver=resolver,
-                     k_at_seed_b=(loader(k_b.path), k_b.address))
+                     k_at_seed_b=(loader(k_b.path), k_b.address),
+                     k_own_data=True)
 
     certificate["results"] = [_input_record(i, vectors[i], r)
                               for i, r in enumerate(result.inputs)]

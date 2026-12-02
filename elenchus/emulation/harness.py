@@ -178,6 +178,9 @@ class Outcome:
     calls_overflow: bool = False
     first_wild: tuple | None = None
     allocations: tuple = ()
+    # The first address the run read inside the ranges it was asked to
+    # watch (run's watch_reads), or None. Recorded, never compared.
+    read_watched: int | None = None
 
 
 # The content a page gets is a window into one bounded random block, indexed
@@ -273,6 +276,16 @@ class Loader:
             for section in pe.sections
             if section.get_data()
         ]
+        # Where the image's own variables live: .data and .bss. Its other
+        # writable sections - the import table, .CRT, .tls - are the
+        # runtime's machinery, read on every import call. Read only by runs
+        # asked to watch them (docs/equivalence.md, E2).
+        self.data_ranges = tuple(
+            (self.base + section.VirtualAddress,
+             self.base + section.VirtualAddress + section.Misc_VirtualSize)
+            for section in pe.sections
+            if section.Name.rstrip(b"\0") in (b".data", b".bss")
+            and section.Misc_VirtualSize)
         pe.close()
         del pe
 
@@ -744,7 +757,7 @@ def run(loader: Loader, address: int, placement: Placement, args,
         timeout_us: int = DEFAULT_TIMEOUT_US,
         input_variant: int = 0, prepare=None,
         record_predicates: bool = False, force=None,
-        record_writes: bool = False) -> Outcome:
+        record_writes: bool = False, watch_reads: tuple = ()) -> Outcome:
     """Run one function and return what it produced.
 
     args are integers positioned by `placement`: an integer, a pointer's
@@ -780,11 +793,13 @@ def run(loader: Loader, address: int, placement: Placement, args,
              "calls_overflow": False,
              "first_wild": None,    # (kind, address) of the first wild touch
              "arena": None,         # the run's arena, for its block sizes
-             "arena_from": ARENA_BASE}  # blocks before this were setup's
+             "arena_from": ARENA_BASE,  # blocks before this were setup's
+             "read_watched": None}  # first read inside watch_reads
     try:
         outcome = _run_in(uc, loader, address, placement, args, seed, budget,
                           stub_resolver, timeout_us, input_variant, prepare,
-                          state, record_predicates, force, record_writes)
+                          state, record_predicates, force, record_writes,
+                          watch_reads)
         if record_predicates:
             outcome.predicates = tuple(state["predicates"])
         if record_writes:
@@ -797,6 +812,7 @@ def run(loader: Loader, address: int, placement: Placement, args,
         outcome.first_wild = state["first_wild"]
         outcome.allocations = _allocation_sizes(state["arena"],
                                                 state["arena_from"])
+        outcome.read_watched = state["read_watched"]
         return outcome
     finally:
         # Unicorn holds C-side memory (every mapped page, the hooks) that is
@@ -898,7 +914,8 @@ def _watch_branch(uc, addr, size, state, decoder, force,
 
 def _run_in(uc, loader, address, placement, args, seed, budget, stub_resolver,
             timeout_us, input_variant=0, prepare=None, state=None,
-            record_predicates=False, force=None, record_writes=False):
+            record_predicates=False, force=None, record_writes=False,
+            watch_reads=()):
     """The body of one run, on an already-created emulator; run() owns its
     lifetime and releases it. Split out so every return path is covered by
     run()'s finally without repeating the cleanup."""
@@ -906,6 +923,7 @@ def _run_in(uc, loader, address, placement, args, seed, budget, stub_resolver,
         UC_HOOK_CODE,
         UC_HOOK_INSN,
         UC_HOOK_MEM_FETCH_UNMAPPED,
+        UC_HOOK_MEM_READ,
         UC_HOOK_MEM_READ_UNMAPPED,
         UC_HOOK_MEM_WRITE,
         UC_HOOK_MEM_WRITE_UNMAPPED,
@@ -1148,6 +1166,14 @@ def _run_in(uc, loader, address, placement, args, seed, budget, stub_resolver,
 
     uc.hook_add(UC_HOOK_INSN, privileged, None, 1, 0, UC_X86_INS_IN)
     uc.hook_add(UC_HOOK_INSN, privileged, None, 1, 0, UC_X86_INS_OUT)
+
+    def watched_read(uc, access, address, size, value, user_data):
+        if state["read_watched"] is None:
+            state["read_watched"] = address
+
+    for start, end in watch_reads:
+        # Unicorn's range is inclusive at both ends.
+        uc.hook_add(UC_HOOK_MEM_READ, watched_read, None, start, end - 1)
 
     def execute(call_address, call_placement, call_args):
         """Run one call to its return, and say how it ended.

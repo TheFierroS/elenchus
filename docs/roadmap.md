@@ -69,6 +69,8 @@ done written before it starts.
 - V0-E on the full 40,000-file sample: zero refuted in at least 3000
   functions; R0-E with the hand reading of fifty survived mutants.
 - E2's rule (K reading its own writable data), measured on both sides.
+  *Done: V0-E's feasible survivals -35%, R0-E's surviving neighbours
+  12.4% -> 6.6% (`docs/equivalence.md`, E2).*
 - EQ1: small positive integer inputs, by its own protocol.
 - EQ2: functions split into hot and cold parts read from the debug
   information.
