@@ -52,6 +52,14 @@ def differences(old, new, path="") -> list[str]:
     return [] if old == new else [f"{path}: {old!r} -> {new!r}"]
 
 
+def _variables(recorded):
+    """The certificate's variable map, as verify_equivalence takes it."""
+    if not recorded:
+        return None
+    return {name: (int(v["address"], 16), v["size"]) if v["size"] is not None
+            else int(v["address"], 16) for name, v in recorded.items()}
+
+
 def replay(certificate: dict, binary, cache=None) -> tuple[dict, list[str]]:
     """Test the certificate's claim again; return the new one and the differences."""
     if certificate.get("schema") != SCHEMA:
@@ -68,7 +76,8 @@ def replay(certificate: dict, binary, cache=None) -> tuple[dict, list[str]]:
     new = verify_equivalence(
         binary, int(claim["address"], 16), claim["source"], claim["function"],
         level=certificate["reference"]["level"], seed=experiment["seed"],
-        budget=experiment["budget"], inputs=experiment["inputs"], cache=cache)
+        budget=experiment["budget"], inputs=experiment["inputs"], cache=cache,
+        variables=_variables(claim.get("variables")))
     # The name is how the binary was called, not what it is; the hash is the
     # identity, and it was checked above.
     new["claim"]["binary"]["name"] = claim["binary"]["name"]

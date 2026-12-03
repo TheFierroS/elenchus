@@ -15,6 +15,7 @@ argparse already exits 2 on a usage error, which is why "error" is 2.
 certificate is the old one, 1 when anything differs, 2 on an error.
 """
 
+import argparse
 import json
 import sys
 from pathlib import Path
@@ -68,8 +69,25 @@ def add_parser(sub):
                         help=f"instructions per run (default: {DEFAULT_BUDGET})")
     verify.add_argument("--inputs", type=int, default=DEFAULT_INPUTS,
                         help=f"input vectors (default: {DEFAULT_INPUTS})")
+    verify.add_argument("--variable", action="append", default=[],
+                        type=_variable, metavar="NAME=ADDRESS",
+                        help="a variable of the claim is the binary's variable "
+                             "at ADDRESS, e.g. counter=0x140003010; repeat "
+                             "for each (docs/equivalence.md, EQ7)")
     verify.set_defaults(func=cmd_verify)
     return verify
+
+
+def _variable(text):
+    """NAME=ADDRESS, as --variable takes it."""
+    name, sep, address = text.partition("=")
+    if not sep or not name.strip():
+        raise argparse.ArgumentTypeError(f"expected NAME=ADDRESS, got {text!r}")
+    try:
+        return name.strip(), int(address, 0)
+    except ValueError:
+        raise argparse.ArgumentTypeError(
+            f"{address!r} is not an address") from None
 
 
 def _value(detail_value):
@@ -124,7 +142,8 @@ def cmd_verify(args) -> int:
         cert = verify_equivalence(args.binary, args.address, source,
                                   args.function, level=args.level,
                                   seed=args.seed, budget=args.budget,
-                                  inputs=args.inputs)
+                                  inputs=args.inputs,
+                                  variables=dict(args.variable) or None)
     except (OSError, ValueError, ToolchainMissing) as e:
         print(f"elenchus verify: {e}", file=sys.stderr)
         return EXIT_ERROR

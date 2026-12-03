@@ -36,7 +36,14 @@ from pathlib import Path
 from elenchus.claims import anghabench
 from elenchus.claims.mutants import CannotMutate, mutants
 from elenchus.claims.reference import compile_source, functions_in
-from elenchus.claims.v0e import CLAIMS, Q_FLAGS, NotEligible, build_q, judge_true_claims
+from elenchus.claims.v0e import (
+    CLAIMS,
+    Q_FLAGS,
+    NotEligible,
+    build_q,
+    judge_true_claims,
+    variables_by_name,
+)
 from elenchus.claims.verify import (
     DEFAULT_BUDGET,
     DEFAULT_INPUTS,
@@ -177,7 +184,8 @@ def _q_at_o3(source, function, cache):
 def _false_claim(q_path, q_address, source, function, cache, settings) -> dict:
     seed, budget, inputs = settings
     cert = verify_equivalence(q_path, q_address, source, function, cache=cache,
-                              seed=seed, budget=budget, inputs=inputs)
+                              seed=seed, budget=budget, inputs=inputs,
+                              variables=variables_by_name(q_path))
     survival = cert["survival"] or {}
     return {"verdict": cert["verdict"], "reason": cert["reason"],
             "forced_only": survival.get("forced_only", False),

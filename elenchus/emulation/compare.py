@@ -34,6 +34,7 @@ hand-built Outcomes as well as end to end through the harness.
 
 from __future__ import annotations
 
+import zlib
 from collections import Counter
 from dataclasses import dataclass, field
 from enum import Enum
@@ -42,6 +43,8 @@ from elenchus.emulation.abi import Placement
 from elenchus.emulation.census import changed_buffers, trace
 from elenchus.emulation.harness import (
     ARENA_BASE,
+    FILL_MASK,
+    GOLDEN,
     PAGE,
     STACK_SIZE,
     STACK_TOP,
@@ -93,6 +96,85 @@ class InputResult:
     # agreement there is partly agreement on our own fill. It never decides
     # a verdict alone; see Comparison.invented_only (EQ5).
     invented: bool = False
+
+
+@dataclass(frozen=True)
+class SharedVariable:
+    """A variable of the claim matched to one of the binary's (EQ7).
+
+    Both are set to the same bytes before the call, as an input is, and
+    their bytes after it are compared, as written memory is. k_b is its
+    address in K's second build (E9), which lays variables out alike but
+    is a separate image.
+    """
+    name: str
+    size: int
+    q: int
+    k: int
+    k_b: int
+    element: int = 0       # element size; every element is set alike
+
+
+# What the shared variables hold, by input: None is the fill; (value, step)
+# sets every element of the j-th variable, in name order, to value + j *
+# step. The fill alone makes two variables almost never equal, so
+# `counter < limit` and `counter <= limit` would never part; small values,
+# equal, rising and falling, are where such claims differ, as EQ1 found for
+# arguments. Nine inputs (six, and EQ1's three) take the first nine.
+VARIABLE_VALUES = (None, (0, 0), (0, 1), None, (1, 0), (1, -1), None,
+                   (2, 1), (8, 0), (3, -1), (-1, 0))
+
+
+def variable_fill(variable, variant: int, index: int = 0,
+                  position: int = 0) -> bytes:
+    """The bytes a shared variable starts with on one input: the same in
+    both versions. A fill differs under the two input fills (F24) and is
+    made of words that stay in user space when read as a pointer, like the
+    rest of the fill. position is the variable's place in name order."""
+    chosen = VARIABLE_VALUES[index % len(VARIABLE_VALUES)]
+    if chosen is not None and variable.element:
+        value, step = chosen
+        width = variable.element
+        number = (value + position * step) & ((1 << (8 * width)) - 1)
+        element = number.to_bytes(width, "little")
+        return (element * (variable.size // width + 1))[:variable.size]
+    key = zlib.crc32(variable.name.encode()) ^ variant ^ index
+    words = ((i * GOLDEN + key) & FILL_MASK
+             for i in range(variable.size // 8 + 1))
+    return b"".join(w.to_bytes(8, "little") for w in words)[:variable.size]
+
+
+def _variables(shared, side: str, variant: int, index: int = 0) -> dict:
+    """run()'s globals_in and globals_out for one side: q, k or k_b."""
+    return {"globals_in": tuple((getattr(v, side),
+                                 variable_fill(v, variant, index, j))
+                                for j, v in enumerate(shared)),
+            "globals_out": tuple((getattr(v, side), v.size) for v in shared)}
+
+
+def _variables_difference(q_a, q_b, k_a, k_b, shared, variant, index,
+                          foreign):
+    """(bytes compared, names that differ) over the shared variables.
+
+    A byte counts only where each version's two seeds agree on it (F22),
+    and only where at least one version changed it from what it was given:
+    a variable nobody wrote agrees with itself, and that is not an
+    observation (F34). An address into either image is not data (F35).
+    """
+    compared, differing = 0, []
+    for i, variable in enumerate(shared):
+        before = variable_fill(variable, variant, index, i)
+        q, q_other, k, k_other = (o.globals[i] for o in (q_a, q_b, k_a, k_b))
+        mine = {j: q[j] for j in range(variable.size) if q[j] == q_other[j]}
+        theirs = {j: k[j] for j in range(variable.size) if k[j] == k_other[j]}
+        common = {j for j in set(mine) & set(theirs)
+                  if mine[j] != before[j] or theirs[j] != before[j]}
+        if foreign:
+            common -= _foreign_pointer_bytes(mine, theirs, foreign)
+        compared += len(common)
+        if any(mine[j] != theirs[j] for j in common):
+            differing.append(variable.name)
+    return compared, differing
 
 
 def _stable_return(a, b, placement: Placement):
@@ -358,7 +440,7 @@ def _copies(placement: Placement, args) -> frozenset:
 
 def _judge(q_a, q_b, k_a, k_b, placement: Placement,
            foreign=(), effects: bool = True, variant=None,
-           copies=frozenset()) -> InputResult:
+           copies=frozenset(), variables=(), index=0) -> InputResult:
     """Compare the two versions on one input, each already run twice.
 
     `effects` False leaves out what the runs did beyond their memory - the
@@ -419,6 +501,19 @@ def _judge(q_a, q_b, k_a, k_b, placement: Placement,
                                {"pages": differing})
         return InputResult(Verdict.REFUTED, "written memory differs",
                            {"pages": differing})
+
+    if variables:
+        seen, names = _variables_difference(
+            q_a, q_b, k_a, k_b, variables,
+            VARIANT_A if variant is None else variant, index, foreign)
+        compared_bytes += seen
+        if names:
+            if invented:
+                return InputResult(Verdict.INCONCLUSIVE,
+                                   "differs, but a run read invented memory",
+                                   {"variables": names})
+            return InputResult(Verdict.REFUTED, "a shared variable differs",
+                               {"variables": names})
 
     # What the runs did beyond the memory they wrote (F40). Only a refutation
     # is drawn from it. Where a run read invented memory the difference may
@@ -527,6 +622,24 @@ FORCED_INPUTS = 1
 OWN_DATA = "K read its own variables"
 
 
+def _without(ranges, shared, side: str) -> tuple:
+    """ranges with every shared variable's bytes on one side taken out."""
+    holes = sorted((getattr(v, side), getattr(v, side) + v.size)
+                   for v in shared)
+    pieces = []
+    for start, end in ranges:
+        at = start
+        for low, high in holes:
+            if high <= at or low >= end:
+                continue
+            if low > at:
+                pieces.append((at, low))
+            at = max(at, high)
+        if at < end:
+            pieces.append((at, end))
+    return tuple(pieces)
+
+
 def _own_data_read(k_a, k_b):
     """An inconclusive result if either K run read its own .data or .bss (E2)."""
     for r in (k_a, k_b):
@@ -538,7 +651,7 @@ def _own_data_read(k_a, k_b):
 
 def _forced_agreement(q_loader, q_address, k_loader, k_address, placement,
                       args, budget, stub_resolver, q_prepare, k_prepare,
-                      foreign, seed, k_watch=()) -> tuple[int, int]:
+                      foreign, seed, k_watch=(), shared=()) -> tuple[int, int]:
     """Run both versions with corresponding branches forced, and count.
 
     Returns (attempts, agreements). A difference here is discarded: the path
@@ -548,14 +661,17 @@ def _forced_agreement(q_loader, q_address, k_loader, k_address, placement,
     """
     from elenchus.emulation.forced import corresponding_flips
 
-    def record(loader, address, prepare):
+    q_vars = _variables(shared, "q", VARIANT_A)
+    k_vars = _variables(shared, "k", VARIANT_A)
+
+    def record(loader, address, prepare, variables):
         return run(loader, address, placement, args, seed=SEED_A,
                    budget=budget, stub_resolver=stub_resolver,
                    input_variant=VARIANT_A, prepare=prepare,
-                   record_predicates=True)
+                   record_predicates=True, **variables)
 
-    q_seen = record(q_loader, q_address, q_prepare)
-    k_seen = record(k_loader, k_address, k_prepare)
+    q_seen = record(q_loader, q_address, q_prepare, q_vars)
+    k_seen = record(k_loader, k_address, k_prepare, k_vars)
 
     attempts = agreements = 0
     for q_force, k_force in corresponding_flips(
@@ -564,17 +680,17 @@ def _forced_agreement(q_loader, q_address, k_loader, k_address, placement,
         runs = [
             run(loader, address, placement, args, seed=run_seed, budget=budget,
                 stub_resolver=stub_resolver, input_variant=variant,
-                prepare=prepare, force=force, watch_reads=watch)
-            for loader, address, prepare, force, watch in (
-                (q_loader, q_address, q_prepare, q_force, ()),
-                (k_loader, k_address, k_prepare, k_force, k_watch))
+                prepare=prepare, force=force, watch_reads=watch, **variables)
+            for loader, address, prepare, force, watch, variables in (
+                (q_loader, q_address, q_prepare, q_force, (), q_vars),
+                (k_loader, k_address, k_prepare, k_force, k_watch, k_vars))
             for run_seed in (SEED_A, SEED_B)
             for variant in (VARIANT_A,)
         ]
         if _own_data_read(runs[2], runs[3]) is not None:
             continue
         judged = _judge(runs[0], runs[1], runs[2], runs[3], placement,
-                        foreign, effects=False)
+                        foreign, effects=False, variables=shared)
         if judged.verdict is Verdict.SURVIVED:
             agreements += 1
     return attempts, agreements
@@ -588,7 +704,8 @@ def compare(q_loader: Loader, q_address: int,
             force_when_unjudged: bool = True,
             forcing_seed: int = 1,
             k_at_seed_b: tuple | None = None,
-            k_own_data: bool = False) -> Comparison:
+            k_own_data: bool = False,
+            shared: tuple = ()) -> Comparison:
     """Test whether Q behaves as K across the given inputs.
 
     Each side is run twice per input, at SEED_A and SEED_B, so a
@@ -614,6 +731,11 @@ def compare(q_loader: Loader, q_address: int,
     the binary's hold whatever its program put there (docs/equivalence.md,
     E2). An agreement on a forced path counts only if K read none either.
     Left unset, nothing is watched, as always.
+
+    shared, SharedVariables, are the claim's variables matched to the
+    binary's (EQ7): set alike before the call and compared after it, and
+    taken out of what k_own_data watches, since their value is no longer
+    unknown.
     """
     k_b_loader, k_b_address = k_at_seed_b or (k_loader, k_address)
     # The regions the two builds lay out differently, so a written pointer
@@ -622,8 +744,9 @@ def compare(q_loader: Loader, q_address: int,
     foreign = foreign_ranges(q_loader, k_loader)
     if k_b_loader is not k_loader:
         foreign += ((k_b_loader.base, k_b_loader.base + k_b_loader.size),)
-    k_watch = k_loader.data_ranges if k_own_data else ()
-    k_b_watch = k_b_loader.data_ranges if k_own_data else ()
+    k_watch = _without(k_loader.data_ranges, shared, "k") if k_own_data else ()
+    k_b_watch = (_without(k_b_loader.data_ranges, shared, "k_b")
+                 if k_own_data else ())
     results = []
     traces = []
     judged_any = False
@@ -641,12 +764,14 @@ def compare(q_loader: Loader, q_address: int,
             runs = [
                 run(loader, address, placement, args, seed=seed, budget=budget,
                     stub_resolver=stub_resolver, input_variant=variant,
-                    prepare=prepare, watch_reads=watch)
-                for loader, address, prepare, seed, watch in (
-                    (q_loader, q_address, q_prepare, SEED_A, ()),
-                    (q_loader, q_address, q_prepare, SEED_B, ()),
-                    (k_loader, k_address, k_prepare, SEED_A, k_watch),
-                    (k_b_loader, k_b_address, k_prepare, SEED_B, k_b_watch))
+                    prepare=prepare, watch_reads=watch,
+                    **_variables(shared, side, variant, index))
+                for loader, address, prepare, seed, watch, side in (
+                    (q_loader, q_address, q_prepare, SEED_A, (), "q"),
+                    (q_loader, q_address, q_prepare, SEED_B, (), "q"),
+                    (k_loader, k_address, k_prepare, SEED_A, k_watch, "k"),
+                    (k_b_loader, k_b_address, k_prepare, SEED_B, k_b_watch,
+                     "k_b"))
             ]
             q_a, q_b, k_a, k_b = runs[0], runs[1], runs[2], runs[3]
             peak = max(peak, *(r.instructions for r in runs))
@@ -663,7 +788,8 @@ def compare(q_loader: Loader, q_address: int,
             per_variant.append(
                 own if own is not None else
                 _judge(q_a, q_b, k_a, k_b, placement, foreign,
-                       variant=variant, copies=copies))
+                       variant=variant, copies=copies, variables=shared,
+                       index=index))
 
         result = _combine_variants(per_variant)
         results.append(result)
@@ -694,7 +820,7 @@ def compare(q_loader: Loader, q_address: int,
         made, agreed = _forced_agreement(
             q_loader, q_address, k_loader, k_address, placement, args, budget,
             stub_resolver, q_prepare, k_prepare, foreign, forcing_seed,
-            k_watch)
+            k_watch, shared)
         attempts += made
         agreements += agreed
         if agreements:

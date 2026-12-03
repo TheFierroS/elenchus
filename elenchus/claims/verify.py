@@ -28,6 +28,7 @@ from elenchus.claims.reference import (
     DEFAULT_LEVEL,
     FILLS,
     FLAGS,
+    UNIT,
     ClaimDoesNotBuild,
     build_reference,
 )
@@ -123,11 +124,50 @@ def _input_record(index, args, result) -> dict:
     }
 
 
+def _address_of(target) -> int:
+    return target[0] if isinstance(target, tuple) else int(target)
+
+
+def shared_variables(variables, k_path, k_b_path) -> tuple:
+    """The claim's variables matched to the binary's, as SharedVariables.
+
+    A variable is shared only if the claim defines it with a known size,
+    every byte of it a value (GlobalVariable.plain: a structure's padding
+    could differ between two correct builds), it is in both builds of K,
+    and the binary's size, when given, is the same.
+    """
+    from elenchus.corpus.dwarf import global_variables
+    from elenchus.emulation.compare import SharedVariable
+
+    if not variables:
+        return ()
+    mine = global_variables(k_path, UNIT)
+    mine_b = global_variables(k_b_path, UNIT)
+    shared = []
+    for name, target in sorted(variables.items()):
+        k, k_b = mine.get(name), mine_b.get(name)
+        if k is None or k_b is None or not k.plain or k.size != k_b.size:
+            continue
+        if isinstance(target, tuple) and target[1] != k.size:
+            continue
+        shared.append(SharedVariable(name, k.size, _address_of(target),
+                                     k.address, k_b.address, k.element))
+    return tuple(shared)
+
+
 def verify_equivalence(binary, address: int, source: str, function: str, *,
                        level: str = DEFAULT_LEVEL, seed: int = DEFAULT_SEED,
                        budget: int = DEFAULT_BUDGET,
-                       inputs: int = DEFAULT_INPUTS, cache=None) -> dict:
-    """Test the claim and return its certificate."""
+                       inputs: int = DEFAULT_INPUTS, cache=None,
+                       variables: dict | None = None) -> dict:
+    """Test the claim and return its certificate.
+
+    variables maps a variable of the claim, by name, to the address of the
+    binary's variable it stands for - an int, or (address, size) when the
+    binary's size is known and must match (docs/equivalence.md, EQ7). A
+    matched variable is an input both versions share; one left unmatched
+    keeps E2's rule.
+    """
     from elenchus.emulation.abi import Undecidable, placement
     from elenchus.emulation.compare import compare
     from elenchus.emulation.inputs import input_vectors
@@ -166,6 +206,13 @@ def verify_equivalence(binary, address: int, source: str, function: str, *,
         "survival": None,
         "elenchus": {"version": _elenchus_version(), "commit": code_version()},
     }
+    if variables:
+        # Written only when given, so a certificate without them replays
+        # unchanged; the map is part of the claim, not of the experiment.
+        certificate["claim"]["variables"] = {
+            name: {"address": f"{_address_of(target):#x}",
+                   "size": target[1] if isinstance(target, tuple) else None}
+            for name, target in sorted(variables.items())}
 
     def inconclusive(reason, **extra):
         certificate.update(verdict="inconclusive", reason=reason, **extra)
@@ -192,11 +239,14 @@ def verify_equivalence(binary, address: int, source: str, function: str, *,
     except Undecidable as e:
         return inconclusive(f"the verifier declines this signature: {e}")
 
+    shared = shared_variables(variables, k.path, k_b.path)
+    if shared:
+        certificate["reference"]["shared"] = [v.name for v in shared]
     vectors = input_vectors(k.abi, count=inputs, seed=seed, small=SMALL_INTS)
     result = compare(q_loader, address, loader(k.path), k.address, place,
                      vectors, budget=budget, stub_resolver=resolver,
                      k_at_seed_b=(loader(k_b.path), k_b.address),
-                     k_own_data=True)
+                     k_own_data=True, shared=shared)
 
     certificate["results"] = [_input_record(i, vectors[i], r)
                               for i, r in enumerate(result.inputs)]

@@ -21,6 +21,7 @@ from dataclasses import dataclass, field
 from elenchus.claims.reference import (
     CORPUS_FLAGS,
     LEVELS,
+    UNIT,
     ClaimDoesNotBuild,
     compile_source,
     functions_in,
@@ -88,6 +89,18 @@ def _summary(q_level, k_level, cert) -> dict:
     }
 
 
+def variables_by_name(q_path) -> dict:
+    """Q's variables, by name, as (address, size): the map a claim's
+    variables are matched through when Q comes with debug information, as
+    a corpus binary does (docs/equivalence.md, EQ7). For a stripped binary
+    the map comes from the analyst - a decompiler names a variable by its
+    address - and it is written into the certificate either way."""
+    from elenchus.corpus.dwarf import global_variables
+
+    return {v.name: (v.address, v.size)
+            for v in global_variables(q_path, UNIT).values()}
+
+
 def judge_true_claims(source: str, function: str, cache=None,
                       seed: int = DEFAULT_SEED, budget: int = DEFAULT_BUDGET,
                       inputs: int = DEFAULT_INPUTS) -> TrueClaims:
@@ -109,7 +122,8 @@ def judge_true_claims(source: str, function: str, cache=None,
         path, address, _, _ = q[q_level]
         cert = verify_equivalence(path, address, source, function,
                                   level=k_level, seed=seed, budget=budget,
-                                  inputs=inputs, cache=cache)
+                                  inputs=inputs, cache=cache,
+                                  variables=variables_by_name(path))
         result.claims.append(_summary(q_level, k_level, cert))
         if cert["verdict"] == "refuted":
             result.refutations.append(cert)

@@ -1,0 +1,209 @@
+"""Tests for EQ7: a claim's variables matched to the binary's.
+
+docs/equivalence.md, EQ7. A variable of the claim that a map ties to one of
+the binary's is an input both versions share: set alike before the call,
+compared after it. The hand-built tests need nothing; the rest need MinGW
+and unicorn.
+"""
+
+import shutil
+from types import SimpleNamespace
+
+import pytest
+
+from elenchus.claims.reference import COMPILER
+from elenchus.emulation.compare import (
+    VARIABLE_VALUES,
+    SharedVariable,
+    _variables_difference,
+    _without,
+    variable_fill,
+)
+
+GLOBALS = ("int counter; int limit; long wide = 5; char name[10];\n"
+           "int grid[2][3]; struct pair { char c; int i; } pair;\n"
+           "int *where; double ratio; extern int elsewhere[];\n"
+           "void bump(int x) { if (counter < limit) counter += x; }\n"
+           "int touch(int i) { return wide + name[i] + grid[1][i] + pair.i\n"
+           "    + *where + (int) ratio; }\n")
+BUMP_WRONG = GLOBALS.replace("counter < limit", "counter <= limit")
+
+
+def variable(name="v", size=4, element=4):
+    return SharedVariable(name, size, q=0x1000, k=0x2000, k_b=0x3000,
+                          element=element)
+
+
+# ------------------------------------------------------- what they start with
+
+
+def test_a_fill_is_the_same_for_both_versions_and_moves_with_the_variant():
+    v = variable(size=12, element=4)
+    assert variable_fill(v, 0) == variable_fill(v, 0)
+    assert variable_fill(v, 0) != variable_fill(v, 0xA5A5_A5A5)
+    assert len(variable_fill(v, 0)) == 12
+
+
+def test_small_values_rise_and_fall_with_the_variables_place():
+    """`counter < limit` and `counter <= limit` part only where the two are
+    equal or one above the other; the values make both happen."""
+    v = variable()
+    equal = VARIABLE_VALUES.index((0, 0))
+    rising = VARIABLE_VALUES.index((0, 1))
+    falling = VARIABLE_VALUES.index((1, -1))
+    assert variable_fill(v, 0, equal, 0) == variable_fill(v, 0, equal, 1)
+    assert variable_fill(v, 0, rising, 1) == (1).to_bytes(4, "little")
+    assert variable_fill(v, 0, falling, 1) == (0).to_bytes(4, "little")
+
+
+def test_every_element_of_an_array_takes_the_value():
+    v = variable(size=6, element=2)
+    index = VARIABLE_VALUES.index((8, 0))
+    assert variable_fill(v, 0, index) == b"\x08\x00" * 3
+
+
+# ------------------------------------------------------- the comparison
+
+
+def outcome(*contents):
+    return SimpleNamespace(globals=tuple(contents))
+
+
+def test_a_variable_nobody_wrote_is_not_an_observation():
+    """It agrees with itself, which says nothing (F34)."""
+    v = variable()
+    start = variable_fill(v, 0)
+    o = outcome(start)
+    assert _variables_difference(o, o, o, o, (v,), 0, 0, ()) == (0, [])
+
+
+def test_a_written_variable_that_agrees_is_counted():
+    v = variable()
+    o = outcome((7).to_bytes(4, "little"))
+    seen, differing = _variables_difference(o, o, o, o, (v,), 0, 0, ())
+    assert seen == 4 and differing == []
+
+
+def test_a_written_variable_that_differs_is_named():
+    v = variable()
+    q, k = outcome(b"\x07\0\0\0"), outcome(b"\x08\0\0\0")
+    _, differing = _variables_difference(q, q, k, k, (v,), 0, 0, ())
+    assert differing == ["v"]
+
+
+def test_a_byte_that_moves_with_the_seed_is_not_compared():
+    """Garbage in one version is not held against the claim (F22)."""
+    v = variable()
+    q_a, q_b = outcome(b"\x07\0\0\0"), outcome(b"\x09\0\0\0")
+    k = outcome(b"\x08\0\0\0")
+    seen, differing = _variables_difference(q_a, q_b, k, k, (v,), 0, 0, ())
+    assert differing == [] and seen == 3          # the other three bytes
+
+
+def test_an_address_into_an_image_is_not_compared():
+    """A variable holding a pointer to another of the binary's variables
+    holds an address the two builds lay out differently (F35)."""
+    v = variable(size=8, element=8)
+    q = outcome((0x1_4000_1000).to_bytes(8, "little"))
+    k = outcome((0x2_1000_2000).to_bytes(8, "little"))
+    images = ((0x1_4000_0000, 0x1_4001_0000), (0x2_1000_0000, 0x2_1001_0000))
+    assert _variables_difference(q, q, k, k, (v,), 0, 0, images) == (0, [])
+
+
+def test_shared_variables_are_taken_out_of_the_watched_ranges():
+    shared = (SharedVariable("a", 4, q=0, k=0x1010, k_b=0),
+              SharedVariable("b", 8, q=0, k=0x1020, k_b=0))
+    assert _without(((0x1000, 0x1100),), shared, "k") == (
+        (0x1000, 0x1010), (0x1014, 0x1020), (0x1028, 0x1100))
+    assert _without(((0x1000, 0x1100),), (), "k") == ((0x1000, 0x1100),)
+
+
+# ------------------------------------------------------- end to end
+
+
+@pytest.fixture
+def bump(tmp_path):
+    pytest.importorskip("unicorn")
+    if shutil.which(COMPILER) is None:
+        pytest.skip(f"{COMPILER} is not installed")
+    from elenchus.claims.v0e import build_q, variables_by_name
+    q = build_q(GLOBALS, "bump", tmp_path)
+    path, address, _, _ = q["O3"]
+    return path, address, variables_by_name(path), tmp_path
+
+
+def test_without_a_map_a_claim_on_variables_stays_silent(bump):
+    from elenchus.claims.verify import OWN_DATA_REASON, verify_equivalence
+    path, address, _, cache = bump
+    cert = verify_equivalence(path, address, GLOBALS, "bump", cache=cache)
+    assert cert["verdict"] == "inconclusive"
+    assert OWN_DATA_REASON in cert["reason"]
+    assert "variables" not in cert["claim"]
+
+
+def test_with_a_map_the_true_claim_survives_on_its_variables(bump):
+    from elenchus.claims.verify import verify_equivalence
+    path, address, variables, cache = bump
+    cert = verify_equivalence(path, address, GLOBALS, "bump", cache=cache,
+                              variables=variables)
+    assert cert["verdict"] == "survived"
+    assert cert["survival"]["compared_bytes"] > 0
+    assert {"counter", "limit"} <= set(cert["reference"]["shared"])
+    assert "pair" not in cert["reference"]["shared"]     # it has padding
+    assert cert["claim"]["variables"]["counter"]["size"] == 4
+
+
+def test_with_a_map_the_wrong_claim_is_refuted_where_they_are_equal(bump):
+    from elenchus.claims.verify import verify_equivalence
+    path, address, variables, cache = bump
+    cert = verify_equivalence(path, address, BUMP_WRONG, "bump", cache=cache,
+                              variables=variables)
+    assert cert["verdict"] == "refuted"
+    assert cert["refutation"]["detail"] == {"variables": ["counter"]}
+
+
+def test_a_variable_of_another_size_is_not_shared(bump):
+    from elenchus.claims.verify import verify_equivalence
+    path, address, variables, cache = bump
+    variables["limit"] = (variables["limit"][0], 8)
+    cert = verify_equivalence(path, address, GLOBALS, "bump", cache=cache,
+                              variables=variables)
+    assert "counter" in cert["reference"]["shared"]
+    assert "limit" not in cert["reference"]["shared"]
+    assert cert["verdict"] == "inconclusive"     # limit is still the claim's
+
+
+def test_a_certificate_with_a_map_replays_unchanged(bump):
+    from elenchus.claims.replay import replay
+    from elenchus.claims.verify import verify_equivalence
+    path, address, variables, cache = bump
+    cert = verify_equivalence(path, address, BUMP_WRONG, "bump", cache=cache,
+                              variables=variables)
+    _, differences = replay(cert, path, cache=cache)
+    assert differences == []
+
+
+def test_the_command_line_takes_the_map(bump, monkeypatch, capsys):
+    """`elenchus verify --variable NAME=ADDRESS`, once per variable: how an
+    analyst gives the map for a stripped binary."""
+    from elenchus.claims.cli import EXIT_REFUTED
+    from elenchus.cli import main
+    path, address, variables, cache = bump
+    monkeypatch.setenv("ELENCHUS_CACHE", str(cache / "cli"))
+    source = cache / "wrong.c"
+    source.write_text(BUMP_WRONG)
+    given = [f"--variable={name}={variables[name][0]:#x}"
+             for name in ("counter", "limit")]
+    code = main(["verify", str(path), hex(address), "--source", str(source),
+                 "--function", "bump", *given])
+    assert code == EXIT_REFUTED
+    assert "a shared variable differs" in capsys.readouterr().out
+
+
+def test_a_malformed_variable_is_a_usage_error(bump):
+    from elenchus.cli import main
+    path, address, _, cache = bump
+    with pytest.raises(SystemExit) as stop:
+        main(["verify", str(path), hex(address), "--source", "x.c",
+              "--function", "bump", "--variable", "counter"])
+    assert stop.value.code == 2
