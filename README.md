@@ -1,0 +1,143 @@
+# Elenchus
+
+**Check a claim about a binary before you trust it.**
+
+You are reversing a Windows x64 binary and you have a guess about what
+one of its functions does: a decompiler's output, a reimplementation you
+wrote by hand, a suggestion from a language model. Elenchus turns that
+guess into a test. Write the claim as C, point Elenchus at the function's
+address, and it runs both - the binary's code and your C, compiled - in
+an emulator on the same inputs, looking for one where they differ.
+
+- If it finds one, the claim is **refuted**, and you get the input and the
+  two different results.
+- If it finds none, the claim **survived**: not proven, but tested, and the
+  certificate says on what.
+- If it cannot tell - the code called something it cannot run, read memory
+  whose value it does not know, or the claim itself is undefined on an
+  input - it says **inconclusive**, and why. It never guesses.
+
+The rule it is built around: **a true claim is never refuted.** On 6899
+functions from AnghaBench, compiled at four optimisation levels and each
+claimed by its own source, it refuted none.
+
+Every verdict comes with a **certificate**, a JSON file with everything
+needed to run the test again: the binary's hash, the claim, the compiler,
+the inputs, every result. `elenchus replay` reruns it and checks that
+nothing changed.
+
+## Install
+
+Linux or WSL, Python 3.11 or newer, and the MinGW-w64 cross compiler,
+which builds your claim into the same kind of binary:
+
+```sh
+sudo apt install gcc-mingw-w64-x86-64
+git clone https://github.com/TheFierroS/elenchus
+cd elenchus
+python3 -m venv .venv && . .venv/bin/activate
+pip install -e ".[verify]"
+```
+
+## A first claim
+
+A DLL with a `clamp` function in it, stripped of its symbols. The claim:
+
+```c
+/* claim.c */
+int clamp(int v, int lo, int hi) { return v < lo ? lo : (v > hi ? hi : v); }
+```
+
+```console
+$ elenchus verify lib.dll 0x2f0ce1390 --source claim.c --function clamp --out clamp.cert.json
+claim      0x2f0ce1390 in lib.dll  behaves as  clamp
+signature  int clamp(int, int, int)
+verdict    SURVIVED: agreed
+compared   the return value on 12 input(s)
+certificate written to clamp.cert.json
+```
+
+A wrong one - returning `lo` where it should return `hi`:
+
+```console
+$ elenchus verify lib.dll 0x2f0ce1390 --source wrong.c --function clamp
+claim      0x2f0ce1390 in lib.dll  behaves as  clamp
+signature  int clamp(int, int, int)
+verdict    REFUTED: return value differs
+input      #10 (0x3, 0x2, 0x1)
+           binary returned 0x1, claim returned 0x2
+```
+
+And the certificate, tested again:
+
+```console
+$ elenchus replay clamp.cert.json lib.dll
+REPRODUCED: survived, 12 input(s), every field the same
+```
+
+The exit status says the verdict: 0 survived, 1 refuted, 3 inconclusive,
+2 an error.
+
+## What it compares
+
+The return value; every byte the function wrote into the memory its
+pointer arguments point at; whether a returned pointer is null, or the
+string it points at; the calls into the C runtime that no compiler may add
+or drop (locks, writes to a stream); and, when you say which of the binary's variables your claim's
+globals stand for, those variables before and after:
+
+```sh
+elenchus verify lib.dll 0x140001230 --source claim.c --function bump \
+    --variable counter=0x140003010 --variable limit=0x140003014
+```
+
+A decompiler already names globals by address (`DAT_140003010`), so the
+map is usually at hand.
+
+## What "survived" means, and what it does not
+
+A survival means no input Elenchus tried showed a difference. It tries
+boundary values, small numbers, unequal arguments and seeded random ones,
+two different fillings of every buffer and of the claim's uninitialised
+locals; but a difference that only one value shows - a
+`case 129:` label, an exact boundary - can slip past. Read by hand, most of
+the wrong claims that survived in the measurements were of that kind
+(`docs/equivalence.md`, "The full sample").
+
+What it will not do: judge code it cannot run faithfully. Calls into
+functions it has no model of, values it would have to invent, undefined
+behaviour in the claim - each makes that input inconclusive, never a
+verdict.
+
+Today it handles one kind of binary, 64-bit Windows PE (`pe-x86_64-win64`),
+claims written in C, and one function at a time.
+
+## How it is measured
+
+Two experiments, both on the AnghaBench corpus and both rerun before a
+release (`docs/equivalence.md`):
+
+- **V0-E - true claims must survive.** Every function is compiled at -O0
+  to -O3 and claimed by its own source. Requirement: zero refuted in at
+  least 3000 functions.
+- **R0-E - false claims should fall.** Each function is claimed by mutants
+  of its source (a changed operator, constant or type) and by other
+  functions with the same signature.
+
+The latest full run is in `docs/equivalence.md`; the plan is in
+`docs/roadmap.md`.
+
+## Background
+
+Elenchus started as a refutation-driven agent for reverse engineering: a
+model proposes claims about a binary, and only the ones that cannot be
+refuted are kept. The verifier - the judge - came first, because a model
+is only as good as what checks it. The repository still holds the earlier
+pieces (a Ghidra-based scanner, a corpus builder, an encoder); they are
+described in `docs/verifier.md` and `docs/experiments.md`.
+
+The name is Socrates' method: test a claim by trying to refute it.
+
+## License
+
+MIT.
