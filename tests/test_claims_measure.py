@@ -178,3 +178,22 @@ def test_survivals_are_tallied_by_tier():
               {"verdict": "survived", "invented_only": True}]
     assert measure._tally(claims) == {"survived (invented)": 2, "survived": 1,
                                       "survived (forced)": 1}
+
+
+def test_a_crashed_file_is_counted_and_listed_not_an_error():
+    """A file whose worker died is recorded where it can be read, and the
+    run's outcome is decided by the rest."""
+    crashed = measure._crashed(("repo", "a/b.c", 0, 5000, 6, None),
+                               "the worker process died")
+    judged = {"path": "c.c", "function": "f", "signature": "int f(int)",
+              "claims": [{"q": q, "k": k, "verdict": "survived",
+                          "reason": "agreed", "forced_only": False,
+                          "compared_bytes": 0, "saw_return": True}
+                         for q, k in CLAIMS], "refuted": 0}
+    report = measure.v0e_report([crashed, judged], {})
+    assert report["funnel"] == {"crashed": 1, "judged": 1}
+    assert report["crashes"] == [{"path": "a/b.c",
+                                  "crashed": "the worker process died"}]
+    assert report["errors"] == []
+    r0e = measure.r0e_report([crashed], [], {}, 0)
+    assert r0e["funnel"] == {"crashed": 1} and len(r0e["crashes"]) == 1

@@ -59,6 +59,11 @@ seen = {"judged": judged, "survived": survived, "mutants refuted": mutants}
 print(f"V0-E  {judged} functions judged, {survived} claims survived, {refuted} refuted")
 print(f"R0-E  {r0e['mutants']['total']} mutants: {r0e['mutants']['verdicts']}")
 print(f"      {r0e['neighbours']['total']} neighbours: {r0e['neighbours']['verdicts']}")
+crashes = v0e.get("crashes", []) + r0e.get("crashes", [])
+if crashes:
+    # A crash costs its file and is not a broken rule, but it is never
+    # passed over in silence: say which, so it can be run alone and read.
+    print(f"CRASHED: {len(crashes)} file(s): {sorted({c['path'] for c in crashes})}")
 
 if stop:
     for line in stop:

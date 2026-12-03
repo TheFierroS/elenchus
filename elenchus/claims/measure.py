@@ -85,6 +85,18 @@ def _not_eligible_bucket(reason: str) -> str:
     return reason.split(":")[0]
 
 
+def _crashed(task, reason) -> dict:
+    """A task whose worker process died: recorded, and the run goes on.
+
+    Every task's second element is its file (the neighbour family's first
+    file), which is what the row is about."""
+    return {"path": task[1], "crashed": reason}
+
+
+def _crashes(rows) -> list:
+    return [r for r in rows if "crashed" in r]
+
+
 def _error(path, e) -> dict:
     return {"path": path, "error": f"{type(e).__name__}: {e}",
             "traceback": traceback.format_exc()}
@@ -139,6 +151,8 @@ def v0e_report(rows, meta) -> dict:
         if "error" in row:
             funnel["error"] += 1
             errors.append(row)
+        elif "crashed" in row:
+            funnel["crashed"] += 1
         elif "not_eligible" in row:
             funnel[_not_eligible_bucket(row["not_eligible"])] += 1
         else:
@@ -167,6 +181,7 @@ def v0e_report(rows, meta) -> dict:
         "inconclusive_reasons": dict(inconclusive.most_common(20)),
         "refuted": refuted,
         "errors": errors,
+        "crashes": _crashes(rows),
         "rows": rows,
     }
 
@@ -344,6 +359,8 @@ def r0e_report(rows, neighbour_rows, meta, seed) -> dict:
     for row in rows:
         if "error" in row:
             funnel["error"] += 1
+        elif "crashed" in row:
+            funnel["crashed"] += 1
         elif "not_eligible" in row:
             funnel[_not_eligible_bucket(row["not_eligible"])] += 1
         elif "no_mutants" in row:
@@ -376,6 +393,7 @@ def r0e_report(rows, neighbour_rows, meta, seed) -> dict:
                        "verdicts": _tally(judged_neighbours)},
         "survived_mutants_to_read": hand,
         "errors": errors,
+        "crashes": _crashes(rows + neighbour_rows),
         "rows": rows,
         "neighbour_rows": neighbour_rows,
     }
@@ -428,7 +446,7 @@ def cmd_verify_v0e(args) -> int:
     print(f"V0-E: {len(tasks)} files, {args.workers} workers, AnghaBench "
           f"{commit[:7]}", file=sys.stderr, flush=True)
     rows = mapped(v0e_work, tasks, workers=args.workers,
-                  on_result=_progress("V0-E"))
+                  on_result=_progress("V0-E"), on_crash=_crashed)
     report = v0e_report(rows, _meta(args, commit, started))
     _finish(report, args.out, ("outcome", "funnel", "claims", "inconclusive_reasons"))
     if report["errors"]:
@@ -446,12 +464,13 @@ def cmd_verify_r0e(args) -> int:
     print(f"R0-E: {len(tasks)} files, {args.workers} workers, AnghaBench "
           f"{commit[:7]}", file=sys.stderr, flush=True)
     rows = mapped(r0e_mutant_work, tasks, workers=args.workers,
-                  on_result=_progress("R0-E mutants"))
+                  on_result=_progress("R0-E mutants"), on_crash=_crashed)
     pairs = neighbours(rows, args.sample_seed)
     neighbour_rows = mapped(
         r0e_neighbour_work,
         [(args.repo, *pair, args.seed, args.budget, args.inputs) for pair in pairs],
-        workers=args.workers, on_result=_progress("R0-E neighbours"))
+        workers=args.workers, on_result=_progress("R0-E neighbours"),
+        on_crash=_crashed)
     report = r0e_report(rows, neighbour_rows, _meta(args, commit, started),
                         args.sample_seed)
     _finish(report, args.out, ("funnel", "mutants", "neighbours"))
@@ -463,6 +482,7 @@ def _finish(report, out, shown):
         Path(out).write_text(json.dumps(report, indent=1) + "\n")
     summary = {k: report[k] for k in shown}
     summary["errors"] = len(report["errors"])
+    summary["crashes"] = len(report["crashes"])
     summary["elapsed_min"] = round(report["elapsed"] / 60, 1)
     print(json.dumps(summary, indent=1))
     if out:
