@@ -191,6 +191,9 @@ class Outcome:
     # The first address the run read inside the ranges it was asked to
     # watch (run's watch_reads), or None. Recorded, never compared.
     read_watched: int | None = None
+    # The bytes of each variable run was asked to report (globals_out), in
+    # that order, as they stood when the function returned.
+    globals: tuple = ()
 
 
 # The content a page gets is a window into one bounded random block, indexed
@@ -767,7 +770,8 @@ def run(loader: Loader, address: int, placement: Placement, args,
         timeout_us: int = DEFAULT_TIMEOUT_US,
         input_variant: int = 0, prepare=None,
         record_predicates: bool = False, force=None,
-        record_writes: bool = False, watch_reads: tuple = ()) -> Outcome:
+        record_writes: bool = False, watch_reads: tuple = (),
+        globals_in: tuple = (), globals_out: tuple = ()) -> Outcome:
     """Run one function and return what it produced.
 
     args are integers positioned by `placement`: an integer, a pointer's
@@ -779,6 +783,11 @@ def run(loader: Loader, address: int, placement: Placement, args,
     stub_resolver, if given, is called as resolver(name) when the function
     calls an import; it returns a stub or None. In this first version there
     are no stubs yet, so any import ends the run as IMPORT_WITHOUT_STUB.
+
+    globals_in is ((address, bytes), ...): variables of the image set before
+    the call, as an input is; globals_out is ((address, size), ...): the
+    variables whose bytes the Outcome reports when the function returns
+    (docs/equivalence.md, EQ7).
     """
     from unicorn import UC_ARCH_X86, UC_MODE_64, Uc
 
@@ -809,7 +818,7 @@ def run(loader: Loader, address: int, placement: Placement, args,
         outcome = _run_in(uc, loader, address, placement, args, seed, budget,
                           stub_resolver, timeout_us, input_variant, prepare,
                           state, record_predicates, force, record_writes,
-                          watch_reads)
+                          watch_reads, globals_in, globals_out)
         if record_predicates:
             outcome.predicates = tuple(state["predicates"])
         if record_writes:
@@ -925,7 +934,7 @@ def _watch_branch(uc, addr, size, state, decoder, force,
 def _run_in(uc, loader, address, placement, args, seed, budget, stub_resolver,
             timeout_us, input_variant=0, prepare=None, state=None,
             record_predicates=False, force=None, record_writes=False,
-            watch_reads=()):
+            watch_reads=(), globals_in=(), globals_out=()):
     """The body of one run, on an already-created emulator; run() owns its
     lifetime and releases it. Split out so every return path is covered by
     run()'s finally without repeating the cleanup."""
@@ -951,6 +960,8 @@ def _run_in(uc, loader, address, placement, args, seed, budget, stub_resolver,
 
     uc.mem_map(loader.base, loader.size)
     loader.write_sections(uc)
+    for variable_address, content in globals_in:
+        uc.mem_write(variable_address, bytes(content))
 
     uc.mem_map(STACK_TOP - STACK_SIZE, STACK_SIZE)
     # The stack is uninitialised memory: a function that reads a local it
@@ -1279,4 +1290,6 @@ def _run_in(uc, loader, address, placement, args, seed, budget, stub_resolver,
                    ret_int=uc.reg_read(UC_X86_REG_RAX),
                    ret_float_bits=_read_xmm0_low(uc),
                    instructions=state["count"],
-                   writes=writes)
+                   writes=writes,
+                   globals=tuple(bytes(uc.mem_read(a, n))
+                                 for a, n in globals_out))

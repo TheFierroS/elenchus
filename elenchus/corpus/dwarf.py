@@ -552,3 +552,140 @@ def _subprogram(die, offsets, file_table, cu_offset, dwarf=None, cu=None):
         abi={"return": _abi_type(ret_die, offsets), "params": resolved,
              "variadic": variadic},
     )
+
+
+@dataclass(frozen=True)
+class GlobalVariable:
+    """A variable at file scope with a fixed address, as the compiler laid it.
+
+    plain is whether every byte of it belongs to a value - an integer, a
+    float, a pointer, an enumeration, or an array of those. A structure or
+    union may hold padding, bytes no member owns, which two correct builds
+    may leave different; such a variable is not plain.
+    """
+
+    name: str
+    address: int
+    size: int
+    plain: bool
+    element: int = 0     # an array's element size, a scalar's own; 0 if not plain
+
+
+_DW_OP_ADDR = 0x03
+
+
+def _variable_layout(die, offsets, depth=0):
+    """(size, plain, element size) of a variable's type, or None if its
+    size is unknown."""
+    if die is None or depth > 16:
+        return None
+
+    def inner():
+        ref = die.attributes.get("DW_AT_type")
+        if ref is None:
+            return None
+        return offsets.get(ref.value + die.cu.cu_offset)
+
+    def byte_size():
+        attr = die.attributes.get("DW_AT_byte_size")
+        return attr.value if attr is not None else None
+
+    tag = die.tag
+    if tag in _QUALIFIERS:
+        return _variable_layout(inner(), offsets, depth + 1)
+    if tag in ("DW_TAG_base_type", "DW_TAG_pointer_type",
+               "DW_TAG_enumeration_type"):
+        size = byte_size() or (8 if tag == "DW_TAG_pointer_type" else None)
+        return (size, True, size) if size else None
+    if tag in ("DW_TAG_structure_type", "DW_TAG_union_type"):
+        size = byte_size()
+        return (size, False, 0) if size else None
+    if tag == "DW_TAG_array_type":
+        element = _variable_layout(inner(), offsets, depth + 1)
+        if element is None:
+            return None
+        count = 1
+        subranges = [c for c in die.iter_children()
+                     if c.tag == "DW_TAG_subrange_type"]
+        if not subranges:
+            return None
+        for subrange in subranges:
+            if "DW_AT_count" in subrange.attributes:
+                count *= subrange.attributes["DW_AT_count"].value
+            elif "DW_AT_upper_bound" in subrange.attributes:
+                bound = subrange.attributes["DW_AT_upper_bound"].value
+                if not isinstance(bound, int):
+                    return None          # a variable-length bound
+                count *= bound + 1
+            else:
+                return None              # `extern int a[];`: no size
+        return (element[0] * count, element[1], element[2]) if count else None
+    return None
+
+
+def global_variables(path, unit=None) -> dict:
+    """The file-scope variables of a binary's own units, by name.
+
+    Only those with a fixed address (a DW_OP_addr location) and a known size
+    are returned; a declaration without a definition has neither. unit, as
+    for ground_truth, limits the reading to one compilation unit.
+    """
+    dwarf = _dwarf_from_pe(path)
+    if dwarf is None:
+        return {}
+    found = {}
+    cu_iter = dwarf.iter_CUs()
+    while True:
+        try:
+            cu = next(cu_iter)
+        except StopIteration:
+            break
+        except DWARF_ERRORS:
+            break                        # as in ground_truth: ours come first
+        try:
+            top = cu.get_top_DIE()
+            name = _die_name(top)
+            if unit is not None and (name is None or PurePath(
+                    name.replace("\\", "/")).name != unit):
+                continue
+            dies = list(cu.iter_DIEs())
+        except DWARF_ERRORS:
+            continue
+        offsets = {die.offset: die for die in dies}
+        for die in top.iter_children():
+            if die.tag != "DW_TAG_variable":
+                continue
+            try:
+                variable = _global_variable(die, offsets)
+            except DWARF_ERRORS:
+                continue
+            if variable is not None and variable.name not in found:
+                found[variable.name] = variable
+    return found
+
+
+def _global_variable(die, offsets):
+    location = die.attributes.get("DW_AT_location")
+    if location is None or not isinstance(location.value, list):
+        return None
+    expr = location.value
+    if len(expr) != 9 or expr[0] != _DW_OP_ADDR:
+        return None
+    address = int.from_bytes(bytes(expr[1:9]), "little")
+    name = _die_name(die)
+    if name is None and "DW_AT_specification" in die.attributes:
+        spec = offsets.get(die.attributes["DW_AT_specification"].value
+                           + die.cu.cu_offset)
+        name = _die_name(spec) if spec is not None else None
+        type_die = spec
+    else:
+        type_die = die
+    if name is None:
+        return None
+    ref = type_die.attributes.get("DW_AT_type") if type_die is not None else None
+    if ref is None:
+        return None
+    layout = _variable_layout(offsets.get(ref.value + die.cu.cu_offset), offsets)
+    if layout is None:
+        return None
+    return GlobalVariable(name, address, *layout)
