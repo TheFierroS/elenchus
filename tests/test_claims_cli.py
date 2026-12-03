@@ -85,7 +85,7 @@ def test_options_reach_the_certificate(tmp_path, capsys):
            "--seed", "5", "--budget", "3000", "--inputs", "3", "--level", "O2")
     cert = json.loads(capsys.readouterr().out)
     assert cert["experiment"] == {"seed": 5, "budget": 3000, "inputs": 3,
-                                  "small": [2, 3, 8]}
+                                  "small": [2, 3, 8], "mixed": True}
     assert cert["reference"]["level"] == "O2"
 
 

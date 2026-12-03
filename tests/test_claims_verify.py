@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from elenchus.claims.reference import COMPILER
+from elenchus.claims.reference import COMPILER, build_reference
 from elenchus.claims.verify import (
     SCHEMA,
     UB_REASON,
@@ -51,7 +51,7 @@ def test_a_true_claim_survives_and_says_what_was_compared(verify):
     # 3 * x overflows on some inputs: undefined in C, so those inputs are
     # inconclusive (E6) and the rest survive.
     reasons = [r["reason"] for r in cert["results"]]
-    assert len(reasons) == 6 + 3          # the ordinary inputs and EQ1's
+    assert len(reasons) == 6 + 3 + 3      # the ordinary inputs, EQ1's, EQ12's
     assert set(reasons) == {"agreed on this input", UB_REASON}
     assert cert["survival"]["inputs"] == reasons.count("agreed on this input") >= 2
 
@@ -101,8 +101,8 @@ def test_the_certificate_records_the_claim_and_how_it_was_tested(verify):
     assert "-Werror=return-type" in cert["reference"]["flags"]
     assert cert["reference"]["toolchain"]
     assert cert["experiment"] == {"seed": 3, "budget": 4000, "inputs": 4,
-                                  "small": [2, 3, 8]}
-    assert len(cert["results"]) == 4 + 3
+                                  "small": [2, 3, 8], "mixed": True}
+    assert len(cert["results"]) == 4 + 3 + 3
     assert cert["elenchus"]["version"]
 
 
@@ -205,3 +205,30 @@ def test_a_missing_binary_is_an_error_not_a_verdict(tmp_path):
     with pytest.raises(FileNotFoundError):
         verify_equivalence(tmp_path / "absent.dll", 0x1000, TRUE_ADD3, "add3",
                            cache=tmp_path)
+
+
+# EQ12: a wrong clamp that only unequal arguments can show.
+
+CLAMP = ("int clamp(int x, int lo, int hi)"
+         " { if (x < lo) return lo; if (x > hi) return hi; return x; }\n")
+CLAMP_WRONG = ("int clamp(int v, int lo, int hi)"
+               " { return v <= lo ? lo : (v > hi ? lo : v); }\n")
+
+
+def test_a_wrong_clamp_is_refuted_on_unequal_arguments(tmp_path):
+    q = build_reference(CLAMP, "clamp", level="O2", cache=tmp_path)
+    cert = verify_equivalence(q.path, q.address, CLAMP_WRONG, "clamp",
+                              cache=tmp_path)
+    assert cert["verdict"] == "refuted"
+    assert cert["experiment"]["mixed"] is True
+    args = cert["refutation"]["args"]
+    assert len(set(args)) == 3
+
+
+def test_without_mixed_inputs_the_wrong_clamp_got_through(tmp_path):
+    """The certificate an earlier version wrote, and replays still write."""
+    q = build_reference(CLAMP, "clamp", level="O2", cache=tmp_path)
+    cert = verify_equivalence(q.path, q.address, CLAMP_WRONG, "clamp",
+                              cache=tmp_path, mixed=False)
+    assert cert["verdict"] == "survived"
+    assert "mixed" not in cert["experiment"]

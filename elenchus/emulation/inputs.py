@@ -78,7 +78,7 @@ def _float_bits(size, rng, extra):
     return out
 
 
-def input_vectors(abi, count=6, seed=0, small=()):
+def input_vectors(abi, count=6, seed=0, small=(), mixed=False):
     """Return up to `count` input vectors for a resolved signature.
 
     small, if given, adds one vector per value after the `count` ordinary
@@ -87,6 +87,13 @@ def input_vectors(abi, count=6, seed=0, small=()):
     bounded by a parameter ran zero times, once, or past the budget, and
     never a few times (docs/equivalence.md, EQ1). Left out, the vectors are
     exactly what they were, which is what the identity verifier uses.
+
+    mixed, if true and the signature has two integer parameters or more,
+    adds three vectors after those in which they differ from one another:
+    rising (1, 2, 3, ...), falling (..., 3, 2, 1), and the first above the
+    rest (n + 2, 1, 2, ...). Every other vector gives all of them one value,
+    the boundaries and the small ones alike, so `x > hi` with `lo < hi` was
+    never tried (docs/equivalence.md, EQ12).
 
     Each vector is a list of integers, positional, one per parameter, ready
     for the harness: an integer or a float's packed bits, or a pointer's
@@ -173,4 +180,26 @@ def input_vectors(abi, count=6, seed=0, small=()):
                 vector.append(values[(count + j) % len(values)])
         if vector not in vectors:
             vectors.append(vector)
+    if mixed:
+        ints = [i for i, kind in enumerate(kinds)
+                if kind == "int" and per_param[i][0] == "cycle"]
+        n = len(ints)
+        if n >= 2:
+            patterns = ([j + 1 for j in range(n)],
+                        [n - j for j in range(n)],
+                        [n + 2] + list(range(1, n)))
+            for j, pattern in enumerate(patterns):
+                vector = []
+                for i, ((mode, values), kind) in enumerate(zip(per_param, kinds)):
+                    if mode == "fixed":
+                        vector.append(values[0])
+                    elif i in ints:
+                        width = width_of[i]
+                        vector.append(pattern[ints.index(i)]
+                                      & ((1 << (8 * width)) - 1))
+                    else:
+                        vector.append(values[(count + len(small) + j)
+                                             % len(values)])
+                if vector not in vectors:
+                    vectors.append(vector)
     return vectors

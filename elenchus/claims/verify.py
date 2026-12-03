@@ -179,7 +179,7 @@ def verify_equivalence(binary, address: int, source: str, function: str, *,
                        budget: int = DEFAULT_BUDGET,
                        inputs: int = DEFAULT_INPUTS, cache=None,
                        variables: dict | None = None,
-                       target: str = TARGET) -> dict:
+                       target: str = TARGET, mixed: bool = True) -> dict:
     """Test the claim and return its certificate.
 
     variables maps a variable of the claim, by name, to the address of the
@@ -229,6 +229,10 @@ def verify_equivalence(binary, address: int, source: str, function: str, *,
         "survival": None,
         "elenchus": {"version": _elenchus_version(), "commit": code_version()},
     }
+    if mixed:
+        # Written only when on, so a certificate from before EQ12 replays
+        # with the inputs it was judged on.
+        certificate["experiment"]["mixed"] = True
     if variables:
         # Written only when given, so a certificate without them replays
         # unchanged; the map is part of the claim, not of the experiment.
@@ -265,7 +269,8 @@ def verify_equivalence(binary, address: int, source: str, function: str, *,
     shared = shared_variables(variables, k.path, k_b.path, kind.name)
     if shared:
         certificate["reference"]["shared"] = [v.name for v in shared]
-    vectors = input_vectors(k.abi, count=inputs, seed=seed, small=SMALL_INTS)
+    vectors = input_vectors(k.abi, count=inputs, seed=seed, small=SMALL_INTS,
+                            mixed=mixed)
     if shared:
         vectors = repeated_for_variables(vectors, inputs + len(SMALL_INTS))
     result = compare(q_loader, address, loader(k.path, kind.name), k.address,
