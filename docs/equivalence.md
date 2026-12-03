@@ -329,7 +329,13 @@ Two families of false claim, each with its own numbers:
    mutants per function, drawn from a recorded seed. `Q` is the original at
    `-O3`, `K` the mutant at `-O0`.
 2. **Neighbours.** `K` is a different function from the sample with the
-   same signature - the R0 of identity, rebuilt for this population.
+   same signature - the R0 of identity, rebuilt for this population. A
+   pair is left out as a true claim when the sources are the same once the
+   names are swapped, and, from 3 December (EQ8), when both compile at
+   `-O3` to the same straight-line code: no branch, no call, no
+   RIP-relative operand, at most 32 instructions through the first `ret`.
+   Two empty functions are the same function; counting them as a false
+   claim that survived made the verifier look worse for being right.
 
 Some mutants are **equivalent**: the change sits in dead code, or cannot be
 observed on any input. Their survival is not a miss. So every survival of a
@@ -629,6 +635,56 @@ on eight workers.
   what stays silent, nothing observable is now first (781 inputs), then Q
   faulting on invented data (318), E6 (204) and imports without a stub
   (169); E2 is down from 1261 to 115.
+- **EQ8 - What a returned pointer points at, and doing nothing.** After
+  EQ7 the first reason for silence was "nothing observable" (781 inputs):
+  functions that return void and do nothing on our inputs, and functions
+  whose returned pointer is never compared (F18). Three rules, agreement
+  being all two of them can give:
+  - A returned pointer into a **shared variable** (EQ7) is read as the
+    variable's name and the offset into it, the same object in both
+    versions by the map; agreeing is an observation, pointing at another
+    variable or offset refutes.
+  - A returned pointer into **read-only data** (`.rdata`: a string literal,
+    a const table) is read through its first NUL, up to 64 bytes. The same
+    bytes are an observation; different bytes are not held against the
+    claim, because a const table without a NUL is read past its end, into
+    whatever each build put next.
+  - **Doing nothing** is an observation when it is all there is to see: in
+    both versions, under both seeds, no store anywhere outside the stack
+    (compared or not), no call, no read of a variable of its own left
+    unmatched (the binary's as well as the claim's, so a flag we never set
+    cannot be why it did nothing), and a return that is void, agreed on,
+    both null, or a pointer read as above. A pointer we cannot read leaves
+    room for a difference and does not count. F34 still holds for what it
+    was about: two runs that wrote only where nothing is compared have not
+    agreed on anything.
+  - Threshold as for EQ7: V0-E 0 refuted, plain survival's likelihood
+    ratio against neighbours not down.
+
+  *Done 3 December.* The first measurement doubled the neighbours that
+  survived, 47 -> 102, and the ratio fell. Read one by one, two things.
+  Doing nothing was missing stores into the image, which the harness does
+  not record as comparable; every store now counts (`Outcome.stored`).
+  And 39 of the 43 that remained compiled to the same code as the
+  function they were paired with - mostly two empty functions: true claims
+  that R0-E counted as false. The neighbour family now leaves such pairs
+  out (above), and the numbers before and after are both given with them
+  left out (57 of 769):
+
+  | | before (EQ7) | after |
+  |---|---|---|
+  | V0-E true claims refuted | 0 | 0 |
+  | survived (plain) | 2106 (49.3%) | 2791 (65.3%) |
+  | inconclusive | 1938 (45.3%) | 1219 (28.5%) |
+  | R0-E mutants refuted | 290 | 290 |
+  | mutants survived | 263 | 303 |
+  | neighbours survived, of 712 | 35 (4.9%) | 38 (5.3%) |
+  | likelihood ratio, plain survival | 10.0 | **12.2** |
+  | V0-E time, 2 workers | 9.9 min | 9.8 min |
+
+  "Nothing observable" fell from 781 inputs to 178. What stays silent now:
+  Q faulting on invented data (300), E6's undefined behaviour (204), an
+  import without a stub (164), E2 (110).
 - **EQ3 - E6 and claims from decompilers.** A decompiler writes `int`
   arithmetic where the binary simply wraps; E6 makes every input on which
   that C overflows inconclusive, though the binary's behaviour there is
@@ -654,6 +710,8 @@ on eight workers.
    EQ5 and EQ6.*
 6b. EQ7, the claim's variables matched to the binary's. *Done; recorded
    under EQ7.*
+6c. EQ8, returned pointers read and doing nothing. *Done; recorded under
+   EQ8.*
 7. The local GUI on top of certificates: function list, the two listings
    side by side, the verdict, and stepping through the refuting input.
 8. The MCP server (`verify_claim`) and an example of use beside an RE agent.

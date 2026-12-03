@@ -86,6 +86,10 @@ done written before it starts.
   information). *Done: true claims surviving 32% -> 49%, inconclusive
   64% -> 45%, mutants refuted +41%, likelihood ratio 5.40 -> 8.06, 0
   refuted.*
+- Returned pointers read, and doing nothing as an observation (EQ8);
+  R0-E's neighbours leave out pairs compiled to the same code. *Done: true
+  claims inconclusive 45% -> 29%, surviving 49% -> 65%, likelihood ratio
+  10.0 -> 12.2 (equivalent neighbours left out of both), 0 refuted.*
 - Crash isolation: an emulator crash marks one claim inconclusive and the
   run goes on, recorded, never hidden.
 - Speed: the full V0-E took about an hour on eight workers; find where the
