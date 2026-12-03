@@ -211,8 +211,10 @@ def verify_equivalence(binary, address: int, source: str, function: str, *,
                                      "detail": _plain(refuting.detail)}
     elif result.verdict.value == "survived":
         survived = [r for r in result.inputs if r.verdict.value == "survived"]
-        certificate["reason"] = ("agreed only on forced paths"
-                                 if result.forced_only else "agreed")
+        certificate["reason"] = (
+            "agreed only on forced paths" if result.forced_only else
+            "agreed only where a run read invented memory"
+            if result.invented_only else "agreed")
         certificate["survival"] = {
             "inputs": len(survived),
             "forced_only": result.forced_only,
@@ -220,6 +222,10 @@ def verify_equivalence(binary, address: int, source: str, function: str, *,
             "compared_bytes": sum(r.compared_bytes for r in survived),
             "saw_return": any(r.saw_return for r in survived),
         }
+        if result.invented_only:
+            # Written only when true, so a certificate issued before this
+            # tier existed replays unchanged (EQ5).
+            certificate["survival"]["invented_only"] = True
     else:
         reasons = sorted({_reason(r) for r in result.inputs})
         certificate["reason"] = "; ".join(reasons) or "no input could be judged"

@@ -167,3 +167,14 @@ def test_neighbours_pair_each_function_with_another_of_its_signature():
     assert sorted(f for f, *_ in pairs) == ["a", "b", "c"]     # d is alone
     assert all(f != g for f, _, g, _ in pairs)
     assert pairs == measure.neighbours(rows, seed=0)
+
+
+def test_survivals_are_tallied_by_tier():
+    """A forced-path survival and an invented-memory one are counted apart
+    from a plain survival, so the plain one keeps its meaning (EQ5)."""
+    claims = [{"verdict": "survived"},
+              {"verdict": "survived", "forced_only": True},
+              {"verdict": "survived", "invented_only": True},
+              {"verdict": "survived", "invented_only": True}]
+    assert measure._tally(claims) == {"survived (invented)": 2, "survived": 1,
+                                      "survived (forced)": 1}

@@ -109,6 +109,9 @@ def summary(cert: dict) -> str:
                      f"on {s['inputs']} input(s)")
         if s["forced_only"]:
             lines.append("           only on forced paths: weaker evidence")
+        elif s.get("invented_only"):
+            lines.append("           only where a run read memory we invented:"
+                         " weaker evidence")
     elif cert.get("build_log"):
         log = cert["build_log"].strip().splitlines()[:BUILD_LOG_LINES]
         lines += ["compiler   " + line for line in log]

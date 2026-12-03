@@ -137,7 +137,7 @@ def v0e_report(rows, meta) -> dict:
         else:
             funnel["judged"] += 1
             for c in row["claims"]:
-                verdict = c["verdict"] + (" (forced)" if c["forced_only"] else "")
+                verdict = c["verdict"] + _tier(c)
                 by_claim[f"Q-{c['q']} vs K-{c['k']}"][verdict] += 1
                 if c["verdict"] == "inconclusive":
                     inconclusive[c["reason"]] += 1
@@ -181,6 +181,7 @@ def _false_claim(q_path, q_address, source, function, cache, settings) -> dict:
     survival = cert["survival"] or {}
     return {"verdict": cert["verdict"], "reason": cert["reason"],
             "forced_only": survival.get("forced_only", False),
+            "invented_only": survival.get("invented_only", False),
             "compared_bytes": survival.get("compared_bytes", 0),
             "saw_return": survival.get("saw_return", False)}
 
@@ -266,9 +267,18 @@ def r0e_neighbour_work(task) -> dict:
     return {"path": f_path, "neighbour": g_path, **judged}
 
 
+def _tier(claim) -> str:
+    """How a survival is qualified in a tally: forced paths, invented memory,
+    or neither."""
+    if claim.get("forced_only"):
+        return " (forced)"
+    if claim.get("invented_only"):
+        return " (invented)"
+    return ""
+
+
 def _tally(claims) -> dict:
-    count = Counter(c["verdict"] + (" (forced)" if c.get("forced_only") else "")
-                    for c in claims)
+    count = Counter(c["verdict"] + _tier(c) for c in claims)
     return dict(count.most_common())
 
 

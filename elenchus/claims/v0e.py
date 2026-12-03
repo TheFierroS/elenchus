@@ -82,6 +82,7 @@ def _summary(q_level, k_level, cert) -> dict:
         "verdict": cert["verdict"],
         "reason": cert["reason"],
         "forced_only": survival.get("forced_only", False),
+        "invented_only": survival.get("invented_only", False),
         "compared_bytes": survival.get("compared_bytes", 0),
         "saw_return": survival.get("saw_return", False),
     }

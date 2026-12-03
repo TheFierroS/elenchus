@@ -106,3 +106,17 @@ def test_a_malformed_address_is_a_usage_error(tmp_path):
     with pytest.raises(SystemExit) as caught:
         verify("not-a-number", "--source", source, "--function", "f")
     assert caught.value.code == EXIT_ERROR
+
+
+def test_a_survival_on_invented_memory_says_it_is_weaker():
+    from elenchus.claims.cli import summary
+    cert = {"claim": {"address": "0x1000", "binary": {"name": "q.dll"},
+                      "function": "f", "signature": "int f(int*)"},
+            "verdict": "survived",
+            "reason": "agreed only where a run read invented memory",
+            "refutation": None,
+            "survival": {"inputs": 2, "forced_only": False,
+                         "invented_only": True, "forced_agreements": 0,
+                         "compared_bytes": 0, "saw_return": True}}
+    text = summary(cert)
+    assert "only where a run read memory we invented" in text

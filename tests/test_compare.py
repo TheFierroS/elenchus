@@ -851,3 +851,51 @@ def test_without_a_fill_buffers_are_not_judged():
     q_a = q_b = done(ret_int=7, writes={BUF: b"out!"})
     k_a = k_b = done(ret_int=7)
     assert _judge(q_a, q_b, k_a, k_b, place()).verdict is Verdict.SURVIVED
+
+
+# A survival on invented memory is said to be one (EQ5).
+
+
+def test_an_agreement_on_invented_memory_is_marked():
+    """Two runs that read memory only our fill could address and agree: a
+    survival, but marked, so a claim resting on nothing else says so."""
+    q, k = done(ret_int=7), done(ret_int=7)
+    k.read_invented = True
+    result = _judge(q, q, k, k, place("int", 4))
+    assert result.verdict is Verdict.SURVIVED and result.invented
+
+
+def test_an_agreement_on_real_inputs_is_not_marked():
+    q = done(ret_int=7)
+    result = _judge(q, q, q, q, place("int", 4))
+    assert result.verdict is Verdict.SURVIVED and not result.invented
+
+
+def _fake_compare(monkeypatch, invented_on):
+    """compare() over three inputs with every run returning 7; the runs of
+    the inputs in `invented_on` read invented memory."""
+    from types import SimpleNamespace
+
+    import elenchus.emulation.compare as compare_module
+
+    def fake_run(loader, address, placement, args, **_):
+        outcome = done(ret_int=7)
+        outcome.read_invented = args[0] in invented_on
+        return outcome
+
+    monkeypatch.setattr(compare_module, "run", fake_run)
+    image = SimpleNamespace(base=0x1_4000_0000, size=0x1000)
+    return compare(image, 0x1_4000_0000, image, 0x1_4000_0000,
+                   place("int", 4), [[0], [1], [2]],
+                   force_when_unjudged=False)
+
+
+def test_a_claim_agreeing_only_on_invented_memory_is_a_weaker_survival(
+        monkeypatch):
+    result = _fake_compare(monkeypatch, invented_on={0, 1, 2})
+    assert result.verdict is Verdict.SURVIVED and result.invented_only
+
+
+def test_one_clean_agreement_makes_a_plain_survival(monkeypatch):
+    result = _fake_compare(monkeypatch, invented_on={0, 1})
+    assert result.verdict is Verdict.SURVIVED and not result.invented_only

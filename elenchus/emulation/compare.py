@@ -88,6 +88,10 @@ class InputResult:
     # terms; never by the verdict.
     compared_bytes: int = 0
     saw_return: bool = False
+    # Whether a run read memory only our invented data could address (F32):
+    # agreement there is partly agreement on our own fill. It never decides
+    # a verdict alone; see Comparison.invented_only (EQ5).
+    invented: bool = False
 
 
 def _stable_return(a, b, placement: Placement):
@@ -437,7 +441,8 @@ def _judge(q_a, q_b, k_a, k_b, placement: Placement,
                            "neither produced anything observable")
 
     return InputResult(Verdict.SURVIVED, "agreed on this input",
-                       compared_bytes=compared_bytes, saw_return=saw_return)
+                       compared_bytes=compared_bytes, saw_return=saw_return,
+                       invented=invented)
 
 
 @dataclass
@@ -455,6 +460,12 @@ class Comparison:
     forced_attempts: int = 0
     forced_agreements: int = 0
     forced_only: bool = False
+    # Survived, but every input that agreed had a run read memory only our
+    # invented data could address (F32). Like forced_only, weaker, and said
+    # so: on V0-E and R0-E's first 5000 files such survivals were 3.4% of
+    # true claims and 2.2% of false neighbours - barely evidence - where the
+    # others were 32.3% against 6.0% (EQ5).
+    invented_only: bool = False
     # Per input, per input fill, the census's trace of the four first-tier
     # runs (Q seed A, Q seed B, K seed A, K seed B). Never compared.
     traces: list = field(default_factory=list)
@@ -607,6 +618,7 @@ def compare(q_loader: Loader, q_address: int,
     results = []
     traces = []
     judged_any = False
+    invented_any = False
     peak = 0
     for index, args in enumerate(input_vectors):
         # Each input is judged twice, once per input-buffer fill. A refutation
@@ -651,11 +663,17 @@ def compare(q_loader: Loader, q_address: int,
             return Comparison(Verdict.REFUTED, results, refuting_input=index,
                               max_instructions=peak, traces=traces)
         if result.verdict is Verdict.SURVIVED:
-            judged_any = True
+            if result.invented:
+                invented_any = True
+            else:
+                judged_any = True
 
     if judged_any:
         return Comparison(Verdict.SURVIVED, results, max_instructions=peak,
                           traces=traces)
+    if invented_any:
+        return Comparison(Verdict.SURVIVED, results, max_instructions=peak,
+                          invented_only=True, traces=traces)
 
     # The first tier could judge nothing: the function faulted on the data we
     # invented, or ran out of budget in a loop that data sent it round, or
