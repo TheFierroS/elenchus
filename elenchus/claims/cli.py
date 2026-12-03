@@ -20,6 +20,7 @@ import json
 import sys
 from pathlib import Path
 
+from elenchus import targets
 from elenchus.claims.reference import LEVELS, ToolchainMissing
 from elenchus.claims.replay import CannotReplay, replay
 from elenchus.claims.verify import (
@@ -69,6 +70,9 @@ def add_parser(sub):
                         help=f"instructions per run (default: {DEFAULT_BUDGET})")
     verify.add_argument("--inputs", type=int, default=DEFAULT_INPUTS,
                         help=f"input vectors (default: {DEFAULT_INPUTS})")
+    verify.add_argument("--target", default=targets.DEFAULT,
+                        choices=targets.NAMES,
+                        help=f"the kind of binary (default: {targets.DEFAULT})")
     verify.add_argument("--variable", action="append", default=[],
                         type=_variable, metavar="NAME=ADDRESS",
                         help="a variable of the claim is the binary's variable "
@@ -143,7 +147,8 @@ def cmd_verify(args) -> int:
                                   args.function, level=args.level,
                                   seed=args.seed, budget=args.budget,
                                   inputs=args.inputs,
-                                  variables=dict(args.variable) or None)
+                                  variables=dict(args.variable) or None,
+                                  target=args.target)
     except (OSError, ValueError, ToolchainMissing) as e:
         print(f"elenchus verify: {e}", file=sys.stderr)
         return EXIT_ERROR

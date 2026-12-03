@@ -95,10 +95,10 @@ def variables_by_name(q_path) -> dict:
     a corpus binary does (docs/equivalence.md, EQ7). For a stripped binary
     the map comes from the analyst - a decompiler names a variable by its
     address - and it is written into the certificate either way."""
-    from elenchus.corpus.dwarf import global_variables
+    from elenchus import targets
 
     return {v.name: (v.address, v.size)
-            for v in global_variables(q_path, UNIT).values()}
+            for v in targets.get().variables(q_path, UNIT).values()}
 
 
 def judge_true_claims(source: str, function: str, cache=None,

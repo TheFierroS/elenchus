@@ -19,6 +19,7 @@ The certificate keeps no path to the binary on purpose (paths differ
 between machines), so the caller supplies it, and its hash must match.
 """
 
+from elenchus import targets
 from elenchus.claims.verify import KIND, SCHEMA, sha256_file, verify_equivalence
 
 NOT_REPRODUCED = ("elenchus",)   # recorded about the run, not by it
@@ -66,6 +67,10 @@ def replay(certificate: dict, binary, cache=None) -> tuple[dict, list[str]]:
         raise CannotReplay(f"schema {certificate.get('schema')!r} is not {SCHEMA!r}")
     if certificate.get("kind") != KIND:
         raise CannotReplay(f"kind {certificate.get('kind')!r} cannot be replayed")
+    if certificate.get("target") not in targets.NAMES:
+        raise CannotReplay(
+            f"target {certificate.get('target')!r} is not one this version "
+            f"implements ({', '.join(targets.NAMES)})")
     claim = certificate["claim"]
     actual = sha256_file(binary)
     if actual != claim["binary"]["sha256"]:
@@ -77,7 +82,8 @@ def replay(certificate: dict, binary, cache=None) -> tuple[dict, list[str]]:
         binary, int(claim["address"], 16), claim["source"], claim["function"],
         level=certificate["reference"]["level"], seed=experiment["seed"],
         budget=experiment["budget"], inputs=experiment["inputs"], cache=cache,
-        variables=_variables(claim.get("variables")))
+        variables=_variables(claim.get("variables")),
+        target=certificate["target"])
     # The name is how the binary was called, not what it is; the hash is the
     # identity, and it was checked above.
     new["claim"]["binary"]["name"] = claim["binary"]["name"]

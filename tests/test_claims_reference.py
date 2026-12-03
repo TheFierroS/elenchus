@@ -190,7 +190,8 @@ def test_a_dlls_functions_are_read_once_per_process(tmp_path, monkeypatch):
     def no_second_read(*args, **kwargs):
         raise AssertionError("read twice")
 
-    monkeypatch.setattr(reference, "ground_truth", no_second_read)
+    # The target reads the debug information through corpus.dwarf.
+    monkeypatch.setattr("elenchus.corpus.dwarf.ground_truth", no_second_read)
     assert reference.functions_in(k.path) == first
     assert build_reference(ADD, "add", cache=tmp_path).address == k.address
 

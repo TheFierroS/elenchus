@@ -24,6 +24,7 @@ from importlib.metadata import PackageNotFoundError
 from importlib.metadata import version as package_version
 from pathlib import Path
 
+from elenchus import targets
 from elenchus.claims.reference import (
     DEFAULT_LEVEL,
     FILLS,
@@ -42,7 +43,7 @@ UB_REASON = "the claim's code has undefined behaviour on this input"
 OWN_DATA_REASON = ("the claim reads a variable of its own, "
                    "whose value in the binary is unknown")
 KIND = "equivalence"
-TARGET = "pe-x86_64-win64"   # the only target v1 implements (docs/equivalence.md)
+TARGET = targets.DEFAULT     # the only target v1 implements (elenchus/targets)
 
 DEFAULT_SEED = 0
 DEFAULT_BUDGET = 5_000       # instructions per run, as V0 and R0 measured it
@@ -62,12 +63,11 @@ def sha256_file(path) -> str:
 
 
 @functools.lru_cache(maxsize=16)
-def _loader(path: str, size: int, mtime_ns: int):
-    from elenchus.emulation.harness import Loader
-    return Loader(path)
+def _loader(path: str, size: int, mtime_ns: int, target: str):
+    return targets.get(target).load(path)
 
 
-def loader(path):
+def loader(path, target: str = TARGET):
     """A binary's Loader, built once per process for as long as the file stays.
 
     V0-E tests five claims per function against six distinct DLLs, and
@@ -76,7 +76,7 @@ def loader(path):
     way), so sharing it changes nothing a run sees.
     """
     stat = os.stat(path)
-    return _loader(str(path), stat.st_size, stat.st_mtime_ns)
+    return _loader(str(path), stat.st_size, stat.st_mtime_ns, target)
 
 
 def _elenchus_version() -> str:
@@ -128,7 +128,8 @@ def _address_of(target) -> int:
     return target[0] if isinstance(target, tuple) else int(target)
 
 
-def shared_variables(variables, k_path, k_b_path) -> tuple:
+def shared_variables(variables, k_path, k_b_path,
+                     target: str = TARGET) -> tuple:
     """The claim's variables matched to the binary's, as SharedVariables.
 
     A variable is shared only if the claim defines it with a known size,
@@ -136,13 +137,12 @@ def shared_variables(variables, k_path, k_b_path) -> tuple:
     could differ between two correct builds), it is in both builds of K,
     and the binary's size, when given, is the same.
     """
-    from elenchus.corpus.dwarf import global_variables
     from elenchus.emulation.compare import SharedVariable
 
     if not variables:
         return ()
-    mine = global_variables(k_path, UNIT)
-    mine_b = global_variables(k_b_path, UNIT)
+    mine = targets.get(target).variables(k_path, UNIT)
+    mine_b = targets.get(target).variables(k_b_path, UNIT)
     shared = []
     for name, target in sorted(variables.items()):
         k, k_b = mine.get(name), mine_b.get(name)
@@ -159,7 +159,8 @@ def verify_equivalence(binary, address: int, source: str, function: str, *,
                        level: str = DEFAULT_LEVEL, seed: int = DEFAULT_SEED,
                        budget: int = DEFAULT_BUDGET,
                        inputs: int = DEFAULT_INPUTS, cache=None,
-                       variables: dict | None = None) -> dict:
+                       variables: dict | None = None,
+                       target: str = TARGET) -> dict:
     """Test the claim and return its certificate.
 
     variables maps a variable of the claim, by name, to the address of the
@@ -167,16 +168,19 @@ def verify_equivalence(binary, address: int, source: str, function: str, *,
     binary's size is known and must match (docs/equivalence.md, EQ7). A
     matched variable is an input both versions share; one left unmatched
     keeps E2's rule.
+
+    target names the kind of binary (elenchus/targets); an unknown name
+    raises UnknownTarget before anything is built.
     """
-    from elenchus.emulation.abi import Undecidable, placement
+    from elenchus.emulation.abi import Undecidable
     from elenchus.emulation.compare import compare
     from elenchus.emulation.inputs import input_vectors
-    from elenchus.emulation.stubs import resolver
 
+    kind = targets.get(target)
     binary = Path(binary)
     if not binary.is_file():
         raise FileNotFoundError(f"no binary at {binary}")
-    q_loader = loader(binary)
+    q_loader = loader(binary, kind.name)
     if not q_loader.base <= address < q_loader.base + q_loader.size:
         raise ValueError(
             f"address {address:#x} is outside the image "
@@ -185,7 +189,7 @@ def verify_equivalence(binary, address: int, source: str, function: str, *,
     certificate = {
         "schema": SCHEMA,
         "kind": KIND,
-        "target": TARGET,
+        "target": kind.name,
         "verdict": None,
         "reason": None,
         "claim": {
@@ -235,17 +239,17 @@ def verify_equivalence(binary, address: int, source: str, function: str, *,
     if k.abi is None:
         return inconclusive("the signature has a type the verifier cannot place")
     try:
-        place = placement(k.abi)
+        place = kind.placement(k.abi)
     except Undecidable as e:
         return inconclusive(f"the verifier declines this signature: {e}")
 
-    shared = shared_variables(variables, k.path, k_b.path)
+    shared = shared_variables(variables, k.path, k_b.path, kind.name)
     if shared:
         certificate["reference"]["shared"] = [v.name for v in shared]
     vectors = input_vectors(k.abi, count=inputs, seed=seed, small=SMALL_INTS)
-    result = compare(q_loader, address, loader(k.path), k.address, place,
-                     vectors, budget=budget, stub_resolver=resolver,
-                     k_at_seed_b=(loader(k_b.path), k_b.address),
+    result = compare(q_loader, address, loader(k.path, kind.name), k.address,
+                     place, vectors, budget=budget, stub_resolver=kind.stubs,
+                     k_at_seed_b=(loader(k_b.path, kind.name), k_b.address),
                      k_own_data=True, shared=shared)
 
     certificate["results"] = [_input_record(i, vectors[i], r)

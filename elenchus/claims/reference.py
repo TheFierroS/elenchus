@@ -27,20 +27,24 @@ import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
-from elenchus.corpus.dwarf import ground_truth
+from elenchus import targets
 
-COMPILER = "x86_64-w64-mingw32-gcc"
+# The one target v1 implements (elenchus/targets). Its compiler and library
+# flags are named there; they are spelled out here as they always were, so
+# a build's key - and every certificate that records one - is unchanged.
+_TARGET = targets.get()
+COMPILER = _TARGET.compiler
 
-# The corpus flags (elenchus/corpus/build.py) and a DLL with nothing
-# exported, so the function is found by its debug information. Anything
-# built from C to stand for a binary's code is built with these.
+# The corpus flags (elenchus/corpus/build.py) and the target's library
+# flags (for pe-x86_64-win64, a DLL with nothing exported, so the function
+# is found by its debug information). Anything built from C to stand for a
+# binary's code is built with these.
 CORPUS_FLAGS = (
     "-g",
     "-fno-omit-frame-pointer",
     "-fno-stack-protector",
     "-fno-PIE",
-    "-shared",
-    "-Wl,--exclude-all-symbols",
+    *_TARGET.library_flags,
 )
 
 # Rules that belong to the claim alone (docs/equivalence.md). A claim is C,
@@ -258,7 +262,7 @@ def compile_source(source: str, level: str = DEFAULT_LEVEL,
     tools = toolchain(compiler)
     key = build_key(source, tools, level, flags)
     cache = Path(cache) if cache else cache_dir()
-    out = cache / f"{key}.dll"
+    out = cache / f"{key}{_TARGET.library_suffix}"
     if out.exists():
         return out, key, tools
 
@@ -266,7 +270,7 @@ def compile_source(source: str, level: str = DEFAULT_LEVEL,
     with tempfile.TemporaryDirectory(dir=cache) as work:
         src = Path(work) / "claim.c"
         src.write_text(source)
-        tmp = Path(work) / "claim.dll"
+        tmp = Path(work) / f"claim{_TARGET.library_suffix}"
         result = _compile(tools, [*flags, f"-{level}", "-o", str(tmp), str(src)])
         if result.returncode != 0:
             raise ClaimDoesNotBuild(_why_not(result.stderr),
@@ -287,7 +291,7 @@ UNIT = "claim.c"
 
 @functools.lru_cache(maxsize=256)
 def _functions(path: str, size: int, mtime_ns: int) -> tuple:
-    return tuple(ground_truth(path, unit=UNIT))
+    return tuple(_TARGET.functions(path, unit=UNIT))
 
 
 def functions_in(path) -> tuple:
