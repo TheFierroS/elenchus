@@ -181,6 +181,43 @@ def _q_at_o3(source, function, cache):
     return path, found[0].address, found[0].abi
 
 
+# Straight-line code this long or shorter is compared instruction by
+# instruction; longer, or with a branch, a call or a RIP-relative operand,
+# it is not (EQ8).
+SAME_CODE_LIMIT = 32
+
+
+def straight_line_code(path, address):
+    """A function's instructions through its first ret, as bytes, if they
+    are straight-line and refer to nothing in the image; else None.
+
+    Two functions with the same such bytes behave alike on every input:
+    no branch, so no layout-dependent target; no call; no RIP-relative
+    operand, so no address into either image. `void f(void) {}` is `ret`.
+    """
+    from capstone import CS_ARCH_X86, CS_MODE_64, Cs
+
+    from elenchus.emulation.harness import Loader
+
+    loader = Loader(path)
+    image = bytearray(loader.size)
+    for virtual, data in loader._sections:
+        image[virtual:virtual + len(data)] = data
+    offset = address - loader.base
+    code = bytes(image[offset:offset + 16 * SAME_CODE_LIMIT])
+    taken = b""
+    for count, insn in enumerate(Cs(CS_ARCH_X86, CS_MODE_64).disasm(code, address)):
+        if count >= SAME_CODE_LIMIT:
+            return None
+        if (insn.mnemonic.startswith(("j", "call", "loop"))
+                or "rip" in insn.op_str):
+            return None
+        taken += bytes(insn.bytes)
+        if insn.mnemonic == "ret":
+            return taken
+    return None
+
+
 def _false_claim(q_path, q_address, source, function, cache, settings) -> dict:
     seed, budget, inputs = settings
     cert = verify_equivalence(q_path, q_address, source, function, cache=cache,
@@ -268,6 +305,16 @@ def r0e_neighbour_work(task) -> dict:
     with tempfile.TemporaryDirectory(prefix="elenchus-r0e-") as cache:
         try:
             q_path, q_address, _ = _q_at_o3(f_source, f_name, cache)
+            # Two functions compiled to the same straight-line code are the
+            # same function: a true claim, left out as the same source is.
+            # 39 of the 43 neighbours EQ8 made survive were such pairs, most
+            # of them two empty functions (EQ8).
+            mine = straight_line_code(q_path, q_address)
+            if mine is not None:
+                g_path_o3, g_address, _ = _q_at_o3(g_source, g_name, cache)
+                if straight_line_code(g_path_o3, g_address) == mine:
+                    return {"path": f_path, "neighbour": g_path,
+                            "same_code": True}
             judged = _false_claim(q_path, q_address, g_source, g_name, cache,
                                   (seed, budget, inputs))
         except Exception as e:
@@ -324,6 +371,8 @@ def r0e_report(rows, neighbour_rows, meta, seed) -> dict:
         "neighbours": {"total": len(judged_neighbours),
                        "same_source_left_out": sum(1 for r in neighbour_rows
                                                    if r.get("same_source")),
+                       "same_code_left_out": sum(1 for r in neighbour_rows
+                                                 if r.get("same_code")),
                        "verdicts": _tally(judged_neighbours)},
         "survived_mutants_to_read": hand,
         "errors": errors,

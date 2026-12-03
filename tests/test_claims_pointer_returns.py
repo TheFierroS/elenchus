@@ -95,3 +95,43 @@ def test_nothing_done_on_a_variable_left_unmatched_is_not_credited(tmp_path):
                               "void maybe(int x) { (void) x; }\n", "maybe",
                               cache=tmp_path)
     assert cert["verdict"] == "inconclusive"
+
+
+# R0-E leaves out a neighbour compiled to the same straight-line code (EQ8).
+
+
+def _o3(source, function, cache):
+    from elenchus.claims.measure import _q_at_o3
+    path, address, _ = _q_at_o3(source, function, cache)
+    return path, address
+
+
+def test_two_empty_functions_have_the_same_code(tmp_path):
+    from elenchus.claims.measure import straight_line_code
+    a = _o3("void a(int x) { (void) x; }\n", "a", tmp_path / "a")
+    b = _o3("void b(int y) { }\n", "b", tmp_path / "b")
+    assert straight_line_code(*a) == straight_line_code(*b) == b"\xc3"
+
+
+def test_straight_line_arithmetic_is_compared_by_its_bytes(tmp_path):
+    from elenchus.claims.measure import straight_line_code
+    a = _o3("int a(int x) { return x * 3; }\n", "a", tmp_path / "a")
+    b = _o3("int b(int x) { return x + x + x; }\n", "b", tmp_path / "b")
+    c = _o3("int c(int x) { return x * 5; }\n", "c", tmp_path / "c")
+    assert straight_line_code(*a) == straight_line_code(*b)
+    assert straight_line_code(*a) != straight_line_code(*c)
+
+
+def test_code_that_refers_to_the_image_or_branches_is_not_compared(tmp_path):
+    """A RIP-relative operand is an address into each binary's own image,
+    and a branch's target is the layout's: the same bytes need not mean the
+    same function."""
+    from elenchus.claims.measure import straight_line_code
+    reads = _o3("int g;\nint a(void) { return g; }\n", "a", tmp_path / "a")
+    branches = _o3("int b(int *p) { if (*p) *p = 7; return 0; }\n",
+                   "b", tmp_path / "b")
+    calls = _o3("int puts(const char *);\nvoid c(void) { puts(\"hi\"); }\n",
+                "c", tmp_path / "c")
+    assert straight_line_code(*reads) is None
+    assert straight_line_code(*branches) is None
+    assert straight_line_code(*calls) is None
