@@ -41,6 +41,7 @@ from enum import Enum
 from elenchus.emulation.abi import Placement
 from elenchus.emulation.census import changed_buffers, trace
 from elenchus.emulation.harness import (
+    ARENA_BASE,
     PAGE,
     STACK_SIZE,
     STACK_TOP,
@@ -105,9 +106,17 @@ def _stable_return(a, b, placement: Placement):
     if ret.kind == "void":
         return "void"
     if ret.kind == "pointer":
-        # A returned pointer is an address that differs between -O0 and -O3
-        # (F18); its value is never compared. Like void, there is nothing to
-        # compare here - the function's effect is in the memory it wrote.
+        # A returned pointer into the input buffers is at the same address in
+        # both versions - the harness put the buffers there - so where it
+        # points is the function's answer and is compared, like an integer
+        # (EQ6): `strchr` returning the third byte against the fifth is a
+        # real difference. Every other returned pointer is an address that
+        # differs between -O0 and -O3 (F18) and is never compared; that
+        # includes the arena, whose addresses shift when -O3 drops a
+        # malloc/free pair before the returned block is allocated.
+        if (a.ret_int == b.ret_int
+                and BUFFER_BASE <= a.ret_int < ARENA_BASE):
+            return ("buffer", a.ret_int - BUFFER_BASE)
         return "pointer"
     if ret.kind == "float":
         # XMM0 is 128 bits; a float defines its low 32, a double its low 64.
@@ -435,7 +444,7 @@ def _judge(q_a, q_b, k_a, k_b, placement: Placement,
     # is for. Measured on deliberately wrong pairs, this was a sixth of the
     # ones the verifier called survived (F34).
     saw_return = (ret_verdict == "agree"
-                  and placement.ret.kind not in ("void", "pointer"))
+                  and isinstance(q_ret, tuple))
     if not saw_return and compared_bytes == 0:
         return InputResult(Verdict.INCONCLUSIVE,
                            "neither produced anything observable")

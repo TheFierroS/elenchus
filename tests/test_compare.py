@@ -78,6 +78,62 @@ def test_a_void_return_is_nothing_to_compare():
     assert _stable_return(done(), done(), place("void", 0)) == "void"
 
 
+# A returned pointer into the input buffers is the function's answer (EQ6).
+
+
+def test_a_pointer_into_an_input_buffer_is_read_as_its_offset():
+    """The buffers are where the harness put them, the same address in both
+    versions, so where in them a function points is comparable."""
+    a = done(ret_int=BUF + 5)
+    assert _stable_return(a, done(ret_int=BUF + 5), place("pointer", 8)) == (
+        "buffer", 5)
+
+
+def test_a_pointer_elsewhere_is_still_not_compared():
+    """The image, the stack and the arena are laid out differently by the
+    two builds (F18); a pointer there stays out of the comparison."""
+    from elenchus.emulation.harness import ARENA_BASE
+    for address in (0x1_4000_1000, ARENA_BASE, ARENA_BASE + 0x40, 0):
+        a = done(ret_int=address)
+        assert _stable_return(a, done(ret_int=address),
+                              place("pointer", 8)) == "pointer"
+
+
+def test_a_buffer_pointer_that_moves_with_the_seed_is_not_read():
+    """A pointer that lands on a different byte under the two fills came out
+    of the fill: not the function's answer."""
+    a, b = done(ret_int=BUF + 5), done(ret_int=BUF + 9)
+    assert _stable_return(a, b, place("pointer", 8)) == "pointer"
+
+
+def test_pointers_to_different_buffer_bytes_refute():
+    """strchr finding the third byte against the fifth is a real difference."""
+    pointer = place("pointer", 8)
+    q = done(ret_int=BUF + 2)
+    k = done(ret_int=BUF + 4)
+    result = _judge(q, q, k, k, pointer)
+    assert result.verdict is Verdict.REFUTED
+    assert result.reason == "return value differs"
+
+
+def test_pointers_to_the_same_buffer_byte_are_an_observation():
+    """Agreeing on where in its input a function points is something seen:
+    the claim survives on it, where before it was silent (F34)."""
+    pointer = place("pointer", 8)
+    q = done(ret_int=BUF + 4)
+    result = _judge(q, q, q, q, pointer)
+    assert result.verdict is Verdict.SURVIVED and result.saw_return
+
+
+def test_a_buffer_pointer_against_an_image_pointer_is_not_compared_as_equal():
+    """One version answering into its input and the other into its own image
+    point at different objects; that is a difference, not agreement."""
+    pointer = place("pointer", 8)
+    q = done(ret_int=BUF + 4)
+    k = done(ret_int=0x1_4000_1000)
+    assert _judge(q, q, k, k, pointer).verdict is Verdict.REFUTED
+
+
 def test_only_bytes_the_function_wrote_are_kept():
     """A page holds 4096 bytes; a function may have written four. The rest is
     the fill it never touched, and comparing that compares our own pattern."""
