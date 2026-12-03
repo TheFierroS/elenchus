@@ -484,6 +484,52 @@ By operator, mutants refuted: constant 1361 of 5153, relational 598 of
 neighbour pairs were left out as the same source; 0 errors; 68.5 minutes
 on eight workers.
 
+### The full sample (3 December)
+
+The same 40,000 files and machine, at 80df719 (EQ1-EQ9, crash isolation,
+targets), sixteen workers.
+
+**V0-E: PASS, 0 refuted in 6899 functions** (34,495 true claims), 0
+errors, 0 crashes, 34.7 minutes. Plain survival 22,506 (65.2%),
+inconclusive 10,045 (29.1%) - what the first 5000 files predicted (65.3%,
+28.5%). 0 in 6899 puts the false refutation rate, at 95% confidence,
+below 3 in 6899 per function (0.043%). The run took 55% longer than on 2
+December: the shared variables, EQ8's reads and Q's watched reads; it moved
+no verdict of the earlier rules, and a pass on speed comes later.
+
+**R0-E**, 22.9 minutes, 0 errors, 0 crashes:
+
+| family | claims | refuted | survived | invented | forced | inconclusive |
+|---|---|---|---|---|---|---|
+| mutants | 11,707 | 2563 (21.9%) | 2557 (21.8%) | 460 | 120 | 6007 |
+| neighbours | 6284 | 1410 (22.4%) | 325 (5.2%) | 98 | 14 | 4437 |
+
+28 neighbour pairs were left out as the same source and 292 as the same
+code (EQ8). Plain survival's likelihood ratio, true claims against
+neighbours: 65.2% / 5.2% = 12.6. Fewer neighbours are refuted than on 2
+December (30.5%): E2 and the rules since make a claim reading its own
+variables silent where it used to differ.
+
+**The 50 survived mutants, read by hand.** R0-E keeps a seeded sample of
+the mutants that survived plainly. Each was read against the function it
+mutates, and the doubtful ones run again input by input:
+
+| what it is | mutants |
+|---|---|
+| equivalent: no input can tell them apart (`int` -> `unsigned` loop counters, `p > NULL` for `p != NULL`, `0.0 >= x` before `pow(x, ...)`) | 9 |
+| wrong, but only a value our inputs never give shows it: a `case` label, an exact boundary, two equal strings, a zero word, a branch never reached | 26 |
+| wrong, but what shows it lies behind a pointer we invented - a write through it (F30), a call through it, or undefined behaviour first | 8 |
+| wrong, but it differs only where a pointer argument is NULL, which no input is | 3 |
+| wrong, and it differed, but under one of the two input fills only (F24) | 2 |
+| wrong, and the function's arguments were all pointers: one input in all | 2 |
+
+None is a verifier error: no rule let a difference it saw pass. All 41
+wrong ones are the inputs' reach, which is what a survival means here - no
+counterexample on these inputs, not a proof. Two lessons were acted on or
+recorded: a function of pointers alone, or of no arguments, got one input,
+so its shared variables only ever held the fill (EQ10, done); and no
+pointer argument is ever NULL (EQ11, open).
+
 ## Open questions
 
 - **EQ1 - No input makes a loop bound a small number above one.** Found
@@ -698,6 +744,26 @@ on eight workers.
   on a function pointer out of invented data (28), and elsewhere (50). Each
   is a few percent of claims at most; they wait behind stage 1's other
   work.
+- **EQ10 - One input for a function of pointers alone.** Read by hand in
+  the full R0-E (3 December): `rng_dev_open(inode, filp)` and its mutant
+  `(f_mode & FMODE_READ) == 1` for `== 0` survived. Both arguments are
+  pointers, so `input_vectors` gives one vector - the same buffers every
+  time - and a function of no arguments gets one call; the shared
+  variables, set by an input's place in the list (EQ7), only ever held the
+  fill. *Done 3 December.* With shared variables, the vectors are
+  repeated in turn up to the usual count (six and EQ1's three), so the
+  variables take every value of `VARIABLE_VALUES`. On the first 5000
+  files, against EQ8: V0-E 0 refuted; true claims surviving 65.3% ->
+  66.9%, inconclusive 28.5% -> 26.9%; mutants refuted 290 -> 302;
+  neighbours unchanged (38 of 712 survived); likelihood ratio 12.2 ->
+  12.5. A pointer-only function with no shared variable still gets one
+  input: its buffers' contents vary only with the input fill.
+- **EQ11 - No pointer argument is ever NULL.** Read by hand in the same
+  sample: three wrong mutants differ only where a pointer argument is
+  NULL - `if (zip == NULL && cd_stream == NULL)` for `||` - and every
+  pointer argument is a buffer. A vector with NULL pointers would reach
+  them; most functions would fault on it, in both versions alike, which is
+  inconclusive and costs a run. Open: measure the gain against the time.
 - **EQ3 - E6 and claims from decompilers.** A decompiler writes `int`
   arithmetic where the binary simply wraps; E6 makes every input on which
   that C overflows inconclusive, though the binary's behaviour there is
@@ -725,6 +791,10 @@ on eight workers.
    under EQ7.*
 6c. EQ8, returned pointers read and doing nothing. *Done; recorded under
    EQ8.*
+6d. The full sample again, and 50 survived mutants read by hand. *Done 3
+   December; recorded under "The full sample (3 December)".* EQ10 came
+   out of the reading and is done; the full sample is run once more with
+   it before v0.8.0.
 7. The local GUI on top of certificates: function list, the two listings
    side by side, the verdict, and stepping through the refuting input.
 8. The MCP server (`verify_claim`) and an example of use beside an RE agent.
