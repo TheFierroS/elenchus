@@ -194,6 +194,13 @@ class Outcome:
     # The bytes of each variable run was asked to report (globals_out), in
     # that order, as they stood when the function returned.
     globals: tuple = ()
+    # When asked (read_return), the bytes a returned pointer into the
+    # image's read-only data points at, up to and including the first NUL
+    # within the limit; None if it points elsewhere (EQ8).
+    ret_pointee: bytes | None = None
+    # Whether the run stored anything outside its stack - its image, a
+    # buffer, the arena, anywhere - compared or not (EQ8).
+    stored: bool = False
 
 
 # The content a page gets is a window into one bounded random block, indexed
@@ -298,6 +305,14 @@ class Loader:
              self.base + section.VirtualAddress + section.Misc_VirtualSize)
             for section in pe.sections
             if section.Name.rstrip(b"\0") in (b".data", b".bss")
+            and section.Misc_VirtualSize)
+        # Its read-only data: string literals and const tables, what a
+        # returned pointer into the image most often points at (EQ8).
+        self.rdata_ranges = tuple(
+            (self.base + section.VirtualAddress,
+             self.base + section.VirtualAddress + section.Misc_VirtualSize)
+            for section in pe.sections
+            if section.Name.rstrip(b"\0") == b".rdata"
             and section.Misc_VirtualSize)
         pe.close()
         del pe
@@ -765,13 +780,27 @@ def _trap_detail(uc) -> str:
     return ""
 
 
+def _pointee(uc, loader, address, limit):
+    """The bytes at a returned pointer into read-only data, through the
+    first NUL within limit, or None."""
+    if not limit:
+        return None
+    for start, end in loader.rdata_ranges:
+        if start <= address < end:
+            content = bytes(uc.mem_read(address, min(limit, end - address)))
+            nul = content.find(b"\0")
+            return content[:nul + 1] if nul >= 0 else content
+    return None
+
+
 def run(loader: Loader, address: int, placement: Placement, args,
         seed: int = 1, budget: int = 5_000_000, stub_resolver=None,
         timeout_us: int = DEFAULT_TIMEOUT_US,
         input_variant: int = 0, prepare=None,
         record_predicates: bool = False, force=None,
         record_writes: bool = False, watch_reads: tuple = (),
-        globals_in: tuple = (), globals_out: tuple = ()) -> Outcome:
+        globals_in: tuple = (), globals_out: tuple = (),
+        read_return: int = 0) -> Outcome:
     """Run one function and return what it produced.
 
     args are integers positioned by `placement`: an integer, a pointer's
@@ -787,7 +816,9 @@ def run(loader: Loader, address: int, placement: Placement, args,
     globals_in is ((address, bytes), ...): variables of the image set before
     the call, as an input is; globals_out is ((address, size), ...): the
     variables whose bytes the Outcome reports when the function returns
-    (docs/equivalence.md, EQ7).
+    (docs/equivalence.md, EQ7). read_return, if not 0, reads up to that many
+    bytes where a returned pointer into the image's read-only data points
+    (Outcome.ret_pointee, EQ8).
     """
     from unicorn import UC_ARCH_X86, UC_MODE_64, Uc
 
@@ -813,12 +844,13 @@ def run(loader: Loader, address: int, placement: Placement, args,
              "first_wild": None,    # (kind, address) of the first wild touch
              "arena": None,         # the run's arena, for its block sizes
              "arena_from": ARENA_BASE,  # blocks before this were setup's
-             "read_watched": None}  # first read inside watch_reads
+             "read_watched": None,  # first read inside watch_reads
+             "stored": False}       # any store outside the stack
     try:
         outcome = _run_in(uc, loader, address, placement, args, seed, budget,
                           stub_resolver, timeout_us, input_variant, prepare,
                           state, record_predicates, force, record_writes,
-                          watch_reads, globals_in, globals_out)
+                          watch_reads, globals_in, globals_out, read_return)
         if record_predicates:
             outcome.predicates = tuple(state["predicates"])
         if record_writes:
@@ -832,6 +864,7 @@ def run(loader: Loader, address: int, placement: Placement, args,
         outcome.allocations = _allocation_sizes(state["arena"],
                                                 state["arena_from"])
         outcome.read_watched = state["read_watched"]
+        outcome.stored = state["stored"]
         return outcome
     finally:
         # Unicorn holds C-side memory (every mapped page, the hooks) that is
@@ -934,7 +967,7 @@ def _watch_branch(uc, addr, size, state, decoder, force,
 def _run_in(uc, loader, address, placement, args, seed, budget, stub_resolver,
             timeout_us, input_variant=0, prepare=None, state=None,
             record_predicates=False, force=None, record_writes=False,
-            watch_reads=(), globals_in=(), globals_out=()):
+            watch_reads=(), globals_in=(), globals_out=(), read_return=0):
     """The body of one run, on an already-created emulator; run() owns its
     lifetime and releases it. Split out so every return path is covered by
     run()'s finally without repeating the cleanup."""
@@ -1088,6 +1121,8 @@ def _run_in(uc, loader, address, placement, args, seed, budget, stub_resolver,
         Both the emulator's write hook and a stub's Machine.write go through
         here, so a stub's effect counts exactly like the function's own (F25).
         """
+        if not STACK_TOP - STACK_SIZE <= addr < STACK_TOP:
+            state["stored"] = True
         first = addr & ~(PAGE - 1)
         last = (addr + max(size, 1) - 1) & ~(PAGE - 1)
         pages = list(range(first, last + PAGE, PAGE))
@@ -1292,4 +1327,6 @@ def _run_in(uc, loader, address, placement, args, seed, budget, stub_resolver,
                    instructions=state["count"],
                    writes=writes,
                    globals=tuple(bytes(uc.mem_read(a, n))
-                                 for a, n in globals_out))
+                                 for a, n in globals_out),
+                   ret_pointee=_pointee(uc, loader, uc.reg_read(UC_X86_REG_RAX),
+                                        read_return))

@@ -92,6 +92,10 @@ class InputResult:
     # terms; never by the verdict.
     compared_bytes: int = 0
     saw_return: bool = False
+    # What else the agreement rested on (EQ8): a returned pointer whose
+    # target both versions agree on, or both doing nothing at all.
+    saw_pointer: bool = False
+    saw_nothing: bool = False
     # Whether a run read memory only our invented data could address (F32):
     # agreement there is partly agreement on our own fill. It never decides
     # a verdict alone; see Comparison.invented_only (EQ5).
@@ -175,6 +179,56 @@ def _variables_difference(q_a, q_b, k_a, k_b, shared, variant, index,
         if any(mine[j] != theirs[j] for j in common):
             differing.append(variable.name)
     return compared, differing
+
+
+# How far a returned pointer into read-only data is read: a string literal
+# or the start of a const table (EQ8).
+POINTEE_LIMIT = 64
+
+
+def _variable_at(address, shared, side):
+    """(name, offset) of the shared variable holding address, or None."""
+    for variable in shared:
+        start = getattr(variable, side)
+        if start <= address < start + variable.size:
+            return variable.name, address - start
+    return None
+
+
+def _pointer_target(q_a, q_b, k_a, k_b, shared):
+    """What a returned pointer points at, when both versions can say.
+
+    Returns (kind, Q's, K's) or None. kind is "null"; "variable", a shared
+    variable and the offset into it, which the map makes the same object in
+    both (EQ7); or "string", the bytes of read-only data through the first
+    NUL. A string is only ever agreement: a const table without a NUL is
+    read past its end, into whatever the build put next, so a difference
+    there may not be the function's (EQ8).
+    """
+    if all(o.ret_int == 0 for o in (q_a, q_b, k_a, k_b)):
+        return "null", 0, 0
+    q = _variable_at(q_a.ret_int, shared, "q")
+    k = _variable_at(k_a.ret_int, shared, "k")
+    if (q is not None and k is not None
+            and q == _variable_at(q_b.ret_int, shared, "q")
+            and k == _variable_at(k_b.ret_int, shared, "k_b")):
+        return "variable", q, k
+    strings = [o.ret_pointee for o in (q_a, q_b, k_a, k_b)]
+    if (all(t is not None and t.endswith(b"\0") for t in strings)
+            and strings[0] == strings[1] and strings[2] == strings[3]):
+        return "string", strings[0], strings[2]
+    return None
+
+
+def _did_nothing(outcome) -> bool:
+    """Whether a run stored nothing outside its own stack, called nothing and
+    read none of the variables it was watched on.
+
+    Every store counts, compared or not: one into the image is not compared
+    but is not nothing. A read of an unmatched variable means the nothing
+    may be the variable's value, which we did not choose."""
+    return (not outcome.calls and not outcome.calls_overflow
+            and not outcome.stored and outcome.read_watched is None)
 
 
 def _stable_return(a, b, placement: Placement):
@@ -532,6 +586,33 @@ def _judge(q_a, q_b, k_a, k_b, placement: Placement,
         # memory was written. This input decides nothing.
         return InputResult(Verdict.INCONCLUSIVE, "return depended on the fill")
 
+    # A returned pointer the map or read-only data lets us read (EQ8).
+    saw_pointer = False
+    accounted = placement.ret.kind == "void" or (
+        ret_verdict == "agree" and isinstance(q_ret, tuple))
+    if (placement.ret.kind == "pointer" and q_ret == "pointer"
+            and k_ret == "pointer"):
+        target = _pointer_target(q_a, q_b, k_a, k_b, variables)
+        if target is not None:
+            kind, q_target, k_target = target
+            if q_target == k_target:
+                saw_pointer = kind != "null"
+                accounted = True
+            elif kind == "variable":
+                if invented:
+                    return InputResult(Verdict.INCONCLUSIVE,
+                                       "differs, but a run read invented memory",
+                                       {"Q": q_target, "K": k_target})
+                return InputResult(Verdict.REFUTED,
+                                   "a returned pointer points at another variable",
+                                   {"Q": list(q_target), "K": list(k_target)})
+    # Both versions doing nothing at all is an observation when nothing else
+    # is left to see: no store outside the stack, no call, and a return that
+    # is void or agreed on. A pointer return we cannot read leaves room for
+    # a difference, so it does not count (EQ8).
+    saw_nothing = (accounted and compared_bytes == 0
+                   and all(_did_nothing(o) for o in (q_a, q_b, k_a, k_b)))
+
     # A return that is never compared - void, or a pointer (F18) - is not an
     # observation. Neither is a page nobody wrote a comparable byte into. Two
     # functions that both did nothing we can see have not agreed on anything:
@@ -540,12 +621,14 @@ def _judge(q_a, q_b, k_a, k_b, placement: Placement,
     # ones the verifier called survived (F34).
     saw_return = (ret_verdict == "agree"
                   and isinstance(q_ret, tuple))
-    if not saw_return and compared_bytes == 0:
+    if (not saw_return and compared_bytes == 0 and not saw_pointer
+            and not saw_nothing):
         return InputResult(Verdict.INCONCLUSIVE,
                            "neither produced anything observable")
 
     return InputResult(Verdict.SURVIVED, "agreed on this input",
                        compared_bytes=compared_bytes, saw_return=saw_return,
+                       saw_pointer=saw_pointer, saw_nothing=saw_nothing,
                        invented=invented)
 
 
@@ -745,6 +828,11 @@ def compare(q_loader: Loader, q_address: int,
     if k_b_loader is not k_loader:
         foreign += ((k_b_loader.base, k_b_loader.base + k_b_loader.size),)
     k_watch = _without(k_loader.data_ranges, shared, "k") if k_own_data else ()
+    # Q's own unmatched variables are watched too, though reading them is
+    # Q's right: a run that did so did not do nothing, it did nothing given
+    # values we never set, and is not credited with doing nothing (EQ8).
+    q_watch = (_without(q_loader.data_ranges, shared, "q")
+               if k_own_data else ())
     k_b_watch = (_without(k_b_loader.data_ranges, shared, "k_b")
                  if k_own_data else ())
     results = []
@@ -765,10 +853,12 @@ def compare(q_loader: Loader, q_address: int,
                 run(loader, address, placement, args, seed=seed, budget=budget,
                     stub_resolver=stub_resolver, input_variant=variant,
                     prepare=prepare, watch_reads=watch,
+                    read_return=(POINTEE_LIMIT
+                                 if placement.ret.kind == "pointer" else 0),
                     **_variables(shared, side, variant, index))
                 for loader, address, prepare, seed, watch, side in (
-                    (q_loader, q_address, q_prepare, SEED_A, (), "q"),
-                    (q_loader, q_address, q_prepare, SEED_B, (), "q"),
+                    (q_loader, q_address, q_prepare, SEED_A, q_watch, "q"),
+                    (q_loader, q_address, q_prepare, SEED_B, q_watch, "q"),
                     (k_loader, k_address, k_prepare, SEED_A, k_watch, "k"),
                     (k_b_loader, k_b_address, k_prepare, SEED_B, k_b_watch,
                      "k_b"))

@@ -48,9 +48,12 @@ def done(ret_int=0, ret_float_bits=0, writes=None, ranges=None):
         pages[page] = bytes(content).ljust(PAGE, b"\x00")
         if ranges is None:
             spans.append((page, len(content)))
+    from elenchus.emulation.harness import STACK_SIZE, STACK_TOP
     return Outcome(Status.COMPLETED, ret_int=ret_int,
                    ret_float_bits=ret_float_bits, writes=pages,
-                   write_ranges=tuple(spans))
+                   write_ranges=tuple(spans),
+                   stored=any(not STACK_TOP - STACK_SIZE <= a < STACK_TOP
+                              for a, _ in spans))
 
 
 def place(kind="int", size=4):
@@ -686,17 +689,93 @@ def test_a_write_difference_with_a_steady_return_still_refutes():
 
 
 def test_agreeing_on_nothing_is_not_agreeing():
-    """Two runs that both returned void and wrote nothing have not agreed on
-    anything - they have each declined to show us anything. Measured on
-    deliberately wrong pairs, this was a sixth of what the verifier called
-    survived (F34)."""
+    """Two runs that both returned void and wrote only where nothing is
+    compared - their own image, here - have not agreed on anything: they
+    have each declined to show us anything. Measured on deliberately wrong
+    pairs, this was a sixth of what the verifier called survived (F34)."""
     from elenchus.emulation.abi import Placement, Return
     void = Placement(args=(), ret=Return("void", 0))
-    q_a = q_b = done()
-    k_a = k_b = done()
+    q_a = q_b = done(ranges=[(0x1_4000_3000, 4)])
+    k_a = k_b = done(ranges=[(0x2_1000_3000, 4)])
     result = _judge(q_a, q_b, k_a, k_b, void)
     assert result.verdict is Verdict.INCONCLUSIVE
     assert "observable" in result.reason
+
+
+def test_doing_nothing_at_all_is_an_observation():
+    """No store outside the stack, no call, a void return: that is the whole
+    of what both did, and they agree on it (EQ8). An empty function claimed
+    as empty survives, where it was silent."""
+    from elenchus.emulation.abi import Placement, Return
+    from elenchus.emulation.harness import STACK_TOP
+    void = Placement(args=(), ret=Return("void", 0))
+    local = done(ranges=[(STACK_TOP - 0x2100, 8)])      # a local, nothing else
+    result = _judge(local, local, local, local, void)
+    assert result.verdict is Verdict.SURVIVED and result.saw_nothing
+
+
+def test_doing_nothing_with_a_call_is_not_nothing():
+    from elenchus.emulation.abi import Placement, Return
+    void = Placement(args=(), ret=Return("void", 0))
+    calls = done()
+    calls.calls = ("printf",)
+    assert _judge(calls, calls, calls, calls, void).verdict is (
+        Verdict.INCONCLUSIVE)
+
+
+def test_doing_nothing_behind_an_unread_pointer_is_not_nothing():
+    """A pointer return into the image, not read: the two may return
+    different things while storing nothing, so nothing is not everything."""
+    pointer = place("pointer", 8)
+    q, k = done(ret_int=0x1_4000_2000), done(ret_int=0x2_1000_2000)
+    assert _judge(q, q, k, k, pointer).verdict is Verdict.INCONCLUSIVE
+
+
+def test_both_returning_null_and_doing_nothing_agree():
+    pointer = place("pointer", 8)
+    null = done(ret_int=0)
+    result = _judge(null, null, null, null, pointer)
+    assert result.verdict is Verdict.SURVIVED and result.saw_nothing
+    assert not result.saw_pointer
+
+
+def test_the_same_string_returned_is_an_observation():
+    """siu_type_name returns "SIU": a pointer into each build's own
+    read-only data, at different addresses, holding the same bytes."""
+    pointer = place("pointer", 8)
+    q, k = done(ret_int=0x1_4000_4000), done(ret_int=0x2_1000_4000)
+    q.ret_pointee = k.ret_pointee = b"SIU\0"
+    result = _judge(q, q, k, k, pointer)
+    assert result.verdict is Verdict.SURVIVED and result.saw_pointer
+
+
+def test_a_different_string_is_not_held_against_the_claim():
+    """Read past a const table's end the bytes are the build's, so a
+    different string is no observation either way (EQ8)."""
+    pointer = place("pointer", 8)
+    q, k = done(ret_int=0x1_4000_4000), done(ret_int=0x2_1000_4000)
+    q.ret_pointee, k.ret_pointee = b"SIU\0", b"DSIU\0"
+    assert _judge(q, q, k, k, pointer).verdict is Verdict.INCONCLUSIVE
+
+
+def test_pointers_into_shared_variables_compare_by_name_and_offset():
+    from elenchus.emulation.compare import SharedVariable
+    pointer = place("pointer", 8)
+    shared = (SharedVariable("a", 8, q=0x1_4000_3000, k=0x2_1000_3000,
+                             k_b=0x2_1000_3000, element=4),
+              SharedVariable("b", 8, q=0x1_4000_3008, k=0x2_1000_3010,
+                             k_b=0x2_1000_3010, element=4))
+    from elenchus.emulation.compare import variable_fill
+    q = done(ret_int=0x1_4000_3004)                    # a + 4
+    same, other = done(ret_int=0x2_1000_3004), done(ret_int=0x2_1000_3014)
+    untouched = tuple(variable_fill(v, 0, 0, j) for j, v in enumerate(shared))
+    for outcome in (q, same, other):
+        outcome.globals = untouched                   # nobody wrote them
+    agreed = _judge(q, q, same, same, pointer, variables=shared)
+    assert agreed.verdict is Verdict.SURVIVED and agreed.saw_pointer
+    differs = _judge(q, q, other, other, pointer, variables=shared)
+    assert differs.verdict is Verdict.REFUTED
+    assert differs.detail == {"Q": ["a", 4], "K": ["b", 4]}
 
 
 def test_a_written_byte_is_an_observation_even_with_a_void_return():
@@ -955,3 +1034,13 @@ def test_a_claim_agreeing_only_on_invented_memory_is_a_weaker_survival(
 def test_one_clean_agreement_makes_a_plain_survival(monkeypatch):
     result = _fake_compare(monkeypatch, invented_on={0, 1})
     assert result.verdict is Verdict.SURVIVED and not result.invented_only
+
+
+def test_doing_nothing_after_reading_an_unmatched_variable_is_not_nothing():
+    """Q read a variable of its own that no map ties to the claim: it may
+    have done nothing because of the value it found there (EQ8)."""
+    from elenchus.emulation.abi import Placement, Return
+    void = Placement(args=(), ret=Return("void", 0))
+    q, k = done(), done()
+    q.read_watched = 0x1_4000_3000
+    assert _judge(q, q, k, k, void).verdict is Verdict.INCONCLUSIVE
