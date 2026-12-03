@@ -36,10 +36,12 @@ from elenchus.emulation.compare import (
 )
 from elenchus.emulation.harness import (
     ARENA_BASE,
+    FILL_MASK,
     GAMMA,
     GOLDEN,
     INPUT_REGION_BASE,
     PAGE,
+    USER_SPACE_END,
     Outcome,
     Status,
     _fill,
@@ -61,7 +63,19 @@ def word_at(page_base, within, constant):
 
 
 def test_the_inverse_is_an_inverse():
-    assert (GOLDEN * GOLDEN_INVERSE) & MASK64 == 1
+    assert (GOLDEN * GOLDEN_INVERSE) & FILL_MASK == 1
+
+
+def test_every_fill_word_is_a_user_space_address():
+    """Read as a pointer, a fill word must land where a process could map
+    memory, so the run goes on (F32) instead of faulting above user space."""
+    for seed in (VARIANT_B, 0, MASK64):
+        for offset in range(0, 4096, 8):
+            assert word_at(INPUT_PAGE, offset, seed) < USER_SPACE_END
+
+
+def test_a_value_above_the_fill_range_is_not_a_fill_word():
+    assert fill_origin(1 << 63, (VARIANT_B,)) is None
 
 
 def test_a_word_of_the_input_fill_is_recognised_with_its_offset():

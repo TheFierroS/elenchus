@@ -15,7 +15,7 @@ A function run on invented data often dereferences a pointer it read out of
 that data, and lands somewhere the harness never handed out. The fill that put
 those bytes there is not random. A word of it is
 
-    offset * GOLDEN + c    (mod 2**64)
+    offset * GOLDEN + c    (mod 2**FILL_BITS)
 
 where `offset` is the word's byte position in the fill block and `c` is the
 input variant inside the argument buffers, the run's seed everywhere else
@@ -38,6 +38,8 @@ from dataclasses import dataclass
 from elenchus.emulation.harness import (
     ARENA_BASE,
     ARENA_END,
+    FILL_BITS,
+    FILL_MASK,
     GAMMA,
     GOLDEN,
     INPUT_REGION_BASE,
@@ -54,7 +56,7 @@ from elenchus.emulation.inputs import BUFFER_STRIDE
 from elenchus.emulation.stubs import LOCKS, STREAM_OUTPUT
 
 MASK64 = (1 << 64) - 1
-GOLDEN_INVERSE = pow(GOLDEN, -1, 1 << 64)
+GOLDEN_INVERSE = pow(GOLDEN, -1, 1 << FILL_BITS)
 WORD = 8
 
 # How far past the pointer it read a function may land. A field access adds a
@@ -92,9 +94,11 @@ def fill_origin(address: int, constants, reach: int = REACH):
     word, the word's byte offset in the fill block, and how far past the word's
     value the address lies. Nearer displacements are tried first.
 
-    A random 64-bit value passes the test by accident with probability about
-    (GAMMA / 8) / 2**64 for each displacement and constant tried - under one in
-    a billion over the whole reach - so a match is not a coincidence.
+    A random value below 2**FILL_BITS passes the test by accident with
+    probability about (GAMMA / 8) / 2**47 for each displacement and constant
+    tried - about one in a hundred thousand over the whole reach - so a match
+    is very rarely a coincidence, and a value at or above 2**FILL_BITS is never
+    a word of the fill.
 
     A pointer read from an unaligned position spans two words and is not of
     this form, so it is not recognised; nor is one read from the stack, whose
@@ -105,8 +109,10 @@ def fill_origin(address: int, constants, reach: int = REACH):
     for distance in range(reach + 1):
         for displacement in (distance, -distance) if distance else (0,):
             pointer = (address - displacement) & MASK64
+            if pointer > FILL_MASK:
+                continue
             for constant in constants:
-                offset = ((pointer - constant) * GOLDEN_INVERSE) & MASK64
+                offset = ((pointer - constant) * GOLDEN_INVERSE) & FILL_MASK
                 if offset < GAMMA and offset % WORD == 0:
                     return constant, offset, displacement
     return None

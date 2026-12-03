@@ -39,6 +39,16 @@ from elenchus.emulation.branches import PredicateInstance, selectivity
 
 PAGE = 0x1000
 GOLDEN = 0x9E3779B97F4A7C15          # an odd constant, for a spread-out fill
+# Fill words are kept below the end of user space (USER_SPACE_END, 2**47), so
+# a word read as a pointer leads somewhere a real process could map, and the
+# run goes on there - on invented data, so it can support a claim, weakly
+# (`survived (invented)`), and never refute one (F32). Spread over all 64
+# bits, as until 3 December, nearly every such pointer faulted above user
+# space (F48): 339 of 381 faulting runs in a sample of V0-E's silent claims
+# (docs/equivalence.md, EQ5). GOLDEN is odd, so a word still gives back its
+# offset, now modulo 2**47.
+FILL_BITS = 47
+FILL_MASK = (1 << FILL_BITS) - 1
 
 # A private address range for the call frame and for memory the harness hands
 # out, chosen far from any image base so it never overlaps a mapped binary.
@@ -227,7 +237,7 @@ def _fill_block(seed: int) -> bytes:
     if block is None:
         out = bytearray()
         for offset in range(0, GAMMA, 8):
-            out += struct.pack("<Q", (offset * GOLDEN + seed) & 0xFFFFFFFFFFFFFFFF)
+            out += struct.pack("<Q", (offset * GOLDEN + seed) & FILL_MASK)
         block = bytes(out)
         _FILL_BLOCKS[seed] = block
     return block
