@@ -685,6 +685,17 @@ on eight workers.
   "Nothing observable" fell from 781 inputs to 178. What stays silent now:
   Q faulting on invented data (300), E6's undefined behaviour (204), an
   import without a stub (164), E2 (110).
+- **EQ9 - What is left silent after EQ8.** A census on the same 5000 files
+  (3 December): 22 functions still meet E2, 16 of them through a structure
+  or union, which EQ7 leaves unshared for its padding; reading DWARF's
+  member layout would let a structure be shared byte for byte where a
+  member is, and padding left out. 74 functions have Q faulting: on a
+  pointer read out of the input fill (109 runs) - mostly a fill pointer
+  plus a fill word used as an index, which lands above user space again -
+  on null (84; a null in a buffer or a variable set to 0 is a real input),
+  on a function pointer out of invented data (28), and elsewhere (50). Each
+  is a few percent of claims at most; they wait behind stage 1's other
+  work.
 - **EQ3 - E6 and claims from decompilers.** A decompiler writes `int`
   arithmetic where the binary simply wraps; E6 makes every input on which
   that C overflows inconclusive, though the binary's behaviour there is

@@ -91,7 +91,11 @@ done written before it starts.
   claims inconclusive 45% -> 29%, surviving 49% -> 65%, likelihood ratio
   10.0 -> 12.2 (equivalent neighbours left out of both), 0 refuted.*
 - Crash isolation: an emulator crash marks one claim inconclusive and the
-  run goes on, recorded, never hidden.
+  run goes on, recorded, never hidden. *Done: a worker that dies takes only
+  its own file; the chunks in flight are run again alone to find it, the
+  file is counted as `crashed` in the funnel and listed under `crashes`,
+  and the smoke test names it. An exception in Python is still an error
+  that stops the run: it is a bug, not a crash.*
 - Speed: the full V0-E took about an hour on eight workers; find where the
   time goes before choosing a fix. *Measured and done for now: 62 -> 22
   minutes (WSL's Windows PATH in every link, the C runtime's debug units
