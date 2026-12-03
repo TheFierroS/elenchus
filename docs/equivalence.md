@@ -530,6 +530,18 @@ recorded: a function of pointers alone, or of no arguments, got one input,
 so its shared variables only ever held the fill (EQ10, done); and no
 pointer argument is ever NULL (EQ11, open).
 
+**Again with EQ10**, at e044aee, the same night: V0-E **PASS, 0 refuted in
+6899 functions**, plain survival 23,147 (67.1%), inconclusive 9543
+(27.7%), 34.9 minutes. R0-E, 22.3 minutes:
+
+| family | claims | refuted | survived | invented | forced | inconclusive |
+|---|---|---|---|---|---|---|
+| mutants | 11,707 | 2696 (23.0%) | 2724 (23.3%) | 487 | 70 | 5730 |
+| neighbours | 6284 | 1410 (22.4%) | 325 (5.2%) | 98 | 14 | 4437 |
+
+Likelihood ratio of a plain survival, 67.1% / 5.2% = 13.0. 0 errors and 0
+crashes in both.
+
 ## Open questions
 
 - **EQ1 - No input makes a loop bound a small number above one.** Found
@@ -764,6 +776,20 @@ pointer argument is ever NULL (EQ11, open).
   pointer argument is a buffer. A vector with NULL pointers would reach
   them; most functions would fault on it, in both versions alike, which is
   inconclusive and costs a run. Open: measure the gain against the time.
+- **EQ12 - Integer arguments were never unequal.** Found writing the
+  README's example (4 December): a wrong `clamp(v, lo, hi)`, returning
+  `lo` where `v > hi`, survived. Every vector but the random one gives all
+  integer parameters one value - the boundaries (0, 0, 0), (1, 1, 1) and
+  EQ1's (2, 2, 2) alike - so `v > hi` with `lo < hi` was never tried.
+  *Done 4 December.* With two integer parameters or more, three vectors
+  follow EQ1's in which they differ: rising (1, 2, 3, ...), falling
+  (..., 3, 2, 1), and the first above the rest (n + 2, 1, 2, ...). The
+  wrong clamp is refuted on (3, 2, 1). The certificate records
+  `experiment.mixed`; one written before replays without it. On the first
+  5000 files: V0-E 0 refuted, survival and silence unchanged, one more
+  mutant refuted (302 -> 303) - only 78 of the 855 functions there take two
+  integers or more; most take pointers. It matters more for the code an
+  analyst brings than for AnghaBench.
 - **EQ3 - E6 and claims from decompilers.** A decompiler writes `int`
   arithmetic where the binary simply wraps; E6 makes every input on which
   that C overflows inconclusive, though the binary's behaviour there is
@@ -793,8 +819,10 @@ pointer argument is ever NULL (EQ11, open).
    EQ8.*
 6d. The full sample again, and 50 survived mutants read by hand. *Done 3
    December; recorded under "The full sample (3 December)".* EQ10 came
-   out of the reading and is done; the full sample is run once more with
-   it before v0.8.0.
+   out of the reading and is done; the full sample was run once more with
+   it, and passed.
+6e. EQ12, unequal integer arguments. *Done; recorded under EQ12.* V0-E
+   on the full sample at the release commit before v0.8.0.
 7. The local GUI on top of certificates: function list, the two listings
    side by side, the verdict, and stepping through the refuting input.
 8. The MCP server (`verify_claim`) and an example of use beside an RE agent.

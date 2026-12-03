@@ -71,7 +71,8 @@ done written before it starts.
   *Run 3 December at 80df719: PASS, 0 refuted in 6899 functions; of the
   fifty, 9 equivalent and 41 beyond the inputs' reach, none a verifier
   error (`docs/equivalence.md`, "The full sample (3 December)"). The
-  reading gave EQ10, done; the full sample is run once more with it.*
+  reading gave EQ10, done; with it, again PASS in 6899 functions, mutants
+  refuted 23.0%, neighbours surviving 5.2%.*
 - E2's rule (K reading its own writable data), measured on both sides.
   *Done: V0-E's feasible survivals -35%, R0-E's surviving neighbours
   12.4% -> 6.6% (`docs/equivalence.md`, E2).*
@@ -85,6 +86,9 @@ done written before it starts.
   *Done: plain survival's likelihood ratio 4.94 -> 5.40, true claims
   inconclusive 67% -> 64%, 0 refuted. What stays silent is mostly the
   claim's own variables: matching them to the binary's is the next lever.*
+- Integer arguments that differ from one another (EQ12), found writing
+  the README's example. *Done: a wrong clamp refuted; on AnghaBench one
+  mutant more, 0 refuted.*
 - A function of pointers alone gets every input when it has shared
   variables (EQ10). *Done: true claims surviving 65.3% -> 66.9%, mutants
   refuted 290 -> 302 in 5000 files, 0 refuted.*
