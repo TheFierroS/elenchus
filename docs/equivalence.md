@@ -518,6 +518,59 @@ on eight workers.
   are not the declared function). Following the origin only when the
   concrete entry's symbol is the function's own name would read it. 1 file
   in 5000.
+- **EQ5 - Why so many claims are silent, and a fill a pointer can follow.**
+  A census of V0-E's first 5000 files (3 December, after EQ2): of 4275
+  true claims, 2854 were inconclusive. Per input, the reasons were K
+  reading its own variables (E2, 1250), nothing observable (779), Q
+  faulting (565) and an import without a stub (110). Of the faults read
+  back to their first wild access, 339 of 381 were one thing: a word of our
+  own fill, read as a pointer, lay above the end of user space (F48),
+  because fill words spread over all 64 bits.
+  *Done 3 December, in two parts.* The fill now keeps its words below
+  2**47 (`FILL_BITS`), so a pointer read out of it lands where a process
+  could map memory and the run goes on there - on invented data, which can
+  never refute (F32); the census inverts a fill word modulo 2**47. Measured
+  alone, that raised true claims' feasible survival 32.7% -> 35.4% but
+  false neighbours' 6.6% -> 8.2%: the likelihood ratio between them fell
+  4.94 -> 4.32, against the threshold set before the run that it must not
+  fall. The new neighbour survivals all rested on a return alone, both
+  functions taking a "not found" path through our pattern. So, second part:
+  a claim whose every agreeing input had a run read invented memory is
+  `survived (invented)`, a tier beside `survived (forced)`: reported, said
+  to be weaker, and not counted as a plain survival. With both parts and
+  EQ6, against EQ2's numbers on the same 5000 files (the identity
+  verifier shares the fill; its recorded numbers predate it and are
+  measured again with the corpus rebuild):
+
+  | | before | after |
+  |---|---|---|
+  | V0-E true claims refuted | 0 | 0 |
+  | survived (plain) | 1400 (32.7%) | 1380 (32.3%) |
+  | survived (invented) | - | 147 |
+  | inconclusive | 2854 | 2732 |
+  | R0-E neighbours survived | 51 (6.6%) | 46 (6.0%) |
+  | neighbours survived (invented) | - | 17 |
+  | neighbours refuted | 140 | 144 |
+  | mutants refuted | 206 | 206 |
+  | likelihood ratio, plain survival | 4.94 | **5.40** |
+
+  The invented tier separates true from false claims barely (3.4% against
+  2.2%), which is why it is kept apart. The smoke test's counts did not
+  move. The honest summary: a plain survival now means more, the silence
+  fell a little (67% -> 64% of true claims), and what remains silent is
+  mostly the claim's own variables (E2) and functions whose only effect is
+  on them. That is the next lever, and a different kind of work: matching
+  a claim's globals to the binary's.
+- **EQ6 - A returned pointer into the input buffers is compared.** F18
+  leaves every returned pointer uncompared, since the image, the stack and
+  the arena are laid out differently by the two builds. The input buffers
+  are not: the harness puts them at the same address for both, so where in
+  them a function points - `strchr` finding the third byte or the fifth -
+  is its answer, and is compared like an integer. The arena stays out: -O3
+  may drop a malloc/free pair before the block it returns, shifting every
+  later address. *Done 3 December.* On the 5000 files, on top of EQ5's
+  first part: 15 more true claims survived, 0 refuted; 2 more neighbours
+  and 3 more mutants refuted, no more neighbours survived.
 - **EQ3 - E6 and claims from decompilers.** A decompiler writes `int`
   arithmetic where the binary simply wraps; E6 makes every input on which
   that C overflows inconclusive, though the binary's behaviour there is
@@ -538,6 +591,9 @@ on eight workers.
    inconclusive. *Done, with tests of its own (V0-E cannot show its need);
    its cost on V0-E and R0-E is recorded under E2.*
 6. EQ1, the inputs' missing small positives. *Done; recorded under EQ1.*
+6a. EQ5 and EQ6, the silent claims: a fill a pointer can follow, the
+   invented tier, returned pointers into the inputs. *Done; recorded under
+   EQ5 and EQ6.*
 7. The local GUI on top of certificates: function list, the two listings
    side by side, the verdict, and stepping through the refuting input.
 8. The MCP server (`verify_claim`) and an example of use beside an RE agent.
