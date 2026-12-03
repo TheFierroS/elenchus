@@ -185,3 +185,46 @@ def test_whether_a_worker_sees_the_parent_s_patched_constants():
         harness.STACK_SIZE = original
     assert len(set(seen)) == 1, "the workers disagreed with each other"
     assert seen[0] in (0xBEEF000, original)
+
+
+# A worker that dies - a native crash no try/except can catch - is isolated.
+
+
+def dies_on_seven(value):
+    if value == 7:
+        os._exit(11)                 # what a segfault in the emulator looks like
+    return value * value
+
+
+def crashed(task, reason):
+    return ("crashed", task, reason)
+
+
+def test_a_dead_worker_costs_its_task_only():
+    from elenchus.emulation.parallel import CRASHED
+    tasks = list(range(40))
+    results = mapped(dies_on_seven, tasks, workers=2, on_crash=crashed)
+    expected = [v * v for v in tasks]
+    expected[7] = ("crashed", 7, CRASHED)
+    assert results == expected
+
+
+def test_two_dead_workers_cost_two_tasks():
+    tasks = list(range(40)) + [7]
+    results = mapped(dies_on_seven, tasks, workers=2, on_crash=crashed)
+    assert [r for r in results if isinstance(r, tuple)] == [
+        ("crashed", 7, results[7][2])] * 2
+    assert sum(1 for r in results if isinstance(r, int)) == 39
+
+
+def test_progress_counts_every_task_through_a_crash():
+    seen = []
+    mapped(dies_on_seven, list(range(40)), workers=2, on_crash=crashed,
+           on_result=lambda done, total: seen.append((done, total)))
+    assert seen[-1] == (40, 40) and len(seen) == 40
+
+
+def test_without_on_crash_a_dead_worker_still_ends_the_run():
+    from concurrent.futures.process import BrokenProcessPool
+    with pytest.raises(BrokenProcessPool):
+        mapped(dies_on_seven, list(range(40)), workers=2)

@@ -32,6 +32,7 @@ from __future__ import annotations
 
 import os
 from concurrent.futures import ProcessPoolExecutor
+from concurrent.futures.process import BrokenProcessPool
 
 # Workers take the platform's own start method, and are not recycled.
 #
@@ -87,7 +88,43 @@ def default_workers() -> int:
 # the property this module exists to keep and the first thing it checked.
 
 
-def mapped(work, tasks, workers: int = 1, order_by=None, on_result=None):
+CRASHED = "the worker process died while running this task"
+
+
+def _run_chunk(work, chunk):
+    return [work(task) for task in chunk]
+
+
+def _alone(work, chunk):
+    """Run a chunk in a process of its own; None if that process died."""
+    with ProcessPoolExecutor(max_workers=1) as pool:
+        try:
+            return pool.submit(_run_chunk, work, chunk).result()
+        except BrokenProcessPool:
+            return None
+
+
+def _isolated(work, chunk, on_crash):
+    """The results of a chunk whose pool died, with the culprit found.
+
+    A dead worker takes its pool down, and every chunk in flight fails with
+    it, so which task killed it is not known. Each such chunk is run again
+    alone: one that completes was a bystander; one that dies again is run a
+    task at a time, each in a fresh process, and a task that dies there is
+    the one, given to on_crash for its result.
+    """
+    again = _alone(work, chunk)
+    if again is not None:
+        return again
+    results = []
+    for task in chunk:
+        one = _alone(work, [task])
+        results.append(one[0] if one is not None else on_crash(task, CRASHED))
+    return results
+
+
+def mapped(work, tasks, workers: int = 1, order_by=None, on_result=None,
+           on_crash=None):
     """Apply `work` to every task, returning results in the tasks' order.
 
     `work` must be a module-level function and every task picklable, since
@@ -107,6 +144,13 @@ def mapped(work, tasks, workers: int = 1, order_by=None, on_result=None):
     counted while iterating the returned value would count a finished run all
     at once, which is how the first version managed to report no progress at
     all for the whole of a half-hour measurement.
+
+    `on_crash`, if given, is how a task that killed its worker process - a
+    native crash in the emulator, which no try/except can catch - becomes a
+    result: called as on_crash(task, reason), its return value takes the
+    task's place, and the run goes on. Left None, a dead worker ends the run
+    as it always did. The serial path runs in this process and has nothing
+    to isolate.
     """
     tasks = list(tasks)
     if not tasks:
@@ -131,15 +175,60 @@ def mapped(work, tasks, workers: int = 1, order_by=None, on_result=None):
         # parse it, which undoes the grouping entirely - 16 ms a parse on a
         # small library and more on a real one, over a hundred of them.
         chunk = max(1, min(32, total // (workers * 4)))
-        with ProcessPoolExecutor(max_workers=workers) as pool:
-            # .map yields in the order of the input, whatever order they
-            # finish in, which is what makes a parallel report identical to a
-            # serial one. Consumed one at a time rather than with list(), so a
-            # caller can be told about each as it lands.
-            for result in pool.map(work, tasks, chunksize=chunk):
-                results.append(result)
-                if on_result is not None:
-                    on_result(len(results), total)
+        chunks = [tasks[i:i + chunk] for i in range(0, total, chunk)]
+        # At most two chunks per worker in flight, so a dead worker leaves a
+        # bounded number of chunks to run again; they are collected in order,
+        # so the results are in the tasks' order whatever finishes first, and
+        # the caller is told about each as it lands.
+        window = workers * 2
+        position = 0
+        while position < len(chunks):
+            broken_at = None
+            with ProcessPoolExecutor(max_workers=workers) as pool:
+                futures = {}
+
+                def submit(index):
+                    # A pool that has already died refuses new work at once;
+                    # the chunk is then run again with the others in flight.
+                    try:
+                        futures[index] = pool.submit(_run_chunk, work,
+                                                     chunks[index])
+                    except BrokenProcessPool:
+                        futures[index] = None
+
+                for index in range(position, min(position + window,
+                                                  len(chunks))):
+                    submit(index)
+                while position < len(chunks):
+                    try:
+                        future = futures.pop(position)
+                        if future is None:
+                            raise BrokenProcessPool(CRASHED)
+                        done = future.result()
+                    except BrokenProcessPool:
+                        if on_crash is None:
+                            raise
+                        broken_at = position
+                        break
+                    for result in done:
+                        results.append(result)
+                        if on_result is not None:
+                            on_result(len(results), total)
+                    position += 1
+                    upcoming = position + window - 1
+                    if upcoming < len(chunks) and upcoming not in futures:
+                        submit(upcoming)
+            if broken_at is not None:
+                # Everything in flight went down with the pool: the chunk we
+                # were waiting on and those submitted after it. Each is sorted
+                # out alone, then a fresh pool carries on after them.
+                in_flight = [broken_at] + sorted(futures)
+                for index in in_flight:
+                    for result in _isolated(work, chunks[index], on_crash):
+                        results.append(result)
+                        if on_result is not None:
+                            on_result(len(results), total)
+                position = max(in_flight) + 1
 
     if order_by is None:
         return results
