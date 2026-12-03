@@ -123,6 +123,9 @@ claim adds four that identity did not have.
   constants (`#define`, an enum, a literal), and a decompiler's `DAT_`
   references do not build at all; how often E2 fires on such claims is
   measured when there are some (EQ3's measurement).
+  *Narrowed 3 December (EQ7).* A variable the claim shares with the binary
+  through a map is no longer the claim's alone: it is set alike in both
+  and compared, and E2 watches only the claim's variables left unmatched.
 - **E3 - Q calls functions the claim does not have.** `Q` may call helpers
   in `B`; `S` must carry its own copies or the claim does not link
   (inconclusive). Binding `S`'s declarations to `B`'s functions is v2.
@@ -239,7 +242,9 @@ the GUI and the MCP server:
   the observation that differed (return - with the differing bits; memory -
   with buffer, offset and bytes; effect - with its name);
 - for a survival: its mass (bytes compared, whether a return was compared)
-  and whether it rests on forced paths;
+  and whether it rests on forced paths or on invented memory;
+- the map of the claim's variables to the binary's, when one was given,
+  and which of them were shared (EQ7);
 - for inconclusive: the reason, per input;
 - a schema version.
 
@@ -571,6 +576,59 @@ on eight workers.
   later address. *Done 3 December.* On the 5000 files, on top of EQ5's
   first part: 15 more true claims survived, 0 refuted; 2 more neighbours
   and 3 more mutants refuted, no more neighbours survived.
+- **EQ7 - A claim's variables, matched to the binary's.** After EQ5, what
+  kept true claims silent was E2 (an input on which K reads its own
+  variable) and functions whose only effect is on variables, which nothing
+  compared. Both go if the claim's variable `counter` is known to stand for
+  the binary's variable at 0x140003010: then it is an input both versions
+  share, like an argument's buffer. Rules, fixed before measuring:
+  - A variable is shared only through a **map**, name to address, given
+    with the claim and written into the certificate (`claim.variables`).
+    For a corpus binary the map is its debug information, by name; for a
+    stripped one it is the analyst's (`elenchus verify --variable
+    counter=0x140003010`) - a decompiler already names a variable by its
+    address, `DAT_140003010`.
+  - Only a **plain** variable is shared: one whose every byte is a value -
+    an integer, a float, a pointer, an enumeration, or an array of those,
+    with a known size the same as the binary's when that is known. A
+    structure or union may hold padding, which two correct builds may leave
+    different (F31), so it stays the claim's.
+  - Before the call both versions' copies get the same bytes; on each input
+    another set (`VARIABLE_VALUES`): the fill, and small values, equal,
+    rising and falling in name order - the fill alone makes two variables
+    almost never equal, and `counter < limit` against `counter <= limit`
+    part only where they are. After the call they are compared byte by
+    byte under the gates every observation passes: a byte must be stable
+    under both seeds in each version (F22); a variable nobody changed is no
+    observation (F34); an address into either image is not data (F35); a
+    difference where a run read invented memory cannot refute (F32).
+  - E2's watch covers the claim's variables minus the shared ones.
+  - Thresholds: V0-E 0 refuted; true claims' plain survival up; mutants
+    refuted not down; plain survival's likelihood ratio against neighbours
+    not down.
+
+  *Done 3 December.* On the first 5000 files, against EQ5/EQ6:
+
+  | | before | after |
+  |---|---|---|
+  | V0-E true claims refuted | 0 | 0 |
+  | survived (plain) | 1380 (32.3%) | 2106 (49.3%) |
+  | inconclusive | 2732 (63.9%) | 1938 (45.3%) |
+  | R0-E mutants refuted | 206 | 290 |
+  | mutants survived | 182 | 263 |
+  | neighbours survived | 46 (6.0%) | 47 (6.1%) |
+  | likelihood ratio, plain survival | 5.40 | **8.06** |
+  | V0-E time, 2 workers | 8.3 min | 9.9 min |
+
+  The neighbours hardly move, and that is a limit of the measurement, not
+  a property of the rule: a neighbour's variables have other names than
+  `Q`'s, so the map by name matches almost none of them. A wrong claim met
+  in use would have its variables matched - its author names them by the
+  binary's addresses - and the family that measures that is the mutants:
+  wrong claims with the right names. They are refuted 41% more often. Of
+  what stays silent, nothing observable is now first (781 inputs), then Q
+  faulting on invented data (318), E6 (204) and imports without a stub
+  (169); E2 is down from 1261 to 115.
 - **EQ3 - E6 and claims from decompilers.** A decompiler writes `int`
   arithmetic where the binary simply wraps; E6 makes every input on which
   that C overflows inconclusive, though the binary's behaviour there is
@@ -594,6 +652,8 @@ on eight workers.
 6a. EQ5 and EQ6, the silent claims: a fill a pointer can follow, the
    invented tier, returned pointers into the inputs. *Done; recorded under
    EQ5 and EQ6.*
+6b. EQ7, the claim's variables matched to the binary's. *Done; recorded
+   under EQ7.*
 7. The local GUI on top of certificates: function list, the two listings
    side by side, the verdict, and stepping through the refuting input.
 8. The MCP server (`verify_claim`) and an example of use beside an RE agent.

@@ -81,6 +81,11 @@ done written before it starts.
   *Done: plain survival's likelihood ratio 4.94 -> 5.40, true claims
   inconclusive 67% -> 64%, 0 refuted. What stays silent is mostly the
   claim's own variables: matching them to the binary's is the next lever.*
+- The claim's variables matched to the binary's (EQ7), by a map given
+  with the claim (`--variable NAME=ADDRESS`; a corpus binary's debug
+  information). *Done: true claims surviving 32% -> 49%, inconclusive
+  64% -> 45%, mutants refuted +41%, likelihood ratio 5.40 -> 8.06, 0
+  refuted.*
 - Crash isolation: an emulator crash marks one claim inconclusive and the
   run goes on, recorded, never hidden.
 - Speed: the full V0-E took about an hour on eight workers; find where the
