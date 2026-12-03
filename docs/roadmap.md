@@ -102,7 +102,15 @@ done written before it starts.
   read for nothing, DLLs loaded again per claim; sixteen workers agree
   with eight row for row).*
 - The verifier's target-specific parts behind one interface
-  (`docs/equivalence.md`, "Targets"), changing no verdict.
+  (`docs/equivalence.md`, "Targets"), changing no verdict. *Done:
+  `elenchus/targets`, one module per target; the claims layer asks the
+  target for its compiler, library flags, loader, calling convention,
+  stubs and debug information, `elenchus verify --target` names it, and
+  replay refuses a target this version lacks. 117 certificates, true
+  claims and mutants, are byte for byte the same before and after, and
+  1000 files of V0-E and R0-E row for row. The harness's x86-64 register
+  setup moves behind the seam with the second target, when there is one
+  to tell it from.*
 
 *Done when:* V0-E passes on the full sample with E2 and EQ1 in place, and
 `elenchus verify` gives the same certificates before and after the target

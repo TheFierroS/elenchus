@@ -280,7 +280,9 @@ rebuilding the table):
 2. The harness's target-specific parts move behind one interface, one
    module per target; `compare`, the inputs and the census stay
    target-free. The refactor changes no verdict: it is checked by V0/R0
-   before/after, byte for byte, as F47 was.
+   before/after, byte for byte, as F47 was. *Done 3 December
+   (`elenchus/targets`): 117 certificates byte for byte, 1000 files of
+   V0-E and R0-E row for row.*
 3. **A target enters only with its own V0 and R0.** A new target is a new
    calling convention, a new loader and new stubs - every one a way to
    refute a true claim - so it is measured from zero, never assumed from
