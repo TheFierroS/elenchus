@@ -53,4 +53,3 @@ def test_a_run_starts_from_the_variables_it_is_given_and_reports_them(tmp_path):
                   globals_out=((counter, 4), (limit, 4)))
     assert outcome.globals == ((6).to_bytes(4, "little"),
                                (9).to_bytes(4, "little"))
-
