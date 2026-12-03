@@ -155,6 +155,25 @@ def shared_variables(variables, k_path, k_b_path,
     return tuple(shared)
 
 
+def repeated_for_variables(vectors: list, wanted: int) -> list:
+    """The input vectors, repeated in turn until there are wanted of them.
+
+    A function whose parameters are all pointers, or that has none, gets one
+    vector: its arguments are the same buffers every time. With shared
+    variables that left them one set of values, the fill, so `x < limit`
+    against `x <= limit` never met an equal pair. Each input sets the shared
+    variables by its place in the list (VARIABLE_VALUES), so a repeated
+    vector is a new input (EQ10). Read by hand, 3 of the 50 survived
+    mutants of the full R0-E were wrong claims let through this way.
+    """
+    if not vectors:
+        return vectors
+    out = list(vectors)
+    while len(out) < wanted:
+        out.append(list(vectors[len(out) % len(vectors)]))
+    return out
+
+
 def verify_equivalence(binary, address: int, source: str, function: str, *,
                        level: str = DEFAULT_LEVEL, seed: int = DEFAULT_SEED,
                        budget: int = DEFAULT_BUDGET,
@@ -247,6 +266,8 @@ def verify_equivalence(binary, address: int, source: str, function: str, *,
     if shared:
         certificate["reference"]["shared"] = [v.name for v in shared]
     vectors = input_vectors(k.abi, count=inputs, seed=seed, small=SMALL_INTS)
+    if shared:
+        vectors = repeated_for_variables(vectors, inputs + len(SMALL_INTS))
     result = compare(q_loader, address, loader(k.path, kind.name), k.address,
                      place, vectors, budget=budget, stub_resolver=kind.stubs,
                      k_at_seed_b=(loader(k_b.path, kind.name), k_b.address),

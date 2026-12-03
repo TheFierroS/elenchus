@@ -207,3 +207,38 @@ def test_a_malformed_variable_is_a_usage_error(bump):
         main(["verify", str(path), hex(address), "--source", "x.c",
               "--function", "bump", "--variable", "counter"])
     assert stop.value.code == 2
+
+
+# EQ10: a function with no argument to vary still gets its inputs.
+
+
+def test_vectors_are_repeated_in_turn_up_to_the_count():
+    from elenchus.claims.verify import repeated_for_variables
+    assert repeated_for_variables([[7]], 3) == [[7], [7], [7]]
+    assert repeated_for_variables([[1], [2]], 5) == [[1], [2], [1], [2], [1]]
+    assert repeated_for_variables([[1], [2], [3]], 2) == [[1], [2], [3]]
+    assert repeated_for_variables([], 4) == []
+
+
+def test_a_function_of_its_variables_alone_meets_their_small_values(tmp_path):
+    """`open_mode` takes only a pointer: one vector of arguments. Before
+    EQ10 its variables were only ever the fill, and a wrong claim that
+    parts from the binary where a mask is 0 survived (rng_dev_open, read by
+    hand in the full R0-E)."""
+    pytest.importorskip("unicorn")
+    from elenchus.claims.v0e import build_q, variables_by_name
+    from elenchus.claims.verify import verify_equivalence
+    source = ("int READ; int WRITE; int EINVAL;\n"
+              "struct f { int mode; };\n"
+              "int open_mode(struct f *f) {\n"
+              "  if ((f->mode & READ) == 0) return -EINVAL;\n"
+              "  if ((f->mode & WRITE) != 0) return -EINVAL;\n"
+              "  return 0; }\n")
+    wrong = source.replace("(f->mode & READ) == 0", "(f->mode & READ) == 1")
+    q = build_q(source, "open_mode", tmp_path)
+    path, address, _, _ = q["O3"]
+    cert = verify_equivalence(path, address, wrong, "open_mode",
+                              cache=tmp_path,
+                              variables=variables_by_name(path))
+    assert len(cert["results"]) == 9
+    assert cert["verdict"] == "refuted"
