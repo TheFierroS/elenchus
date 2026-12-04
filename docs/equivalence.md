@@ -925,6 +925,37 @@ crashes in both.
   below). Also: pyghidra's failed property customizations - a traceback
   per Java class on Python 3.14, nothing else affected - no longer flood
   the log.
+- **EQ17 - D0's two refutations: Elenchus wrong, not Ghidra.** D0 run
+  again with EQ16 and the header fixes (64d03d3, the same 500 files, 4.5
+  minutes): of 178 claims, 147 built, against 82 before. 119 survived (10
+  on invented memory alone), 26 were inconclusive, and **2 were refuted -
+  both true**. Read by hand: `print_kmsqheader` (-O0) and
+  `OutputHeader_asmstub` (-O2), each a row of `printf`/`fprintf` calls
+  behind tests of globals, Ghidra's C faithful line for line. The
+  counterexamples differed only in the calls: the binary wrote to its
+  stream 2 or 3 times, K took `_lock`/`_unlock` (or
+  `EnterCriticalSection`) and wrote 24 or 59 times. The cause was the
+  header: EQ15's first fix had it include `<stdio.h>`, and with it MinGW
+  maps `printf` to its own implementation, built into K - gdtoa, locks,
+  a character at a time - where the binary, whose source only declared
+  `printf`, imports the library's. Seen in K's import table: `printf`
+  imported without the include, absent with it. **Fixed 4 December**: the
+  headers bring only types (`<stddef.h>`, `<stdint.h>`, `FILE` as MinGW
+  declares it), so a library function the C calls stays undeclared and is
+  called as the binary calls it; a test checks that K imports `printf`,
+  `puts` and `putchar`. V0-E never saw this: a plain C claim has no
+  header. It is the reason D0's refutations are read before anything is
+  said about them. (MinGW is GCC 13 here, which only warns about an
+  undeclared function; from GCC 14 it is an error, and the headers will
+  have to declare the library's functions plainly instead.)
+  Also from this run: `code` now returns a value (8 claims used one:
+  "void value not ignored"), `LPCWSTR` and `LPWSTR` join the Windows
+  types (2), and a failed link is counted by the symbol it lacked - a
+  function the C calls, E3 - rather than "ld returned 1" (5). Still not
+  building: `_DAT_` names (14), Ghidra's way of reading a declared global
+  as another type; declaring them would give one address two variables
+  in K, set apart, so they are left as they are for now. And 2 claims use
+  a type that exists only in Ghidra's program (`_union_552`).
 - **EQ16 - The map from the claim's own names.** A decompiler names a
   global by its address: `DAT_140003010`, or `_DAT_140003010` where it
   reads it as another type; `g_140003010` is the habit of hand-written
@@ -970,8 +1001,10 @@ crashes in both.
    runner. *Done; recorded under EQ15,* with D0's first run: 0 refuted,
    71 of 82 built claims survived, 96 claims did not build.
 6h. EQ16, variables named by address, and the fixes D0's first run
-   asked for. *Done; recorded under EQ15 and EQ16.* D0 again, to see
-   them.
+   asked for. *Done; recorded under EQ15 and EQ16.* D0 again: 147 of 178
+   claims built, 2 true ones refuted - EQ17.
+6i. EQ17, the library's calls kept as the binary's. *Done; recorded under
+   EQ17.* D0 again, to see 0 refuted.
 7. The local GUI on top of certificates: function list, the two listings
    side by side, the verdict, and stepping through the refuting input.
 8. The MCP server (`verify_claim`) and an example of use beside an RE agent.

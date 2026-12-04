@@ -192,7 +192,10 @@ V0-E's rule above everything.
    dialect's claim is read with the machine's arithmetic, a C claim as C
    (`docs/equivalence.md`, EQ15). D0's runner is `elenchus verify-d0`.
    First run, 500 files: 0 refuted, 71 of the 82 claims that built
-   survived; 96 did not build, most for an undeclared `DAT_` global.*
+   survived; 96 did not build, most for an undeclared `DAT_` global.
+   Second run, with item 6: 147 built, and its two refutations were
+   Elenchus's own mistake - the header's `<stdio.h>` built MinGW's
+   `printf` into K (EQ17, fixed).*
 6. The variable map from the claim's own names: a global called
    `DAT_140003010` or `g_140003010` is the binary's variable at that
    address, with no `--variable` to type.
