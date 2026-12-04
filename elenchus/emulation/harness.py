@@ -35,6 +35,7 @@ from pathlib import Path
 import pefile
 
 from elenchus.emulation.abi import FLOAT_REGISTERS, Placement
+from elenchus.emulation.arch import X64, Arch
 from elenchus.emulation.branches import PredicateInstance, selectivity
 
 PAGE = 0x1000
@@ -47,14 +48,14 @@ GOLDEN = 0x9E3779B97F4A7C15          # an odd constant, for a spread-out fill
 # space (F48): 339 of 381 faulting runs in a sample of V0-E's silent claims
 # (docs/equivalence.md, EQ5). GOLDEN is odd, so a word still gives back its
 # offset, now modulo 2**47.
-FILL_BITS = 47
+FILL_BITS = X64.fill_bits
 FILL_MASK = (1 << FILL_BITS) - 1
 
 # A private address range for the call frame and for memory the harness hands
 # out, chosen far from any image base so it never overlaps a mapped binary.
-STACK_TOP = 0x0000_7FF0_0000_0000
-STACK_SIZE = 0x0010_0000             # 1 MiB
-SENTINEL = 0x0000_0000_0000_1000     # return address; not a real code page
+STACK_TOP = X64.stack_top
+STACK_SIZE = X64.stack_size           # 1 MiB
+SENTINEL = X64.sentinel              # return address; not a real code page
 CHUNK = 16 * 4096                    # 64 KiB mapped per first touch: one
 #                                      region instead of 16, which is where
 #                                      Unicorn's cost actually lies.
@@ -76,19 +77,19 @@ UNMAPPED_FILL_LIMIT = 128 * 16       # pages: 128 touches of a 16-page CHUNK
 # and here each slot is filled with a distinct trap address in this page. A
 # call then lands on the trap, which the code hook catches - a stub, or
 # IMPORT_WITHOUT_STUB - instead of jumping into unresolved bytes.
-TRAP_BASE = 0x0000_0000_0000_2000    # first trap; one import every 16 bytes
+TRAP_BASE = X64.trap_base            # first trap; one import every 16 bytes
 TRAP_STRIDE = 0x10
 
 # The lowest page is left unmapped on purpose, so a null dereference faults
 # rather than being filled like any other first-touched address.
-NULL_GUARD = 0x1_0000
+NULL_GUARD = X64.null_guard
 
 # The end of user space on 64-bit Windows, 128 TiB. Every region the harness
 # maps lies below it - the stack is the highest. Above it are the kernel's
 # half and the non-canonical hole, where a user-mode access faults on a real
 # machine; mapping a page there for a wild pointer left libunicorn's memory
 # map in a state that crashed it in one process in five (F48).
-USER_SPACE_END = 0x0000_8000_0000_0000
+USER_SPACE_END = X64.user_space_end
 
 # Where input buffers live. inputs.input_vectors hands a pointer argument an
 # address in this region, and memory here is the function's *input*: it is
@@ -97,8 +98,8 @@ USER_SPACE_END = 0x0000_8000_0000_0000
 # outside it that a run touches - a wild pointer, the stack - is
 # uninitialised, and takes the seed-dependent fill so the two-seed check can
 # tell a garbage-dependent result from a real one (F22).
-INPUT_REGION_BASE = 0x0000_2000_0000_0000
-INPUT_REGION_END = 0x0000_2000_1000_0000     # 256 MiB of buffer space
+INPUT_REGION_BASE = X64.input_base
+INPUT_REGION_END = X64.input_end      # 256 MiB of buffer space
 
 # A wall-clock ceiling per run, the last safety net. The instruction budget
 # and the page limit catch the patterns we know; this catches whatever they
@@ -232,7 +233,7 @@ GAMMA = GAMMA_PAGES * PAGE
 _FILL_BLOCKS: dict[int, bytes] = {}
 
 
-def _fill_block(seed: int) -> bytes:
+def _fill_block(seed: int, mask: int = FILL_MASK) -> bytes:
     """The block a fill draws from, one per seed, generated once.
 
     The words are arithmetic in the offset rather than random. PEM uses random
@@ -246,21 +247,21 @@ def _fill_block(seed: int) -> bytes:
     walking one step forward gives a related value rather than an unrelated
     one, and the walk stays in the arena rather than scattering.
     """
-    block = _FILL_BLOCKS.get(seed)
+    block = _FILL_BLOCKS.get((seed, mask))
     if block is None:
         out = bytearray()
         for offset in range(0, GAMMA, 8):
-            out += struct.pack("<Q", (offset * GOLDEN + seed) & FILL_MASK)
+            out += struct.pack("<Q", (offset * GOLDEN + seed) & mask)
         block = bytes(out)
-        _FILL_BLOCKS[seed] = block
+        _FILL_BLOCKS[(seed, mask)] = block
     return block
 
 
-def _fill(page_base: int, seed: int) -> bytes:
+def _fill(page_base: int, seed: int, mask: int = FILL_MASK) -> bytes:
     """The bytes a freshly mapped page holds: a window into the seed's block
     chosen by the page's address (seed 0 means input memory)."""
     offset = page_base % GAMMA
-    return _fill_block(seed)[offset:offset + PAGE]
+    return _fill_block(seed, mask)[offset:offset + PAGE]
 
 
 class Loader:
@@ -271,6 +272,10 @@ class Loader:
     address is mapped to the name it imports, so a call through it can be
     recognised as leaving the binary.
     """
+
+    # The address space a run lays out (elenchus/emulation/arch.py); a
+    # 32-bit image sets its own.
+    arch = X64
 
     def __init__(self, path: str | Path):
         # Only the headers and the import table are parsed. A full parse also
@@ -341,7 +346,7 @@ class Loader:
                 if not imp.name:
                     continue
                 name = imp.name.decode(errors="replace")
-                trap = TRAP_BASE + index * TRAP_STRIDE
+                trap = self.arch.trap_base + index * TRAP_STRIDE
                 slots[imp.address] = (dll, name, trap)
                 traps[trap] = name
                 index += 1
@@ -403,7 +408,8 @@ class WithCallees:
         self._own = own
         self.traps = dict(own.traps)
         image = bytearray(binary.image())
-        after = max(own.traps, default=TRAP_BASE - TRAP_STRIDE) + TRAP_STRIDE
+        after = max(own.traps, default=own.arch.trap_base - TRAP_STRIDE) \
+            + TRAP_STRIDE
         for index, (slot, (_dll, name, _trap)) in enumerate(
                 sorted(binary.slots.items())):
             trap = after + index * TRAP_STRIDE
@@ -504,7 +510,7 @@ class _TouchStopped(Exception):
 _STACK_BLOCKS: dict[int, bytes] = {}
 
 
-def _stack_garbage(seed: int) -> bytes:
+def _stack_garbage(seed: int, size: int = STACK_SIZE) -> bytes:
     """The bytes a fresh stack holds, deterministic per seed.
 
     Generated with random.Random, which is reproducible across runs and
@@ -518,10 +524,10 @@ def _stack_garbage(seed: int) -> bytes:
     block generated once, indexed by the seed that defines it.
     """
     import random
-    block = _STACK_BLOCKS.get(seed)
+    block = _STACK_BLOCKS.get((seed, size))
     if block is None:
-        block = random.Random(f"elenchus-stack-{seed}").randbytes(STACK_SIZE)
-        _STACK_BLOCKS[seed] = block
+        block = random.Random(f"elenchus-stack-{seed}").randbytes(size)
+        _STACK_BLOCKS[(seed, size)] = block
     return block
 
 
@@ -542,7 +548,8 @@ def _map_copy(uc, address: int, content: bytes) -> None:
     keep.append(buffer)
 
 
-def _fill_seed_for(address: int, seed: int, input_variant: int = 0) -> int:
+def _fill_seed_for(address: int, seed: int, input_variant: int = 0,
+                   arch: Arch = X64) -> int:
     """The fill seed a page at `address` takes.
 
     Input buffers are the function's input and must look the same in every
@@ -557,23 +564,25 @@ def _fill_seed_for(address: int, seed: int, input_variant: int = 0) -> int:
     pointer's page - and takes the run's seed, which is what makes the
     two-seed check able to spot a result that depends on garbage.
     """
-    if INPUT_REGION_BASE <= address < INPUT_REGION_END:
+    if arch.input_base <= address < arch.input_end:
         return input_variant
     return seed
 
 
-def _chunk_fill(base: int, size: int, seed: int) -> bytes:
+def _chunk_fill(base: int, size: int, seed: int,
+                mask: int = FILL_MASK) -> bytes:
     """The bytes for a whole chunk, page by page from the seed's block.
 
     Built by concatenating each page's window so a page holds exactly what it
     would have held had it been mapped alone: whether a page arrives on its
     own or inside a chunk must not change what the function reads.
     """
-    return b"".join(_fill(base + offset, seed)
+    return b"".join(_fill(base + offset, seed, mask)
                     for offset in range(0, size, PAGE))
 
 
-def _fill_page(uc, page_base: int, seed: int, input_variant: int = 0) -> int:
+def _fill_page(uc, page_base: int, seed: int, input_variant: int = 0,
+               arch: Arch = X64) -> int:
     """Map a chunk around a touched page and fill it. Returns pages mapped.
 
     Mapping one page per fault is what a lost walk does thousands of times,
@@ -586,9 +595,9 @@ def _fill_page(uc, page_base: int, seed: int, input_variant: int = 0) -> int:
     something already mapped - the image, the stack - the single page is
     mapped instead, which is rare and correct.
     """
-    fill_seed = _fill_seed_for(page_base, seed, input_variant)
+    fill_seed = _fill_seed_for(page_base, seed, input_variant, arch)
     start = page_base & ~(CHUNK - 1)
-    if start < NULL_GUARD:
+    if start < arch.null_guard:
         start = page_base                      # keep the guard page unmapped
         size = PAGE
     else:
@@ -600,12 +609,13 @@ def _fill_page(uc, page_base: int, seed: int, input_variant: int = 0) -> int:
         # Something in that range is already mapped; fall back to the page.
         start, size = page_base, PAGE
         uc.mem_map(start, size)
-    uc.mem_write(start, _chunk_fill(start, size, fill_seed))
+    uc.mem_write(start, _chunk_fill(start, size, fill_seed, arch.fill_mask))
     return start, size // PAGE
 
 
 def _ensure_mapped(uc, mapped: set, address: int, size: int, seed: int,
-                   input_variant: int = 0, premapped=()) -> None:
+                   input_variant: int = 0, premapped=(),
+                   arch: Arch = X64) -> None:
     """Map and fill every page a range [address, address+size) touches that is
     not mapped yet, so a read of it returns the same bytes a function's own
     read would. Used by a stub through the Machine.
@@ -625,15 +635,15 @@ def _ensure_mapped(uc, mapped: set, address: int, size: int, seed: int,
         if page in mapped or any(low <= page < high
                                  for low, high in premapped):
             continue
-        start, count = _fill_page(uc, page, seed, input_variant)
+        start, count = _fill_page(uc, page, seed, input_variant, arch)
         mapped.update(start + i * PAGE for i in range(count))
 
 
-ARENA_BASE = 0x0000_3000_0000_0000
-ARENA_END = ARENA_BASE + 0x1000_0000        # 256 MiB, far more than it hands
+ARENA_BASE = X64.arena_base
+ARENA_END = X64.arena_end            # 256 MiB, far more than it hands
 
 
-def _is_handed_out(page: int) -> bool:
+def _is_handed_out(page: int, arch: Arch = X64) -> bool:
     """Whether a page is memory this harness gave the function.
 
     Only two regions are: the input buffers the generator pointed arguments
@@ -649,9 +659,9 @@ def _is_handed_out(page: int) -> bool:
     (F30). A write just outside a buffer is the same thing: the function has
     left the space we gave it, on data we made up.
     """
-    return (INPUT_REGION_BASE <= page < INPUT_REGION_END
-            or ARENA_BASE <= page < ARENA_END)
-ARENA_LIMIT = 0x0000_3000_1000_0000      # 256 MiB of address space to hand out
+    return (arch.input_base <= page < arch.input_end
+            or arch.arena_base <= page < arch.arena_end)
+ARENA_LIMIT = X64.arena_end           # 256 MiB of address space to hand out
 ALIGN = 16                               # malloc returns 16-byte-aligned memory
 
 
@@ -670,8 +680,9 @@ class Arena:
     is cheap; determinism is not.
     """
 
-    def __init__(self):
-        self.next = ARENA_BASE
+    def __init__(self, arch: Arch = X64):
+        self.arch = arch
+        self.next = arch.arena_base
         self.blocks = {}          # address -> {"size", "live"}
         # Per-name blocks for the C runtime's own state - errno, the stdio
         # table - so a function that reads one twice in a run sees the same
@@ -683,7 +694,7 @@ class Arena:
             size = 1              # malloc(0) returns a unique, freeable pointer
         address = self.next
         stride = (size + ALIGN - 1) & ~(ALIGN - 1)
-        if address + stride > ARENA_LIMIT:
+        if address + stride > self.arch.arena_end:
             raise StubDeclined("arena exhausted")
         self.next += stride
         self.blocks[address] = {"size": size, "live": True}
@@ -766,7 +777,8 @@ class Machine:
             self._touch(address, size, kind)
         else:
             _ensure_mapped(self._uc, self._mapped, address, size, self._seed,
-                           self._input_variant, self._premapped)
+                           self._input_variant, self._premapped,
+                           self.arena.arch if self.arena else X64)
 
     def read(self, address: int, size: int) -> bytes:
         if size > MAX_TRANSFER:
@@ -943,7 +955,7 @@ def run(loader: Loader, address: int, placement: Placement, args,
              "calls_overflow": False,
              "first_wild": None,    # (kind, address) of the first wild touch
              "arena": None,         # the run's arena, for its block sizes
-             "arena_from": ARENA_BASE,  # blocks before this were setup's
+             "arena_from": loader.arch.arena_base,  # setup's blocks before
              "read_watched": None,  # first read inside watch_reads
              "stored": False}       # any store outside the stack
     try:
@@ -994,7 +1006,7 @@ def _register_reader(uc):
 
 
 def _safe_read(uc, address: int, width: int, seed: int = 0,
-               input_variant: int = 0):
+               input_variant: int = 0, arch: Arch = X64):
     """The bytes at `address`, whether or not they have been mapped yet.
 
     Selectivity is read in the code hook, before the instruction executes -
@@ -1015,7 +1027,8 @@ def _safe_read(uc, address: int, width: int, seed: int = 0,
         while len(out) < width:
             page = offset & ~(PAGE - 1)
             within = offset - page
-            chunk = _fill(page, _fill_seed_for(page, seed, input_variant))
+            chunk = _fill(page, _fill_seed_for(page, seed, input_variant, arch),
+                          arch.fill_mask)
             take = min(width - len(out), PAGE - within)
             out += chunk[within:within + take]
             offset += take
@@ -1104,27 +1117,30 @@ def _run_in(uc, loader, address, placement, args, seed, budget, stub_resolver,
     for variable_address, content in globals_in:
         uc.mem_write(variable_address, bytes(content))
 
-    _map_copy(uc, STACK_TOP - STACK_SIZE, _stack_garbage(seed))
+    arch = loader.arch
+    _map_copy(uc, arch.stack_top - arch.stack_size,
+              _stack_garbage(seed, arch.stack_size))
     # The stack is uninitialised memory: a function that reads a local it
     # never wrote reads whatever was there. Unicorn zero-fills a fresh
     # mapping, which is the same in both seeds, so the two-seed check could
     # not see such a read at all (F22). Filling it from the seed makes a
     # garbage-dependent result differ between the seeds, which is exactly
     # what the check excludes.
-    uc.mem_map(SENTINEL & ~(PAGE - 1), PAGE)
+    uc.mem_map(arch.sentinel & ~(PAGE - 1), PAGE)
     # The trap page holds no code; a call to an import lands here and is caught
     # by the code hook before it can execute. Mapping it keeps that a caught
     # import rather than a fetch fault.
-    trap_pages = ((max(loader.traps, default=TRAP_BASE) - (TRAP_BASE & ~(PAGE - 1)))
+    trap_page = arch.trap_base & ~(PAGE - 1)
+    trap_pages = ((max(loader.traps, default=arch.trap_base) - trap_page)
                   // PAGE + 1) * PAGE
-    uc.mem_map(TRAP_BASE & ~(PAGE - 1), trap_pages)
+    uc.mem_map(trap_page, trap_pages)
     # Everything mapped above is the run's own, set up before the call. A
     # stub's reads and writes must not try to map it again (F38).
     premapped = (
         (loader.base, loader.base + loader.size),
-        (STACK_TOP - STACK_SIZE, STACK_TOP),
-        (SENTINEL & ~(PAGE - 1), (SENTINEL & ~(PAGE - 1)) + PAGE),
-        (TRAP_BASE & ~(PAGE - 1), (TRAP_BASE & ~(PAGE - 1)) + trap_pages),
+        (arch.stack_top - arch.stack_size, arch.stack_top),
+        (arch.sentinel & ~(PAGE - 1), (arch.sentinel & ~(PAGE - 1)) + PAGE),
+        (trap_page, trap_page + trap_pages),
     ) + tuple((extra_base, extra_base + len(extra_image))
               for extra_base, extra_image in extras)
 
@@ -1133,9 +1149,9 @@ def _run_in(uc, loader, address, placement, args, seed, budget, stub_resolver,
         return address on top and 32 bytes of shadow space, arguments placed.
         Used once per call, so a chained initialiser and the function under
         test each start from a clean frame."""
-        rsp = (STACK_TOP - 0x2000) & ~0xF
+        rsp = (arch.stack_top - 0x2000) & ~0xF
         rsp -= 8
-        uc.mem_write(rsp, struct.pack("<Q", SENTINEL))
+        uc.mem_write(rsp, struct.pack("<Q", arch.sentinel))
         uc.reg_write(UC_X86_REG_RSP, rsp)
         _load_arguments(uc, call_placement, call_args, rsp)
 
@@ -1145,11 +1161,11 @@ def _run_in(uc, loader, address, placement, args, seed, budget, stub_resolver,
     decoder = _decoder_over(uc) if watching else None
     mapped: set = set()          # pages the harness filled on first touch
     written: set = set()
-    arena = Arena()              # fresh per run: both versions allocate alike
+    arena = Arena(arch)          # fresh per run: both versions allocate alike
     state["arena"] = arena       # the census reads its block sizes
     for start, content in memory_in:
         _ensure_mapped(uc, mapped, start, len(content), seed, input_variant,
-                       premapped)
+                       premapped, arch)
         uc.mem_write(start, bytes(content))
 
     def admit(addr, kind="read"):
@@ -1161,7 +1177,7 @@ def _run_in(uc, loader, address, placement, args, seed, budget, stub_resolver,
         path of its own that skipped all three rules here.
         """
         page = addr & ~(PAGE - 1)
-        if addr < NULL_GUARD:
+        if addr < arch.null_guard:
             # A null (or near-null) dereference. Left unmapped so it faults,
             # the way it would on a real machine, rather than being filled.
             state["status"] = Status.FAULT
@@ -1169,7 +1185,7 @@ def _run_in(uc, loader, address, placement, args, seed, budget, stub_resolver,
             if state["first_wild"] is None:
                 state["first_wild"] = ("null", addr)
             return False
-        if addr >= USER_SPACE_END:
+        if addr >= arch.user_space_end:
             # A user-mode access here faults on Windows, and is not ours to
             # fill: it ends the run as the null guard does (F48).
             state["status"] = Status.FAULT
@@ -1180,7 +1196,7 @@ def _run_in(uc, loader, address, placement, args, seed, budget, stub_resolver,
         if len(mapped) >= UNMAPPED_FILL_LIMIT:
             state["status"] = Status.TOO_MUCH_MEMORY
             return False
-        if not _is_handed_out(page):
+        if not _is_handed_out(page, arch):
             # A page outside the buffers and the arena can only be at an
             # address the function computed from data we invented - a garbage
             # pointer, an index that underflowed. Whatever it reads there is
@@ -1190,7 +1206,7 @@ def _run_in(uc, loader, address, placement, args, seed, budget, stub_resolver,
             state["read_invented"] = True
             if state["first_wild"] is None:
                 state["first_wild"] = (kind, addr)
-        start, count = _fill_page(uc, page, seed, input_variant)
+        start, count = _fill_page(uc, page, seed, input_variant, arch)
         mapped.update(start + i * PAGE for i in range(count))
         return True
 
@@ -1235,12 +1251,12 @@ def _run_in(uc, loader, address, placement, args, seed, budget, stub_resolver,
         Both the emulator's write hook and a stub's Machine.write go through
         here, so a stub's effect counts exactly like the function's own (F25).
         """
-        if not STACK_TOP - STACK_SIZE <= addr < STACK_TOP:
+        if not arch.stack_top - arch.stack_size <= addr < arch.stack_top:
             state["stored"] = True
         first = addr & ~(PAGE - 1)
         last = (addr + max(size, 1) - 1) & ~(PAGE - 1)
         pages = list(range(first, last + PAGE, PAGE))
-        inside = [page for page in pages if _is_handed_out(page)]
+        inside = [page for page in pages if _is_handed_out(page, arch)]
         for page in inside:
             written.add(page)
         if not inside:
@@ -1373,7 +1389,7 @@ def _run_in(uc, loader, address, placement, args, seed, budget, stub_resolver,
             # gave it; the code hook enforces it (F44).
             state["deadline"] = time.monotonic() + timeout_us / 1_000_000
             try:
-                uc.emu_start(entry, SENTINEL, count=remaining)
+                uc.emu_start(entry, arch.sentinel, count=remaining)
             except UcError:
                 if state["status"] is None and not state["detail"]:
                     state["detail"] = _trap_detail(uc)
@@ -1387,7 +1403,7 @@ def _run_in(uc, loader, address, placement, args, seed, budget, stub_resolver,
                 state["resume_at"] = None
                 state["pending"] = None
                 continue
-            if uc.reg_read(UC_X86_REG_RIP) != SENTINEL:
+            if uc.reg_read(UC_X86_REG_RIP) != arch.sentinel:
                 return (Status.BUDGET_EXHAUSTED if state["count"] >= budget
                         else Status.TIMED_OUT)
             return None

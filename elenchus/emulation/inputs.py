@@ -28,12 +28,13 @@ from __future__ import annotations
 import random
 
 from elenchus.emulation.abi import aggregate_in_register, returns_through_hidden_pointer
+from elenchus.emulation.arch import X64
 
 # Buffers for pointer arguments live here, far from the image, the stack, the
 # arena and the traps, each argument's buffer its own well-separated slot so
 # two pointers passed together never overlap.
-BUFFER_BASE = 0x0000_2000_0000_0000
-BUFFER_STRIDE = 0x0000_0000_0010_0000     # 1 MiB apart
+BUFFER_BASE = X64.input_base               # elenchus/emulation/arch.py
+BUFFER_STRIDE = X64.buffer_stride          # 1 MiB apart
 
 
 def _int_values(size, signed, rng, extra):
