@@ -166,7 +166,9 @@ V0-E's rule above everything.
    claim.
 2. A NULL pointer argument (EQ11): three of the fifty survived mutants
    differ only there, and real code checks for NULL everywhere. Measured
-   for its gain against its time.
+   for its gain against its time. *Done 4 December: four more mutants and
+   three more neighbours refuted in 5000 files, for 10% more time; a
+   survival may not rest on NULL inputs alone.*
 3. Structures shared like other variables (EQ9): member bytes compared,
    padding left out, by DWARF's member layout. Windows programs keep their
    state in global structures.

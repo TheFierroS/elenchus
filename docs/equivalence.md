@@ -776,6 +776,27 @@ crashes in both.
   pointer argument is a buffer. A vector with NULL pointers would reach
   them; most functions would fault on it, in both versions alike, which is
   inconclusive and costs a run. Open: measure the gain against the time.
+  *Done 4 December.* After every other input, EQ10's repeats included,
+  come vectors with NULL pointers: all of them at once, and, with two or
+  more, each of the first three alone; a hidden return slot or a by-value
+  copy is never NULL. The certificate records `experiment.nulls`. Two
+  things the first measurement taught:
+  - A NULL input refutes a wrong *answer* for NULL (`return 0` where the
+    binary returns -1), not a wrong *check*: a claim that reads through
+    the NULL it should have caught is undefined there (E6), and says
+    nothing either way.
+  - Counted as a survival on their own, NULL agreements let 10 more
+    neighbours survive - functions alike only in returning an error for
+    NULL - and the likelihood ratio fell 12.5 -> 10.2. So they are weak
+    inputs: they may refute, and may add to a survival, but a claim that
+    agreed only there is inconclusive ("agreed only where a pointer
+    argument was NULL"), and the forced tier is decided as if they had not
+    agreed.
+  On the first 5000 files, against the speed work: V0-E 0 refuted,
+  survival unchanged (66.9%); mutants refuted 303 -> 307, neighbours
+  refuted 144 -> 147, the likelihood ratio unchanged; V0-E and R0-E each
+  10% slower. A small gain on AnghaBench, kept for the code an analyst
+  brings, where a NULL check guards most entry points.
 - **EQ12 - Integer arguments were never unequal.** Found writing the
   README's example (4 December): a wrong `clamp(v, lo, hi)`, returning
   `lo` where `v > hi`, survived. Every vector but the random one gives all
