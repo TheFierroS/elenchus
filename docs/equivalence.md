@@ -841,6 +841,26 @@ crashes in both.
   (`_garbage_bytes`), which is why only variables had the hole. The same
   claim, built six times at four levels, survived all 24. On the first
   5000 files nothing moved: 0 refuted, every count the same.
+- **EQ14 - Writes through a pointer we invented, in the narrow case:
+  tried, and closed.** The roadmap's item: compare what a function writes
+  through a pointer outside the memory we handed out, where all four runs
+  - both versions, both seeds - wrote the same page, so the pointer came
+  from the input and not from a layout or a seed; and let a write alone
+  into such a page stop counting as reading invented memory (F32). Tried
+  4 December, with the threshold set before: V0-E 0 refuted. It refuted
+  **three** true claims in the first 5000 files, all `changeport(code,
+  port, offset)` - `ptr = code + offset; *ptr++ = ...; *ptr++ = ...` -
+  at -O2 and -O3 against -O0, on "a different set of argument buffers
+  changed". With `offset` from the boundaries, the two stores land outside
+  the buffer, or one outside and one in it, and which depends on how each
+  build computes the address. F32's gate had covered this without saying
+  so: a run that wrote where we never gave it memory had left the model,
+  and every other observation of that run is the less to be trusted - not
+  only what it read there. Survival rose 68.4% -> 69.8% and five more
+  mutants fell, but V0-E's rule comes first; the change is reverted and
+  F30's rule stands as it was. What would be needed is a reason to trust
+  the pointer - that it was read, whole and unchanged, out of an input
+  buffer - which is taint tracking, and not for this stage.
 - **EQ3 - E6 and claims from decompilers.** A decompiler writes `int`
   arithmetic where the binary simply wraps; E6 makes every input on which
   that C overflows inconclusive, though the binary's behaviour there is

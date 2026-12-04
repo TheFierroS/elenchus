@@ -175,7 +175,9 @@ V0-E's rule above everything.
    66.9% -> 68.4%, five more mutants refuted in 5000 files, 0 refuted.*
 4. Writes through a pointer we invented (F30), in the narrow case where the
    pointer came straight from an input buffer and is the same in both
-   versions: tried and measured; left closed if V0-E says so.
+   versions: tried and measured; left closed if V0-E says so. *Tried 4
+   December and closed: three true claims refuted in 5000 files
+   (`docs/equivalence.md`, EQ14). Reverted.*
 
 **B. The analyst's own claims**
 
