@@ -910,6 +910,12 @@ class Machine:
         arch = _arch_of(self._uc)
         self._uc.reg_write(_registers(arch)[2], value & arch.word_mask)
 
+    def set_return_high(self, value: int) -> None:
+        """A 64-bit return's high half, in EDX, on 32-bit x86."""
+        from unicorn.x86_const import UC_X86_REG_EDX
+        if _arch_of(self._uc).bits == 32:
+            self._uc.reg_write(UC_X86_REG_EDX, value & 0xFFFF_FFFF)
+
     def bound(self, size: int) -> int:
         """Return size if it is within the sanity bound, else decline.
 

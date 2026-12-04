@@ -31,6 +31,7 @@ from __future__ import annotations
 
 from elenchus.emulation.crt import (
     CHARACTER,
+    COMPILER_HELPERS,
     FILE_OUTPUT,
     FILES,
     FORMATTED,
@@ -584,7 +585,9 @@ STUBS = _merge(BLOCK_MEMORY, ALLOCATION, CSTRING, RUNTIME_STATE, TERMINATION,
                # C9: chosen by the import census over silent claims
                FORMATTED, CHARACTER, NUMBERS, RANDOM, WIDE, FILES,
                # C9.2: the Windows API, by the census over real programs
-               WINDOWS)
+               WINDOWS,
+               # M1: 64-bit arithmetic a 32-bit compiler calls out for
+               COMPILER_HELPERS)
 
 
 def resolver(name):

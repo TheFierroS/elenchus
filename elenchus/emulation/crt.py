@@ -538,3 +538,78 @@ def write_(m) -> None:
 FILES = {"fopen": fopen, "_open": open_, "_close": close_}
 # Output, and counted as such (compare.STREAM_OUTPUT).
 FILE_OUTPUT = {"_write": write_}
+
+
+# --- compiler helpers: 64-bit arithmetic on 32-bit x86 --------------------------
+#
+# A 32-bit compiler has no instruction for a 64-bit division, so it calls a
+# helper: GCC's libgcc (__divdi3 and kin, cdecl, each 64-bit argument two
+# stack slots, the result in EDX:EAX) and MSVC's runtime (_alldiv and kin,
+# the same but stdcall: the helper pops its own 16 bytes). Their result is
+# C's: the quotient truncated toward zero, the remainder taking the
+# dividend's sign. A zero divisor raises #DE in MSVC's helper and is
+# undefined in C; INT64_MIN / -1 overflows. Both are declined rather than
+# given a value. Only on 32-bit: a 64-bit build never calls them.
+
+def _int64_args(m, count: int) -> list:
+    if _word(m) != 4:
+        raise StubDeclined("a 32-bit compiler helper called in a 64-bit run")
+    words = [m.arg(i) & 0xFFFFFFFF for i in range(2 * count)]
+    return [words[2 * i] | words[2 * i + 1] << 32 for i in range(count)]
+
+
+def _signed64(value: int) -> int:
+    value &= (1 << 64) - 1
+    return value - (1 << 64) if value >> 63 else value
+
+
+def _return64(m, value: int) -> None:
+    value &= (1 << 64) - 1
+    m.set_return(value & 0xFFFFFFFF)
+    high = getattr(m, "set_return_high", None)
+    if high is not None:
+        high(value >> 32)
+
+
+def _divide(signed: bool, remainder: bool):
+    def helper(m) -> None:
+        a, b = _int64_args(m, 2)
+        if signed:
+            a, b = _signed64(a), _signed64(b)
+        if b == 0:
+            raise StubDeclined("64-bit division by zero")
+        if signed and a == -(1 << 63) and b == -1:
+            raise StubDeclined("INT64_MIN / -1 overflows")
+        quotient = abs(a) // abs(b)
+        if (a < 0) != (b < 0):
+            quotient = -quotient
+        _return64(m, a - quotient * b if remainder else quotient)
+    return helper
+
+
+def _multiply(m) -> None:
+    a, b = _int64_args(m, 2)
+    _return64(m, a * b)
+
+
+def _stdcall(slots: int, stub):
+    def wrapped(m) -> None:
+        stub(m)
+    wrapped.stdcall_slots = slots
+    wrapped.__doc__ = stub.__doc__
+    return wrapped
+
+
+COMPILER_HELPERS = {
+    # libgcc, cdecl
+    "__divdi3": _divide(True, False),
+    "__moddi3": _divide(True, True),
+    "__udivdi3": _divide(False, False),
+    "__umoddi3": _divide(False, True),
+    # MSVC, stdcall
+    "_alldiv": _stdcall(4, _divide(True, False)),
+    "_allrem": _stdcall(4, _divide(True, True)),
+    "_aulldiv": _stdcall(4, _divide(False, False)),
+    "_aullrem": _stdcall(4, _divide(False, True)),
+    "_allmul": _stdcall(4, _multiply),
+}

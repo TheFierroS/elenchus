@@ -383,3 +383,57 @@ def test_a_claim_on_these_calls_is_judged(tmp_path, target, compiler, function):
     assert true["verdict"] == "survived", true["reason"]
     old, new = WRONG[function]
     assert verify(SOURCE.replace(old, new))["verdict"] == "refuted"
+
+
+# ------------------------------------------------------- compiler helpers (M1)
+
+
+def _call64(name, a, b):
+    """A 32-bit helper's call: each 64-bit argument two slots, low first;
+    the result EDX:EAX."""
+    mask = (1 << 64) - 1
+    slots = [a & mask & 0xFFFFFFFF, (a & mask) >> 32,
+             b & mask & 0xFFFFFFFF, (b & mask) >> 32]
+    m = Machine(slots, word=4)
+    high = []
+    m.set_return_high = high.append
+    STUBS[name](m)
+    return m.returned | high[0] << 32
+
+
+def _c_division(a, b):
+    q = abs(a) // abs(b)
+    return -q if (a < 0) != (b < 0) else q
+
+
+@pytest.mark.parametrize("a, b", [(7, 2), (-7, 2), (7, -2), (-7, -2),
+                                  (1 << 40, 3), (-(1 << 62), 12345),
+                                  (0x7FFF_FFFF_FFFF_FFFF, 1 << 32)])
+def test_64_bit_division_truncates_toward_zero_as_c_does(a, b):
+    mask = (1 << 64) - 1
+    q = _c_division(a, b)
+    for name in ("__divdi3", "_alldiv"):
+        assert _call64(name, a, b) == q & mask
+    for name in ("__moddi3", "_allrem"):
+        assert _call64(name, a, b) == (a - q * b) & mask
+    ua, ub = a & mask, b & mask
+    for name in ("__udivdi3", "_aulldiv"):
+        assert _call64(name, ua, ub) == ua // ub
+    for name in ("__umoddi3", "_aullrem"):
+        assert _call64(name, ua, ub) == ua % ub
+    assert _call64("_allmul", a, b) == (a * b) & mask
+
+
+def test_64_bit_helpers_decline_what_has_no_value():
+    for name in ("__divdi3", "_alldiv", "__udivdi3", "__umoddi3"):
+        with pytest.raises(StubDeclined):
+            _call64(name, 5, 0)
+    with pytest.raises(StubDeclined):
+        _call64("__divdi3", -(1 << 63), -1)
+    with pytest.raises(StubDeclined):
+        STUBS["__divdi3"](Machine([1, 0, 1, 0], word=8))     # 64-bit run
+
+
+def test_msvcs_helpers_pop_their_arguments_and_gccs_do_not():
+    assert STUBS["_alldiv"].stdcall_slots == 4
+    assert not hasattr(STUBS["__divdi3"], "stdcall_slots")
