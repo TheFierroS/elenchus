@@ -225,9 +225,12 @@ families, each built on one tested core rather than one stub per name:
 |---|---|---|
 | block memory | memcpy, memmove, memset, memcmp, and the `__builtin_` and bcopy/bzero spellings | copy / fill / compare a byte range |
 | C string | strlen, strcpy, strncpy, strcat, strcmp, strncmp, strchr, strrchr, strstr, strdup | a NUL-terminated byte range |
-| character | toupper, tolower, isdigit, isalpha, isspace, ... | a one-byte table |
-| number/text | atoi, atol, strtol, strtoul | parse an integer from text |
+| character | toupper, tolower, isdigit, isalpha, isspace, ... | a one-byte table (C9: the C locale's, Microsoft's class bits) |
+| number/text | atoi, atol, strtol, strtoul | parse an integer from text (C9; `long` is 32 bits on Windows) |
 | allocation | malloc, calloc, realloc, free, aligned variants | a deterministic arena |
+| formatted output | sprintf, vsprintf, _snprintf, _vsnprintf, _vscprintf | one format core: d i o u x X c s, flags, width, precision; anything else declines |
+| random | rand, srand | Microsoft's generator, seeded with 1 |
+| files | fopen, _open, _close, _write | a file system with no files: opening fails with ENOENT; handles 0-2 exist |
 
 A family's core is written and tested once against the C standard; each
 member is a few lines on top, and each member still gets its own test. This

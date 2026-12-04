@@ -258,12 +258,52 @@ it would add against what it could break:
    stubs for evidence mode and recorded fakes for exploration, each under
    the stub rules of `docs/verifier.md`. Speakeasy (MIT) is a reference
    for behaviour, never a source of verdicts.
+   In steps. (9.1) What does not wait for the count: a Windows API stub
+   pops its own arguments on 32-bit (stdcall) - the lock stubs did not,
+   and would have left a 32-bit caller's stack four bytes a slot out - and
+   a stub reads Win64's stack arguments past the fourth; and the C
+   runtime gaps the import census over V0-E's silent claims named
+   (`experiments/import_census.py` counts real binaries' imports; over
+   AnghaBench only 47 of 855 functions were held up by an import at all):
+   sprintf and its kin, the C locale's character classes, strtol and
+   atoi, rand and srand, wcslen, a file system with no files. *Done 4
+   December (`elenchus/emulation/crt.py`); the smoke test, 0 refuted on
+   both targets, true claims surviving 570 -> 585 (x86-64) and 600 -> 620
+   (x86), mutants refuted 58 -> 61 and 57 -> 60.* (9.2) The Windows API
+   functions themselves, in the order the census over the real programs
+   of a Windows installation ranks them.
+
+**M. Modern protections** (added 4 December)
+
+What protected programs and current malware do to an analyst, and what
+each asks of Elenchus. Running a function rather than reading it already
+answers control-flow flattening, opaque predicates and MBA expressions -
+a claim states what the function computes, however it computes it, and
+proving a deobfuscated function equal to its obfuscated original is a use
+no static tool offers. What it does not yet answer:
+
+- M1. Anti-analysis instructions - `rdtsc`, `cpuid`, `int 2d`, `sidt` -
+  and direct system calls (`syscall`, `int 2e`): a binary that can tell
+  an emulator from a machine may behave differently in each, and the
+  claim is about the machine. Each such instruction makes the input
+  inconclusive, named, as `in` and `out` already do (E10). First, being
+  small and on the side of never being wrong.
+- M2. The process's own structures: TEB and PEB, the loader's module list,
+  the export tables of the system DLLs - what code walks to find an API by
+  a hash of its name instead of importing it. Resolved to the same stubs.
+- M3. A memory dump as the binary: a packed program's code exists only
+  once it has unpacked itself, so the analyst's dump (x64dbg, Scylla) is
+  loaded at its base.
+- VM-based protectors (VMProtect, Themida) run as they are, the
+  interpreter and all; how far the instruction budget takes them is
+  measured, not assumed.
 
 **D. Proof**
 
 10. Two examples, solved end to end from the command line and written up
     (after C9: a crackme and a malware sample call the Windows API on
-    nearly every path):
+    nearly every path), and a third: an obfuscated function (MBA,
+    flattened control flow) proved equal to its plain C:
     a crackme - its key check claimed in C, verified, then used to make a
     key - and a malware string decoder - claimed in C, verified, then run
     over every encoded string. A harmless decoder of our own first, a
