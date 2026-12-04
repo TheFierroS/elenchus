@@ -40,6 +40,7 @@ from elenchus.emulation.crt import (
     runtime_state,
 )
 from elenchus.emulation.harness import StubDeclined
+from elenchus.emulation.winapi import WINDOWS
 
 
 def memcpy(m) -> None:
@@ -581,7 +582,9 @@ STUBS = _merge(BLOCK_MEMORY, ALLOCATION, CSTRING, RUNTIME_STATE, TERMINATION,
                STREAM_OUTPUT,
                LOCKS,
                # C9: chosen by the import census over silent claims
-               FORMATTED, CHARACTER, NUMBERS, RANDOM, WIDE, FILES)
+               FORMATTED, CHARACTER, NUMBERS, RANDOM, WIDE, FILES,
+               # C9.2: the Windows API, by the census over real programs
+               WINDOWS)
 
 
 def resolver(name):

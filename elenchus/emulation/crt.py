@@ -459,7 +459,7 @@ NUMBERS = {
 # --- rand: the C runtime's own generator ------------------------------------
 
 def _random_state(m) -> dict:
-    state = m.arena.runtime_state
+    state = m.arena.state
     state.setdefault("rand", 1)        # as if srand(1), C 7.20.2.2
     return state
 

@@ -762,11 +762,17 @@ class Arena:
         # table - so a function that reads one twice in a run sees the same
         # location, and one that stores into it reads back what it stored.
         self.runtime_state = {}
+        # Other state a stub keeps for the run - rand's seed, the Windows
+        # last-error value - that is not an address (C9).
+        self.state = {}
 
-    def allocate(self, size):
+    def allocate(self, size, align=ALIGN):
         if size == 0:
             size = 1              # malloc(0) returns a unique, freeable pointer
-        address = self.next
+        # VirtualAlloc hands out whole pages at 64 KiB boundaries; everything
+        # else, malloc's 16. Rounding up only skips address space.
+        address = (self.next + align - 1) & ~(align - 1)
+        self.next = address
         stride = (size + ALIGN - 1) & ~(ALIGN - 1)
         if address + stride > self.arch.arena_end:
             raise StubDeclined("arena exhausted")
@@ -857,6 +863,10 @@ class Machine:
     def word(self) -> int:
         """Bytes in a pointer: 8 on x86-64, 4 on x86."""
         return _arch_of(self._uc).word
+
+    @property
+    def arch(self) -> Arch:
+        return _arch_of(self._uc)
 
     def _reach(self, address: int, size: int, kind: str = "read") -> None:
         """Make [address, address+size) touchable, by the run's own rule.
@@ -1226,7 +1236,14 @@ def _run_in(uc, loader, address, placement, args, seed, budget, stub_resolver,
     trap_page = arch.trap_base & ~(PAGE - 1)
     trap_pages = ((max(loader.traps, default=arch.trap_base) - trap_page)
                   // PAGE + 1) * PAGE
+    if trap_page + trap_pages > arch.dynamic_trap_base:
+        raise ValueError("more imports than the trap pages hold")
     uc.mem_map(trap_page, trap_pages)
+    # The traps GetProcAddress hands out (winapi.dynamic_trap), a page of
+    # them for every 256 names.
+    from elenchus.emulation.winapi import dynamic_name, dynamic_names
+    dynamic_pages = (16 * len(dynamic_names()) // PAGE + 1) * PAGE
+    uc.mem_map(arch.dynamic_trap_base, dynamic_pages)
     # Everything mapped above is the run's own, set up before the call. A
     # stub's reads and writes must not try to map it again (F38).
     premapped = (
@@ -1234,6 +1251,7 @@ def _run_in(uc, loader, address, placement, args, seed, budget, stub_resolver,
         (arch.stack_top - arch.stack_size, arch.stack_top),
         (arch.sentinel & ~(PAGE - 1), (arch.sentinel & ~(PAGE - 1)) + PAGE),
         (trap_page, trap_page + trap_pages),
+        (arch.dynamic_trap_base, arch.dynamic_trap_base + dynamic_pages),
     ) + tuple((extra_base, extra_base + len(extra_image))
               for extra_base, extra_image in extras)
 
@@ -1390,6 +1408,9 @@ def _run_in(uc, loader, address, placement, args, seed, budget, stub_resolver,
         # here and either run a stub in the emulator's place, or end the run
         # naming the import.
         name = loader.traps.get(addr)
+        if name is None and (arch.dynamic_trap_base <= addr
+                             < arch.dynamic_trap_base + dynamic_pages):
+            name = dynamic_name(arch, addr)
         if name is None:
             return
         stub = stub_resolver(name) if stub_resolver else None

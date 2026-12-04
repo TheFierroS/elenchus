@@ -42,3 +42,16 @@ def test_the_regions_do_not_overlap_and_lie_in_user_space():
         assert end <= start
     assert regions[-1][1] <= X64.user_space_end
     assert X64.sentinel < X64.null_guard and X64.trap_base < X64.null_guard
+
+
+def test_the_system_dlls_and_the_dynamic_traps_sit_apart_from_everything():
+    """C9.2: where GetModuleHandle says a DLL is, and where GetProcAddress's
+    traps are, overlap nothing a run maps for itself."""
+    from elenchus.emulation.arch import X86
+    from elenchus.emulation.winapi import MODULE_STRIDE, MODULES
+    for arch in (X64, X86):
+        top = arch.module_base + len(MODULES) * MODULE_STRIDE[arch.bits]
+        assert top <= arch.user_space_end
+        assert not any(start < top and arch.module_base < end
+                       for start, end in arch.regions()[1:])
+        assert arch.trap_base < arch.dynamic_trap_base < arch.null_guard

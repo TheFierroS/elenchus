@@ -34,6 +34,15 @@ class Arch:
     arena_base: int           # the allocator's region
     arena_end: int
     fill_bits: int            # a fill word is below 2**fill_bits
+    # Where the system DLLs a program asks for by name are said to be
+    # loaded (GetModuleHandle, LoadLibrary; elenchus/emulation/winapi.py).
+    module_base: int = 0
+
+    @property
+    def dynamic_trap_base(self) -> int:
+        """The traps GetProcAddress hands out, one per stub by name, past
+        every import's trap (which must end below it)."""
+        return self.trap_base + 0x8000
 
     @property
     def word(self) -> int:
@@ -86,6 +95,7 @@ X64 = Arch(
     # Below user space's end, so a fill word read as a pointer leads where
     # a process could map (EQ5, F48).
     fill_bits=47,
+    module_base=0x0000_7FF8_0000_0000,   # above the stack, below 2**47
 )
 
 
@@ -111,6 +121,7 @@ X86 = Arch(
     # A fill word read as a pointer leads below 2 GiB, where a process
     # could map, as X64's leads below 2**47.
     fill_bits=31,
+    module_base=0x7700_0000,             # where Windows puts system DLLs
 )
 
 # By the PE header's Machine field.
