@@ -294,6 +294,7 @@ class Loader:
         # binaries, retaining every pefile object leaked gigabytes (F20). The
         # raw bytes are a few MB and are all write_sections ever reads.
         self._header = bytes(pe.header)
+        self._image = None
         self._sections = [
             (section.VirtualAddress, section.get_data())
             for section in pe.sections
@@ -342,6 +343,21 @@ class Loader:
                 traps[trap] = name
                 index += 1
         return slots, traps
+
+    def image(self) -> bytes:
+        """The mapped image as write_sections leaves it: header, sections and
+        import slots, zeros elsewhere. Built once per loader, so each run
+        maps a copy rather than writing every section again."""
+        if self._image is None:
+            image = bytearray(self.size)
+            image[0:len(self._header)] = self._header
+            for virtual_address, data in self._sections:
+                image[virtual_address:virtual_address + len(data)] = data
+            for slot, (_dll, _name, trap) in self.slots.items():
+                offset = slot - self.base
+                image[offset:offset + 8] = struct.pack("<Q", trap)
+            self._image = bytes(image[:self.size])
+        return self._image
 
     def write_sections(self, uc) -> None:
         """Copy the headers and every section into an emulator's memory, then
@@ -444,6 +460,23 @@ def _stack_garbage(seed: int) -> bytes:
         block = random.Random(f"elenchus-stack-{seed}").randbytes(STACK_SIZE)
         _STACK_BLOCKS[seed] = block
     return block
+
+
+def _map_copy(uc, address: int, content: bytes) -> None:
+    """Map a fresh, writable copy of content at address.
+
+    The copy is the run's own memory: Unicorn reads and writes it in place,
+    so it is kept on the emulator object and lives exactly as long."""
+    import ctypes
+
+    from unicorn import UC_PROT_ALL
+
+    buffer = ctypes.create_string_buffer(content, len(content))
+    uc.mem_map_ptr(address, len(content), UC_PROT_ALL, ctypes.addressof(buffer))
+    keep = getattr(uc, "_elenchus_memory", None)
+    if keep is None:
+        keep = uc._elenchus_memory = []
+    keep.append(buffer)
 
 
 def _fill_seed_for(address: int, seed: int, input_variant: int = 0) -> int:
@@ -993,19 +1026,21 @@ def _run_in(uc, loader, address, placement, args, seed, budget, stub_resolver,
         UC_X86_REG_RSP,
     )
 
-    uc.mem_map(loader.base, loader.size)
-    loader.write_sections(uc)
+    # The image and the stack are mapped over copies of bytes made once - the
+    # loaded image, the seed's garbage - instead of mapped empty and written
+    # into: the same bytes, without Unicorn zeroing a megabyte and then
+    # copying another over it, for every run (19 s of 174 in a profile).
+    _map_copy(uc, loader.base, loader.image())
     for variable_address, content in globals_in:
         uc.mem_write(variable_address, bytes(content))
 
-    uc.mem_map(STACK_TOP - STACK_SIZE, STACK_SIZE)
+    _map_copy(uc, STACK_TOP - STACK_SIZE, _stack_garbage(seed))
     # The stack is uninitialised memory: a function that reads a local it
     # never wrote reads whatever was there. Unicorn zero-fills a fresh
     # mapping, which is the same in both seeds, so the two-seed check could
     # not see such a read at all (F22). Filling it from the seed makes a
     # garbage-dependent result differ between the seeds, which is exactly
     # what the check excludes.
-    uc.mem_write(STACK_TOP - STACK_SIZE, _stack_garbage(seed))
     uc.mem_map(SENTINEL & ~(PAGE - 1), PAGE)
     # The trap page holds no code; a call to an import lands here and is caught
     # by the code hook before it can execute. Mapping it keeps that a caught

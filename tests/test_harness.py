@@ -786,3 +786,50 @@ def test_an_initialisers_census_is_not_the_functions(fixture):
     assert out.calls == ("strlen",)
     assert out.first_wild is None
     assert out.allocations == ()
+
+
+# Speed (stage 2): a run maps copies of bytes made once.
+
+
+def test_the_prepared_image_is_what_writing_the_sections_leaves():
+    """Each run maps a copy of Loader.image() instead of writing every
+    section into an empty mapping; the bytes must be the same, import
+    slots and all."""
+    from unicorn import UC_ARCH_X86, UC_MODE_64, Uc
+    loader = Loader(FIXTURES / "cases_O3.dll")
+    uc = Uc(UC_ARCH_X86, UC_MODE_64)
+    uc.mem_map(loader.base, loader.size)
+    loader.write_sections(uc)
+    assert bytes(uc.mem_read(loader.base, loader.size)) == loader.image()
+    assert loader.image() is loader.image()          # built once
+
+
+def test_a_run_writes_its_own_copy_not_the_loader_s(fixture):
+    """The mapped copy is the run's: what one run writes into the image is
+    not there for the next."""
+    loader, sigs = fixture
+    before = loader.image()
+    f = sigs["add3"]
+    run(loader, f.address, placement(f.abi), [7, 5, 2], budget=50_000)
+    assert loader.image() == before
+
+
+def test_a_mapped_copy_holds_the_bytes_and_takes_writes():
+    """The stack is mapped over a copy of the seed's garbage: it reads as
+    that garbage (F22), takes the run's writes, and the block it was copied
+    from stays as it was for the next run."""
+    from unicorn import UC_ARCH_X86, UC_MODE_64, Uc
+
+    from elenchus.emulation.harness import (
+        STACK_SIZE,
+        STACK_TOP,
+        _map_copy,
+        _stack_garbage,
+    )
+    uc = Uc(UC_ARCH_X86, UC_MODE_64)
+    _map_copy(uc, STACK_TOP - STACK_SIZE, _stack_garbage(3))
+    low = STACK_TOP - STACK_SIZE
+    assert bytes(uc.mem_read(low, 64)) == _stack_garbage(3)[:64]
+    uc.mem_write(low, b"\0" * 8)
+    assert bytes(uc.mem_read(low, 8)) == b"\0" * 8
+    assert _stack_garbage(3)[:8] != b"\0" * 8
