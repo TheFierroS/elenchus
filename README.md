@@ -113,6 +113,32 @@ input that shows it. Declare the globals it uses as it names them
 is that variable, with no `--variable` needed. Functions the pseudocode
 calls do not build yet (`docs/equivalence.md`, EQ15, EQ16).
 
+## Before a claim: running a function
+
+`elenchus run` calls one function with the arguments you give it and shows
+what it did - no claim, no verdict:
+
+```sh
+elenchus run lib.dll 0x1400013a0 str:hello,World --returns void
+```
+```
+function   0x1400013a0 in lib.dll
+arguments  str:hello,World
+status     completed, 108 instructions
+argument 1 at 0x200000100000
+  before   68 65 6c 6c 6f 2c 57 6f 72 6c 64 00  hello,World.
+  after    48 45 4c 4c 4f 2c 57 4f 52 4c 44 00  HELLO,WORLD.
+```
+
+Arguments are integers (`5`, `-1`, `0x10`), floats (`f64:1.5`,
+`f32:1.5`) and buffers (`str:TEXT`, `hex:00ff10`, `buf:64`); `--global
+ADDRESS=HEX` sets a global first. It shows the return and where a returned
+pointer leads, what changed in the buffers and the globals, the C runtime
+calls and allocations. Each function runs twice, with the stack and any
+memory nobody gave it filled differently; if the two runs disagree it
+says UNSTABLE, because the answer rests on bytes that were never given.
+`--json` gives everything.
+
 ## What "survived" means, and what it does not
 
 A survival means no input Elenchus tried showed a difference. It tries

@@ -42,6 +42,7 @@ from elenchus.evaluation.store import (
     task_params,
 )
 from elenchus.evaluation.task import retrieval_task
+from elenchus.explore import add_parser as add_run_parser
 from elenchus.extract.ghidra import (
     extract_blocks,
     extract_calls,
@@ -496,6 +497,7 @@ def build_parser():
     add_replay_parser(sub)
     add_measure_parsers(sub)
     add_d0_parser(sub)
+    add_run_parser(sub)
 
     v0 = sub.add_parser(
         "verify-v0",

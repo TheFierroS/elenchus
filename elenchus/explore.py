@@ -1,0 +1,404 @@
+"""`elenchus run`: one function, run once, and what it did (exploration).
+
+Before there is a claim to test there is a question: what does this
+function do with these arguments? `elenchus run` calls the function at an
+address with the arguments given - integers, floats, and buffers whose
+bytes are given - in the same emulator the verifier uses, with the same C
+runtime stubs, and reports what it produced: the return value, what it
+wrote into the buffers and the image's globals, the runtime calls it made,
+the memory it allocated. Nothing is compared and nothing is judged; this
+is the exploration mode, kept apart from verification (docs/roadmap.md).
+
+The run is made twice, with the stack's garbage and every byte nobody gave
+filled from two seeds, as the verifier's two seeds are. Where the two runs
+differ, the result rests on memory the function was never given - an
+uninitialised local, a buffer read past its end - and the report says so
+rather than show one of them as the answer.
+"""
+
+import hashlib
+import json
+import struct
+import sys
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from elenchus import targets
+
+SCHEMA = "elenchus.run/1"
+SEEDS = (1, 2)
+DEFAULT_BUDGET = 5_000_000
+POINTEE_LIMIT = 256       # bytes shown of what a returned pointer points at
+SHOWN = 64                # bytes of a buffer shown in the text summary
+
+EXIT_COMPLETED = 0
+EXIT_NOT_COMPLETED = 1    # the run faulted, ran out, or met an import it
+#                           has no stub for
+EXIT_ERROR = 2
+
+
+class BadArgument(ValueError):
+    """An argument the command line cannot turn into a value."""
+
+
+@dataclass
+class Argument:
+    text: str             # as given
+    kind: str             # int, float, buffer
+    value: int = 0        # the register's value: the integer, the float's
+    #                       bits, or the buffer's address
+    size: int = 8         # float: 4 or 8
+    given: bytes = b""    # a buffer's bytes before the call
+
+
+@dataclass
+class Report:
+    binary: Path
+    address: int
+    arguments: list
+    returns: str
+    runs: list = field(default_factory=list)      # one Outcome per seed
+
+
+def parse_argument(text: str, index: int) -> Argument:
+    """One argument as the command line gives it.
+
+    5, -1, 0x10        an integer, in a register or stack slot
+    f64:1.5, f32:1.5   a double or a float, in an XMM register or a slot
+    str:hello          a buffer holding the text and its NUL
+    hex:00ff10         a buffer holding these bytes
+    buf:64             a buffer of 64 zero bytes
+    """
+    from elenchus.emulation.inputs import BUFFER_BASE, BUFFER_STRIDE
+
+    prefix, sep, rest = text.partition(":")
+    address = BUFFER_BASE + (index + 1) * BUFFER_STRIDE
+    try:
+        if not sep:
+            return Argument(text, "int", int(text, 0))
+        if prefix in ("f64", "double"):
+            bits = struct.unpack("<Q", struct.pack("<d", float(rest)))[0]
+            return Argument(text, "float", bits, 8)
+        if prefix in ("f32", "float"):
+            bits = struct.unpack("<I", struct.pack("<f", float(rest)))[0]
+            return Argument(text, "float", bits, 4)
+        if prefix == "str":
+            return Argument(text, "buffer", address,
+                            given=rest.encode("utf-8") + b"\0")
+        if prefix == "hex":
+            return Argument(text, "buffer", address,
+                            given=bytes.fromhex(rest.replace(" ", "")))
+        if prefix == "buf":
+            size = int(rest, 0)
+            if not 0 < size <= BUFFER_STRIDE:
+                raise ValueError(f"a buffer of 1 to {BUFFER_STRIDE} bytes")
+            return Argument(text, "buffer", address, given=bytes(size))
+    except ValueError as e:
+        raise BadArgument(f"argument {index + 1} ({text!r}): {e}") from e
+    raise BadArgument(f"argument {index + 1} ({text!r}): unknown kind "
+                      f"{prefix!r}; use an integer, f64:, f32:, str:, hex: "
+                      "or buf:")
+
+
+RETURNS = {"int": {"kind": "int", "size": 8, "signed": True},
+           "double": {"kind": "float", "size": 8},
+           "float": {"kind": "float", "size": 4},
+           "void": {"kind": "void", "size": 0}}
+
+
+def _abi(arguments, returns: str) -> dict:
+    params = []
+    for a in arguments:
+        if a.kind == "float":
+            params.append({"kind": "float", "size": a.size})
+        elif a.kind == "buffer":
+            params.append({"kind": "pointer", "size": 8})
+        else:
+            params.append({"kind": "int", "size": 8, "signed": True})
+    return {"params": params, "return": RETURNS[returns]}
+
+
+def run_function(binary, address: int, texts, returns: str = "int",
+                 budget: int = DEFAULT_BUDGET, globals_in=(),
+                 target: str = targets.DEFAULT) -> Report:
+    """Run the function once per seed and keep what each run produced."""
+    from elenchus.claims.verify import loader
+    from elenchus.emulation.harness import run
+
+    kind = targets.get(target)
+    binary = Path(binary)
+    if not binary.is_file():
+        raise FileNotFoundError(f"no binary at {binary}")
+    image = loader(binary, kind.name)
+    if not image.base <= address < image.base + image.size:
+        raise ValueError(f"address {address:#x} is outside the image "
+                         f"({image.base:#x}-{image.base + image.size:#x})")
+    arguments = [parse_argument(t, i) for i, t in enumerate(texts)]
+    place = kind.placement(_abi(arguments, returns))
+    memory = tuple((a.value, a.given) for a in arguments if a.kind == "buffer")
+    report = Report(binary, address, arguments, returns)
+    for seed in SEEDS:
+        report.runs.append(run(
+            image, address, place, [a.value for a in arguments], seed=seed,
+            budget=budget, stub_resolver=kind.stubs, memory_in=memory,
+            globals_in=tuple(globals_in),
+            # The whole image back, to see every global it wrote, the
+            # stubs' writes included.
+            globals_out=((image.base, image.size),),
+            read_return=POINTEE_LIMIT))
+    return report
+
+
+# --- what a run produced -------------------------------------------------------
+
+def _changed(before: bytes, after: bytes) -> list:
+    """[start, end) ranges where the two differ."""
+    ranges, start = [], None
+    for i, (x, y) in enumerate(zip(before, after)):
+        if x != y and start is None:
+            start = i
+        elif x == y and start is not None:
+            ranges.append([start, i])
+            start = None
+    if start is not None:
+        ranges.append([start, len(before)])
+    return ranges
+
+
+def _page_bytes(outcome, start: int, size: int, initial: bytes) -> bytes:
+    """What [start, start+size) held when the function returned: the
+    written pages where it wrote, what it was given elsewhere."""
+    from elenchus.emulation.harness import PAGE
+    out = bytearray(initial)
+    for offset in range(size):
+        page = (start + offset) & ~(PAGE - 1)
+        if page in outcome.writes:
+            out[offset] = outcome.writes[page][(start + offset) - page]
+    return bytes(out)
+
+
+def _buffers(report, outcome) -> list:
+    out = []
+    for i, a in enumerate(report.arguments):
+        if a.kind != "buffer":
+            continue
+        after = _page_bytes(outcome, a.value, len(a.given), a.given)
+        end = a.value + len(a.given)
+        beyond = [[addr - a.value, addr - a.value + size]
+                  for addr, size in outcome.write_ranges
+                  if a.value <= addr < a.value + 0x10_0000 and addr + size > end]
+        out.append({"argument": i + 1, "address": f"{a.value:#x}",
+                    "given": a.given.hex(), "after": after.hex(),
+                    "changed": _changed(a.given, after),
+                    "written_past_the_end": beyond})
+    return out
+
+
+def _globals(report, outcome, image) -> list:
+    """The image's bytes it changed, run together."""
+    before = image.image()
+    after = outcome.globals[0] if outcome.globals else before
+    out = []
+    for start, end in _changed(before, after):
+        out.append({"address": f"{image.base + start:#x}",
+                    "before": before[start:end].hex(),
+                    "after": after[start:end].hex()})
+    return out
+
+
+def _points_to(report, outcome, image) -> dict | None:
+    rax = outcome.ret_int
+    for i, a in enumerate(report.arguments):
+        if a.kind == "buffer" and a.value <= rax < a.value + max(1, len(a.given)):
+            return {"argument": i + 1, "offset": rax - a.value}
+    if outcome.ret_pointee is not None:
+        return {"read_only_data": outcome.ret_pointee.decode("latin-1")}
+    from elenchus.emulation.harness import ARENA_BASE, ARENA_END, PAGE
+    if ARENA_BASE <= rax < ARENA_END:
+        # A block it allocated: what it wrote there, through the first NUL.
+        page = outcome.writes.get(rax & ~(PAGE - 1))
+        held = page[rax & (PAGE - 1):][:POINTEE_LIMIT] if page else b""
+        nul = held.find(b"\0")
+        return {"allocated": (held[:nul + 1] if nul >= 0 else held).hex()}
+    if image.base <= rax < image.base + image.size:
+        return {"image_offset": rax - image.base}
+    return None
+
+
+def _return(report, outcome, image) -> dict:
+    if report.returns == "void":
+        return {}
+    if report.returns in ("double", "float"):
+        bits = outcome.ret_float_bits
+        value = (struct.unpack("<d", struct.pack("<Q", bits))[0]
+                 if report.returns == "double" else
+                 struct.unpack("<f", struct.pack("<I", bits & 0xFFFFFFFF))[0])
+        return {"xmm0": value}
+    rax = outcome.ret_int & 0xFFFF_FFFF_FFFF_FFFF
+    low = rax & 0xFFFF_FFFF
+    return {"rax": f"{rax:#x}",
+            "int64": rax - (1 << 64) if rax >> 63 else rax,
+            "int32": low - (1 << 32) if low >> 31 else low,
+            "points_to": _points_to(report, outcome, image)}
+
+
+def _one(report, outcome, image) -> dict:
+    run = {"status": outcome.status.value, "detail": outcome.detail,
+           "instructions": outcome.instructions}
+    if outcome.status.value != "completed":
+        run["calls"] = list(outcome.calls)
+        return run
+    run.update(returns=_return(report, outcome, image),
+               buffers=_buffers(report, outcome),
+               globals=_globals(report, outcome, image),
+               calls=list(outcome.calls),
+               allocations=list(outcome.allocations),
+               read_memory_never_given=outcome.read_invented)
+    return run
+
+
+def as_json(report: Report) -> dict:
+    from elenchus.claims.verify import loader
+    image = loader(report.binary)
+    runs = [_one(report, o, image) for o in report.runs]
+    # What both seeds agree on is the function's; what they do not, rests
+    # on bytes nobody gave it.
+    stable = all(r == runs[0] for r in runs[1:])
+    digest = hashlib.sha256(report.binary.read_bytes()).hexdigest()
+    return {
+        "schema": SCHEMA,
+        "binary": {"name": report.binary.name, "sha256": digest},
+        "address": f"{report.address:#x}",
+        "arguments": [{"given": a.text, "kind": a.kind,
+                       **({"address": f"{a.value:#x}", "bytes": a.given.hex()}
+                          if a.kind == "buffer" else {"value": a.value})}
+                      for a in report.arguments],
+        "seeds": list(SEEDS),
+        "stable": stable,
+        "result": runs[0],
+        **({} if stable else {"other_seed": runs[1:]}),
+    }
+
+
+# --- the command ---------------------------------------------------------------
+
+def _shown(data: bytes) -> str:
+    part = data[:SHOWN]
+    text = "".join(chr(b) if 32 <= b < 127 else "." for b in part)
+    more = f" (+{len(data) - SHOWN} bytes)" if len(data) > SHOWN else ""
+    return f"{part.hex(' ')}  {text}{more}"
+
+
+def summary(result: dict) -> str:
+    r = result["result"]
+    args = ", ".join(a["given"] for a in result["arguments"]) or "none"
+    lines = [f"function   {result['address']} in {result['binary']['name']}",
+             f"arguments  {args}",
+             f"status     {r['status']}"
+             + (f": {r['detail']}" if r.get("detail") else "")
+             + f", {r['instructions']} instructions"]
+    if r["status"] == "completed":
+        ret = r["returns"]
+        if "rax" in ret:
+            line = f"returns    {ret['rax']} ({ret['int64']}; as int32 {ret['int32']})"
+            points = ret.get("points_to")
+            if points and "argument" in points:
+                line += f" -> argument {points['argument']} + {points['offset']}"
+            elif points and "read_only_data" in points:
+                line += f" -> {points['read_only_data'].rstrip(chr(0))!r}"
+            elif points and "allocated" in points:
+                held = bytes.fromhex(points["allocated"]).rstrip(b"\0")
+                line += f" -> a block it allocated: {_shown(held)}"
+            elif points:
+                line += f" -> the image + {points['image_offset']:#x}"
+            lines.append(line)
+        elif "xmm0" in ret:
+            lines.append(f"returns    {ret['xmm0']!r}")
+        for b in r["buffers"]:
+            lines.append(f"argument {b['argument']} at {b['address']}")
+            before, after = bytes.fromhex(b["given"]), bytes.fromhex(b["after"])
+            if b["changed"]:
+                lines.append(f"  before   {_shown(before)}")
+                lines.append(f"  after    {_shown(after)}")
+            else:
+                lines.append("  unchanged")
+            if b["written_past_the_end"]:
+                lines.append(f"  written past the bytes given: "
+                             f"{b['written_past_the_end']}")
+        for g in r["globals"]:
+            lines.append(f"global     {g['address']}: {g['before']} -> {g['after']}")
+        if r["calls"]:
+            lines.append(f"calls      {', '.join(r['calls'])}")
+        if r["allocations"]:
+            lines.append(f"allocated  {r['allocations']} bytes")
+        if r["read_memory_never_given"]:
+            lines.append("note       it read memory it was never given; what "
+                         "it read there was invented")
+    elif r.get("calls"):
+        lines.append(f"calls      {', '.join(r['calls'])}")
+    if not result["stable"]:
+        lines.append("UNSTABLE   the two seeds gave different results: it "
+                     "depends on memory nobody gave it (an uninitialised "
+                     "local, a read past a buffer); --json shows both")
+    return "\n".join(lines)
+
+
+def _address(text):
+    try:
+        return int(text, 0)
+    except ValueError as e:
+        raise ValueError(f"not an address: {text!r}") from e
+
+
+def _global(text):
+    import argparse
+    where, sep, data = text.partition("=")
+    try:
+        return int(where, 0), bytes.fromhex(data)
+    except ValueError:
+        raise argparse.ArgumentTypeError(
+            f"expected ADDRESS=HEX, got {text!r}") from None
+
+
+def cmd_run(args) -> int:
+    try:
+        report = run_function(args.binary, _address(args.address), args.args,
+                              returns=args.returns, budget=args.budget,
+                              globals_in=args.set_global, target=args.target)
+        result = as_json(report)
+    except (OSError, ValueError) as e:
+        print(f"elenchus run: {e}", file=sys.stderr)
+        return EXIT_ERROR
+    if args.out:
+        Path(args.out).write_text(json.dumps(result, indent=1) + "\n")
+    print(json.dumps(result, indent=1) if args.json else summary(result))
+    return (EXIT_COMPLETED if result["result"]["status"] == "completed"
+            else EXIT_NOT_COMPLETED)
+
+
+def add_parser(sub):
+    about = "run one function with given arguments and show what it did"
+    p = sub.add_parser(
+        "run", help=about,
+        description=about.capitalize() + ". Arguments: an integer (5, -1, "
+        "0x10), f64:1.5 or f32:1.5, str:TEXT (a buffer with the text and "
+        "its NUL), hex:00ff10 (a buffer with these bytes), buf:64 (64 zero "
+        "bytes). Exit status: 0 the run completed, 1 it did not, 2 error.")
+    p.add_argument("binary", help="the binary (a PE DLL or EXE)")
+    p.add_argument("address", help="the function's address, e.g. 0x140001230")
+    p.add_argument("args", nargs="*", metavar="ARG",
+                   help="the arguments, in order")
+    p.add_argument("--returns", choices=sorted(RETURNS), default="int",
+                   help="how to read the return: RAX (int, the default), "
+                        "XMM0 (double, float), or nothing (void)")
+    p.add_argument("--global", dest="set_global", action="append", default=[],
+                   type=_global, metavar="ADDRESS=HEX",
+                   help="set the image's bytes at ADDRESS before the call; "
+                        "repeat for each")
+    p.add_argument("--budget", type=int, default=DEFAULT_BUDGET,
+                   help=f"instructions at most (default: {DEFAULT_BUDGET})")
+    p.add_argument("--target", default=targets.DEFAULT, choices=targets.NAMES)
+    p.add_argument("--json", action="store_true",
+                   help="print the full result as JSON")
+    p.add_argument("--out", default=None, help="also write the JSON here")
+    p.set_defaults(func=cmd_run)
