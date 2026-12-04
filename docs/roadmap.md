@@ -190,11 +190,14 @@ V0-E's rule above everything.
    claims) is settled here.
    *Done 4 December: `--dialect ghidra|hexrays`, and EQ3 settled - a
    dialect's claim is read with the machine's arithmetic, a C claim as C
-   (`docs/equivalence.md`, EQ15). D0's runner is `elenchus verify-d0`;
-   its first run is due on a machine with Ghidra.*
+   (`docs/equivalence.md`, EQ15). D0's runner is `elenchus verify-d0`.
+   First run, 500 files: 0 refuted, 71 of the 82 claims that built
+   survived; 96 did not build, most for an undeclared `DAT_` global.*
 6. The variable map from the claim's own names: a global called
    `DAT_140003010` or `g_140003010` is the binary's variable at that
    address, with no `--variable` to type.
+   *Done 4 December (EQ16); `verify-d0` also declares the globals with
+   Ghidra's own types, so its claims use it.*
 7. `elenchus run`: the function sandbox, in exploration mode. Run the
    function at an address with given arguments and memory; report its
    return, the memory it wrote, the calls it made - as text and JSON.

@@ -906,8 +906,35 @@ crashes in both.
   The report keeps each refuted claim's C beside the function's source, and
   the stripped binary and certificate for `elenchus replay`; and it counts
   the first build error of the claims that do not build, by kind, which is
-  what says what to build next. Not yet run: Ghidra cannot be fetched from
-  where this was written.
+  what says what to build next.
+  *First run, 4 December* (67ddc85, Ghidra 12.2, 500 files, 4 workers,
+  4.5 minutes): 89 functions eligible, 178 claims (-O0 and -O2). **0
+  refuted**, 0 errors, 0 crashes. Of the 82 claims that built, 71
+  survived (2 of them on invented memory alone) and 11 were inconclusive:
+  every decompilation Elenchus could judge, it judged right, and none of
+  Ghidra's was shown wrong. 96 did not build, and their first errors say
+  why: a global named but not declared (`DAT_`, 65; `_DAT_`, 6), a call
+  through Ghidra's `code` (9: the header had `code` as `void`, where it is
+  a function type), and library or Windows types the header lacked
+  (`FILE` 8, `size_t`, `UINT`, `DWORD`, `sbyte` 2 each).
+  *The first fixes, the same day:* `code` is a function of any arguments;
+  both headers bring the C library's headers and the common Windows types,
+  at windows.h's sizes; and `verify-d0` declares each global the C names
+  with the type Ghidra's decompiler gave it (its HighFunction's global
+  symbols), whose name then gives its address (item 6 of the roadmap,
+  below). Also: pyghidra's failed property customizations - a traceback
+  per Java class on Python 3.14, nothing else affected - no longer flood
+  the log.
+- **EQ16 - The map from the claim's own names.** A decompiler names a
+  global by its address: `DAT_140003010`, or `_DAT_140003010` where it
+  reads it as another type; `g_140003010` is the habit of hand-written
+  claims. *Done 4 December*: a variable of the claim so named, whose
+  address falls in the binary's image and that the map does not name
+  already, is matched to the binary's variable there, as `--variable`
+  would match it (EQ7), and written into the certificate's map, so a
+  replay takes it as given. AnghaBench's own names never take this form,
+  and V0-E and R0-E pass the map by name: the smoke test's counts are
+  unchanged.
 
 ## Order of work
 
@@ -940,8 +967,11 @@ crashes in both.
    at 2fc5cc6: **PASS, 0 refuted in 6899 functions**, 0 errors, 0 crashes,
    33.3 minutes. Released as v0.8.0.
 6g. EQ15, a decompiler's output as the claim: the dialects, and D0's
-   runner. *Done; recorded under EQ15.* D0 itself waits for a machine
-   with Ghidra.
+   runner. *Done; recorded under EQ15,* with D0's first run: 0 refuted,
+   71 of 82 built claims survived, 96 claims did not build.
+6h. EQ16, variables named by address, and the fixes D0's first run
+   asked for. *Done; recorded under EQ15 and EQ16.* D0 again, to see
+   them.
 7. The local GUI on top of certificates: function list, the two listings
    side by side, the verdict, and stepping through the refuting input.
 8. The MCP server (`verify_claim`) and an example of use beside an RE agent.
