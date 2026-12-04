@@ -756,6 +756,16 @@ crashes in both.
   on a function pointer out of invented data (28), and elsewhere (50). Each
   is a few percent of claims at most; they wait behind stage 1's other
   work.
+  *Structures done 4 December.* DWARF's member layout lists a structure
+  as its values - (offset, size) for every member, nested structures and
+  arrays of them flattened - and such a structure is shared like any other
+  variable: each member takes the input's value, its padding takes the
+  fill and is never compared, and stability is judged member by member
+  (EQ13). A union, a bit-field, or a structure of more than 4096 values
+  stays the claim's own. On the first 5000 files, against EQ11: V0-E 0
+  refuted; true claims surviving 66.9% -> 68.4%, inconclusive 26.9% ->
+  25.2%; mutants refuted 307 -> 312; neighbours unchanged; likelihood ratio
+  12.5 -> 12.8.
 - **EQ10 - One input for a function of pointers alone.** Read by hand in
   the full R0-E (3 December): `rng_dev_open(inode, filp)` and its mutant
   `(f_mode & FMODE_READ) == 1` for `== 0` survived. Both arguments are

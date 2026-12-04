@@ -171,7 +171,8 @@ V0-E's rule above everything.
    survival may not rest on NULL inputs alone.*
 3. Structures shared like other variables (EQ9): member bytes compared,
    padding left out, by DWARF's member layout. Windows programs keep their
-   state in global structures.
+   state in global structures. *Done 4 December: true claims surviving
+   66.9% -> 68.4%, five more mutants refuted in 5000 files, 0 refuted.*
 4. Writes through a pointer we invented (F30), in the narrow case where the
    pointer came straight from an input buffer and is the same in both
    versions: tried and measured; left closed if V0-E says so.
