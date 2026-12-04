@@ -11,6 +11,7 @@ import pyghidra
 from elenchus.check import CHECKS, WARNINGS, close_stale_runs
 from elenchus.claims.cli import add_parser as add_verify_parser
 from elenchus.claims.cli import add_replay_parser
+from elenchus.claims.d0 import add_parser as add_d0_parser
 from elenchus.claims.measure import add_parsers as add_measure_parsers
 from elenchus.corpus.build import load_manifest
 from elenchus.corpus.cli import cmd_build_corpus
@@ -492,6 +493,7 @@ def build_parser():
     add_verify_parser(sub)
     add_replay_parser(sub)
     add_measure_parsers(sub)
+    add_d0_parser(sub)
 
     v0 = sub.add_parser(
         "verify-v0",
