@@ -175,3 +175,27 @@ def test_ghidras_c_for_a_function_survives(tmp_path):
     cert = verify_equivalence(bare, address, out.c, out.name, cache=tmp_path,
                               dialect="ghidra")
     assert cert["verdict"] == "survived", (out.c, cert["reason"])
+
+
+def test_an_access_alias_is_never_a_second_variable():
+    """EQ19: one address, one variable in K; a read wider than the global
+    it names is left undeclared rather than read past it."""
+    c = "x = _DAT_140003010 + _DAT_140003020 + _DAT_140003030;"
+    assert d0.access_aliases(
+        [("_DAT_140003010", 8, None), ("_DAT_140003020", 4, "int"),
+         ("_DAT_140003030", 8, None)], c,
+        {"DAT_140003010": 8, "DAT_140003030": 4}) == [
+        "#define _DAT_140003010 (*(undefined8 *)&DAT_140003010)",
+        "undefined1 DAT_140003020[4];",
+        "#define _DAT_140003020 (*(int *)&DAT_140003020)"]
+
+
+def test_what_could_not_run_is_named():
+    cert = {"results": [
+        {"reason": "Q import without a stub", "detail": {"detail": "GetTickCount"}},
+        {"reason": "Q fault", "detail": {"detail": "null dereference at 0x8"}},
+        {"reason": "K fault", "detail": {"detail": "null dereference at 0x10 in strlen"}},
+        {"reason": "agreed on this input", "detail": {}}]}
+    assert d0._unrunnable(cert) == (["Q: GetTickCount"],
+                                    ["K: null dereference at ADDR",
+                                     "Q: null dereference at ADDR"])

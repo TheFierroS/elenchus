@@ -129,9 +129,17 @@ def ghidra_decompile(path, address: int) -> Decompiled:
                 raise CannotDecompile(f"Ghidra did not decompile it: "
                                       f"{str(message).strip()}")
             c = str(result.getDecompiledFunction().getC())
-            declared = global_declarations(result.getHighFunction(), c)
-            if declared:
-                c = "\n".join(declared) + "\n\n" + c
+            named = _globals(result.getHighFunction(), c)
+            lines = [d for d, _ in named.values()]
+            if "_DAT_" in c:
+                try:
+                    tokens = _variable_tokens(result.getCCodeMarkup())
+                except Exception:          # noqa: BLE001 - an API that moved
+                    tokens = []
+                lines += access_aliases(
+                    tokens, c, {n: size for n, (_, size) in named.items()})
+            if lines:
+                c = "\n".join(lines) + "\n\n" + c
             return Decompiled(name=str(function.getName()), c=c)
         finally:
             decompiler.dispose()
@@ -164,18 +172,83 @@ def global_declarations(high_function, c: str) -> list[str]:
     decompiler typed them. Their names give their addresses (DAT_...), so
     each is matched to the binary's variable with nothing more said
     (elenchus/claims/verify.py, variables_named_by_address)."""
+    return [d for d, _ in _globals(high_function, c).values()]
+
+
+def _globals(high_function, c: str) -> dict:
+    """{name: (declaration, size)} of the globals the C names."""
     if high_function is None:
-        return []
-    out = []
+        return {}
+    out = {}
     for symbol in high_function.getGlobalSymbolMap().getSymbols():
         name = str(symbol.getName())
-        if not re.search(rf"\b{re.escape(name)}\b", c):
+        if name in out or not re.search(rf"\b{re.escape(name)}\b", c):
             continue
         storage = symbol.getStorage()
         if storage is None or not storage.isMemoryStorage():
             continue
-        out.append(declaration(name, symbol.getDataType()))
-    return sorted(set(out))
+        data_type = symbol.getDataType()
+        out[name] = (declaration(name, data_type), max(1, data_type.getLength()))
+    return out
+
+
+_UNDEFINED = {1: "undefined1", 2: "undefined2", 4: "undefined4",
+              8: "undefined8"}
+
+
+def access_aliases(tokens, c: str, declared: dict) -> list[str]:
+    """Ghidra writes _DAT_140003010 where it reads the global DAT_140003010
+    as a type other than its own. Each becomes an alias over the same
+    bytes - never a second variable at one address, which K would lay out
+    apart from the first (EQ19):
+
+        #define _DAT_140003010 (*(undefined8 *)&DAT_140003010)
+
+    tokens is ((text, size, type name or None), ...) for every variable
+    token of the C. A DAT_ the C never names itself is declared as its
+    bytes; one declared smaller than the read is left undeclared, and the
+    claim does not build."""
+    found = {}
+    for text, size, type_name in tokens:
+        m = re.fullmatch(r"_(DAT_[0-9A-Fa-f]{6,16})", text)
+        if m is None or text in found or not re.search(rf"\b{text}\b", c):
+            continue
+        typed = type_name if type_name else _UNDEFINED.get(size)
+        if typed is None or not size:
+            continue
+        base = m.group(1)
+        if base in declared and declared[base] < size:
+            continue
+        lines = []
+        if base not in declared:
+            lines.append(f"undefined1 {base}[{size}];")
+        lines.append(f"#define {text} (*({typed} *)&{base})")
+        found[text] = lines
+    return [line for lines in found.values() for line in lines]
+
+
+def _variable_tokens(markup) -> list:
+    """(text, size, type name) of every variable token under markup."""
+    from ghidra.app.decompiler import ClangVariableToken
+
+    out, stack = [], [markup]
+    while stack:
+        node = stack.pop()
+        if isinstance(node, ClangVariableToken):
+            text = str(node.getText())
+            varnode = node.getVarnode()
+            high = node.getHighVariable()
+            size = varnode.getSize() if varnode is not None else 0
+            type_name = None
+            if high is not None and high.getDataType() is not None:
+                data_type = high.getDataType()
+                if data_type.getLength() == size:
+                    type_name = str(data_type.getDisplayName())
+            out.append((text, size, type_name))
+            continue
+        for i in range(node.numChildren()):
+            stack.append(node.Child(i))
+    return out
 
 
 # The decompiler, by dialect; a test puts its own in.
@@ -250,6 +323,11 @@ def d0_work(task) -> dict:
                          "invented_only": survival.get("invented_only", False)}
                 if cert.get("build_log"):
                     claim["first_error"] = first_error(cert["build_log"])
+                missing, faults = _unrunnable(cert)
+                if missing:
+                    claim["missing_stubs"] = missing
+                if faults:
+                    claim["faults"] = faults
                 if cert["verdict"] == "refuted":
                     claim["refutation"] = cert["refutation"]
                     _keep(keep_dir, f"{path}__{level}", cert, bare)
@@ -259,6 +337,20 @@ def d0_work(task) -> dict:
             return {"path": path, "function": function, "not_eligible": e.reason}
         except Exception as e:     # recorded and counted, never dropped
             return _error(path, e)
+
+
+def _unrunnable(cert) -> tuple[list, list]:
+    """The imports no stub served, and the kinds of fault, over the
+    certificate's inputs: what the next stubs and fixes are for."""
+    missing, faults = set(), set()
+    for r in cert.get("results") or ():
+        detail = (r.get("detail") or {}).get("detail") or ""
+        if r["reason"].endswith("import without a stub"):
+            missing.add(f"{r['reason'][0]}: {detail}")
+        elif r["reason"].endswith("fault"):
+            kind = re.sub(r"0x[0-9a-f]+", "ADDR", detail.split(" in ")[0])
+            faults.add(f"{r['reason'][0]}: {kind}")
+    return sorted(missing), sorted(faults)
 
 
 def d0_report(rows, meta, seed) -> dict:
@@ -305,6 +397,12 @@ def d0_report(rows, meta, seed) -> dict:
             c["reason"] for c in decompiled
             if c["verdict"] == "inconclusive" and not c.get("first_error")
         ).most_common(15)),
+        "missing_stubs": dict(Counter(
+            m for c in decompiled for m in c.get("missing_stubs", ())
+        ).most_common(20)),
+        "faults": dict(Counter(
+            f for c in decompiled for f in c.get("faults", ())
+        ).most_common(15)),
         "refuted_to_read": refuted,
         "survived_to_read": [{**c, "source": _source(rows, c["path"])}
                              for c in hand],
@@ -337,7 +435,8 @@ def cmd_verify_d0(args) -> int:
     rows = mapped(d0_work, tasks, workers=args.workers,
                   on_result=_progress("D0"), on_crash=_crashed)
     report = d0_report(rows, _meta(args, commit, started), args.sample_seed)
-    _finish(report, args.out, ("funnel", "claims", "verdicts", "first_errors"))
+    _finish(report, args.out, ("funnel", "claims", "verdicts", "first_errors",
+                               "missing_stubs", "faults"))
     return EXIT_ERRORS if report["errors"] else EXIT_CLEAN
 
 
