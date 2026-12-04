@@ -226,6 +226,8 @@ def test_a_function_of_its_variables_alone_meets_their_small_values(tmp_path):
     parts from the binary where a mask is 0 survived (rng_dev_open, read by
     hand in the full R0-E)."""
     pytest.importorskip("unicorn")
+    if shutil.which(COMPILER) is None:
+        pytest.skip(f"{COMPILER} is not installed")
     from elenchus.claims.v0e import build_q, variables_by_name
     from elenchus.claims.verify import verify_equivalence
     source = ("int READ; int WRITE; int EINVAL;\n"
