@@ -28,6 +28,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from elenchus import targets
+from elenchus.claims import dialects
 
 # The one target v1 implements (elenchus/targets). Its compiler and library
 # flags are named there; they are spelled out here as they always were, so
@@ -326,16 +327,21 @@ def functions_in(path) -> tuple:
 
 def build_reference(source: str, function: str, level: str = DEFAULT_LEVEL,
                     cache: Path | None = None,
-                    compiler: str = COMPILER, fill: str = FILLS[0]) -> Reference:
+                    compiler: str = COMPILER, fill: str = FILLS[0],
+                    dialect: str = dialects.DEFAULT) -> Reference:
     """Compile the claim's source and find `function` in it: K.
 
     fill is how K's unwritten locals are filled (E9): one of FILLS.
+    dialect is the C the claim is written in (EQ15): its header goes in
+    front of the source and its flags after K's, and both are in the key,
+    so the plain C claim's key - and its certificates - are unchanged.
     """
     if fill not in FILLS:
         raise ValueError(f"unknown fill {fill!r}")
     path, key, tools = compile_source(
-        source, level, cache, compiler,
-        flags=FLAGS + (f"-ftrivial-auto-var-init={fill}",), claim=True)
+        dialects.prepare(source, dialect), level, cache, compiler,
+        flags=FLAGS + dialects.FLAGS[dialect]
+        + (f"-ftrivial-auto-var-init={fill}",), claim=True)
     found = [f for f in functions_in(path) if f.name == function]
     if not found:
         raise ClaimDoesNotBuild(

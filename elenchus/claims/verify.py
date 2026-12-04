@@ -25,6 +25,7 @@ from importlib.metadata import version as package_version
 from pathlib import Path
 
 from elenchus import targets
+from elenchus.claims import dialects
 from elenchus.claims.reference import (
     DEFAULT_LEVEL,
     FILLS,
@@ -200,7 +201,8 @@ def verify_equivalence(binary, address: int, source: str, function: str, *,
                        inputs: int = DEFAULT_INPUTS, cache=None,
                        variables: dict | None = None,
                        target: str = TARGET, mixed: bool = True,
-                       nulls: bool = True) -> dict:
+                       nulls: bool = True,
+                       dialect: str = dialects.DEFAULT) -> dict:
     """Test the claim and return its certificate.
 
     variables maps a variable of the claim, by name, to the address of the
@@ -211,12 +213,19 @@ def verify_equivalence(binary, address: int, source: str, function: str, *,
 
     target names the kind of binary (elenchus/targets); an unknown name
     raises UnknownTarget before anything is built.
+
+    dialect is the C the claim is written in (elenchus/claims/dialects,
+    EQ15): "c", or a decompiler's - "ghidra", "hexrays" - so its output
+    is a claim as it stands. An unknown name raises UnknownDialect, also
+    before anything is built.
     """
+    kind = targets.get(target)
+    dialects.header(dialect)                  # UnknownDialect, before any work
+
     from elenchus.emulation.abi import Undecidable
     from elenchus.emulation.compare import compare
     from elenchus.emulation.inputs import input_vectors
 
-    kind = targets.get(target)
     binary = Path(binary)
     if not binary.is_file():
         raise FileNotFoundError(f"no binary at {binary}")
@@ -240,7 +249,9 @@ def verify_equivalence(binary, address: int, source: str, function: str, *,
             "source_sha256": hashlib.sha256(source.encode()).hexdigest(),
             "signature": None,
         },
-        "reference": {"level": level, "flags": list(FLAGS), "compiler": None,
+        "reference": {"level": level,
+                      "flags": list(FLAGS + dialects.FLAGS[dialect]),
+                      "compiler": None,
                       "toolchain": None, "key": None, "fills": None,
                       "key_seed_b": None},
         "experiment": {"seed": seed, "budget": budget, "inputs": inputs,
@@ -256,6 +267,10 @@ def verify_equivalence(binary, address: int, source: str, function: str, *,
         certificate["experiment"]["mixed"] = True
     if nulls:
         certificate["experiment"]["nulls"] = True          # EQ11, likewise
+    if dialect != dialects.DEFAULT:
+        # Written only when not plain C, so every certificate from before
+        # EQ15 replays unchanged; the dialect is how the claim is read.
+        certificate["claim"]["dialect"] = dialect
     if variables:
         # Written only when given, so a certificate without them replays
         # unchanged; the map is part of the claim, not of the experiment.
@@ -272,9 +287,9 @@ def verify_equivalence(binary, address: int, source: str, function: str, *,
         # K twice, its unwritten locals zeroed for SEED_A and patterned for
         # SEED_B (E9); the same source, so the same function and signature.
         k = build_reference(source, function, level=level, cache=cache,
-                            fill=FILLS[0])
+                            fill=FILLS[0], dialect=dialect)
         k_b = build_reference(source, function, level=level, cache=cache,
-                              fill=FILLS[1])
+                              fill=FILLS[1], dialect=dialect)
     except ClaimDoesNotBuild as e:
         return inconclusive(e.reason, build_log=e.log)
     certificate["claim"]["signature"] = k.signature

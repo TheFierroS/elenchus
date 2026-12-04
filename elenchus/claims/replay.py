@@ -20,6 +20,7 @@ between machines), so the caller supplies it, and its hash must match.
 """
 
 from elenchus import targets
+from elenchus.claims import dialects
 from elenchus.claims.verify import KIND, SCHEMA, sha256_file, verify_equivalence
 
 NOT_REPRODUCED = ("elenchus",)   # recorded about the run, not by it
@@ -72,6 +73,10 @@ def replay(certificate: dict, binary, cache=None) -> tuple[dict, list[str]]:
             f"target {certificate.get('target')!r} is not one this version "
             f"implements ({', '.join(targets.NAMES)})")
     claim = certificate["claim"]
+    if claim.get("dialect", dialects.DEFAULT) not in dialects.NAMES:
+        raise CannotReplay(
+            f"dialect {claim['dialect']!r} is not one this version "
+            f"implements ({', '.join(dialects.NAMES)})")
     actual = sha256_file(binary)
     if actual != claim["binary"]["sha256"]:
         raise CannotReplay(
@@ -85,7 +90,8 @@ def replay(certificate: dict, binary, cache=None) -> tuple[dict, list[str]]:
         variables=_variables(claim.get("variables")),
         target=certificate["target"],
         mixed=experiment.get("mixed", False),
-        nulls=experiment.get("nulls", False))
+        nulls=experiment.get("nulls", False),
+        dialect=claim.get("dialect", dialects.DEFAULT))
     # The name is how the binary was called, not what it is; the hash is the
     # identity, and it was checked above.
     new["claim"]["binary"]["name"] = claim["binary"]["name"]

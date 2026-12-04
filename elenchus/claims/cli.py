@@ -21,6 +21,7 @@ import sys
 from pathlib import Path
 
 from elenchus import targets
+from elenchus.claims import dialects
 from elenchus.claims.reference import LEVELS, ToolchainMissing
 from elenchus.claims.replay import CannotReplay, replay
 from elenchus.claims.verify import (
@@ -73,6 +74,12 @@ def add_parser(sub):
     verify.add_argument("--target", default=targets.DEFAULT,
                         choices=targets.NAMES,
                         help=f"the kind of binary (default: {targets.DEFAULT})")
+    verify.add_argument("--dialect", default=dialects.DEFAULT,
+                        choices=dialects.NAMES,
+                        help="the C the claim is written in: plain C, or a "
+                             "decompiler's pseudocode pasted as it stands "
+                             f"(default: {dialects.DEFAULT}; "
+                             "docs/equivalence.md, EQ15)")
     verify.add_argument("--variable", action="append", default=[],
                         type=_variable, metavar="NAME=ADDRESS",
                         help="a variable of the claim is the binary's variable "
@@ -108,6 +115,10 @@ def summary(cert: dict) -> str:
         f"claim      {claim['address']} in {claim['binary']['name']}"
         f"  behaves as  {claim['function']}",
         f"signature  {claim['signature'] or '-'}",
+    ]
+    if claim.get("dialect"):
+        lines.append(f"dialect    {claim['dialect']}")
+    lines += [
         f"verdict    {cert['verdict'].upper()}: {cert['reason']}",
     ]
     if cert["refutation"]:
@@ -148,7 +159,8 @@ def cmd_verify(args) -> int:
                                   seed=args.seed, budget=args.budget,
                                   inputs=args.inputs,
                                   variables=dict(args.variable) or None,
-                                  target=args.target)
+                                  target=args.target,
+                                  dialect=args.dialect)
     except (OSError, ValueError, ToolchainMissing) as e:
         print(f"elenchus verify: {e}", file=sys.stderr)
         return EXIT_ERROR

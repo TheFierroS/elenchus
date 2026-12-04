@@ -94,6 +94,23 @@ elenchus verify lib.dll 0x140001230 --source claim.c --function bump \
 A decompiler already names globals by address (`DAT_140003010`), so the
 map is usually at hand.
 
+## A decompiler's output as the claim
+
+Pseudocode from Ghidra or Hex-Rays can be the claim as it stands, pasted
+without a single edit: `--dialect` puts a header in front of it that
+defines the decompiler's types and helpers (`undefined4`, `CONCAT44`,
+`SUB41`; `_DWORD`, `LODWORD`, `__ROL4__`), and reads its arithmetic as the
+machine's - an `int` that overflows wraps, as it did in the binary:
+
+```sh
+elenchus verify lib.dll 0x140001450 --source fun.c \
+    --function FUN_140001450 --dialect ghidra
+```
+
+A refutation then says the decompiler got this function wrong, with the
+input that shows it. Functions the pseudocode calls, and globals it names
+but does not declare, do not build yet (`docs/equivalence.md`, EQ15).
+
 ## What "survived" means, and what it does not
 
 A survival means no input Elenchus tried showed a difference. It tries
@@ -110,7 +127,8 @@ behaviour in the claim - each makes that input inconclusive, never a
 verdict.
 
 Today it handles one kind of binary, 64-bit Windows PE (`pe-x86_64-win64`),
-claims written in C, and one function at a time.
+claims written in C or in Ghidra's or Hex-Rays' C, and one function at a
+time.
 
 ## How it is measured
 

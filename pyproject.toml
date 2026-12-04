@@ -76,6 +76,10 @@ Repository = "https://github.com/TheFierroS/elenchus"
 # Ship the elenchus package; leave docs, tests, and scratch out of the wheel.
 include = ["elenchus*"]
 
+[tool.setuptools.package-data]
+# The decompiler dialects' headers (elenchus/claims/dialects, EQ15).
+"elenchus.claims.dialects" = ["*.h"]
+
 [tool.ruff]
 # Ruff is the linter and formatter. Keep the line length generous enough for
 # the SQL strings in db.py without forcing awkward wraps.
