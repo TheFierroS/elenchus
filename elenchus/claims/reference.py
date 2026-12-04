@@ -40,13 +40,20 @@ COMPILER = _TARGET.compiler
 # flags (for pe-x86_64-win64, a DLL with nothing exported, so the function
 # is found by its debug information). Anything built from C to stand for a
 # binary's code is built with these.
-CORPUS_FLAGS = (
+_BASE_FLAGS = (
     "-g",
     "-fno-omit-frame-pointer",
     "-fno-stack-protector",
     "-fno-PIE",
-    *_TARGET.library_flags,
 )
+
+
+def corpus_flags(target: str = targets.DEFAULT) -> tuple[str, ...]:
+    """The corpus flags and the target's library flags."""
+    return _BASE_FLAGS + tuple(targets.get(target).library_flags)
+
+
+CORPUS_FLAGS = corpus_flags()
 
 # Rules that belong to the claim alone (docs/equivalence.md). A claim is C,
 # and where C leaves behaviour undefined two builds of the very source a
@@ -98,6 +105,11 @@ FILLS = ("zero", "pattern")     # K at SEED_A, K at SEED_B
 K_SHAPE = ("-fno-reorder-blocks-and-partition", "-fkeep-static-functions")
 
 FLAGS = CORPUS_FLAGS + CLAIM_RULES + K_SHAPE   # K's flags
+
+
+def k_flags(target: str = targets.DEFAULT) -> tuple[str, ...]:
+    """K's flags for a target; FLAGS for the default one."""
+    return corpus_flags(target) + CLAIM_RULES + K_SHAPE
 
 # -O0 by default: the most literal reading of the claim, with the least
 # undefined behaviour exploited. Other levels exist for V0-E's control.
@@ -328,19 +340,24 @@ def functions_in(path) -> tuple:
 def build_reference(source: str, function: str, level: str = DEFAULT_LEVEL,
                     cache: Path | None = None,
                     compiler: str = COMPILER, fill: str = FILLS[0],
-                    dialect: str = dialects.DEFAULT) -> Reference:
+                    dialect: str = dialects.DEFAULT,
+                    target: str = targets.DEFAULT) -> Reference:
     """Compile the claim's source and find `function` in it: K.
 
     fill is how K's unwritten locals are filled (E9): one of FILLS.
     dialect is the C the claim is written in (EQ15): its header goes in
     front of the source and its flags after K's, and both are in the key,
     so the plain C claim's key - and its certificates - are unchanged.
+    target is the kind of binary K stands beside: its compiler and its
+    library flags (elenchus/targets); the default's are COMPILER and FLAGS.
     """
     if fill not in FILLS:
         raise ValueError(f"unknown fill {fill!r}")
+    if target != targets.DEFAULT and compiler == COMPILER:
+        compiler = targets.get(target).compiler
     path, key, tools = compile_source(
         dialects.prepare(source, dialect, function), level, cache, compiler,
-        flags=FLAGS + dialects.FLAGS[dialect]
+        flags=k_flags(target) + dialects.FLAGS[dialect]
         + (f"-ftrivial-auto-var-init={fill}",), claim=True)
     found = [f for f in functions_in(path) if f.name == function]
     if not found:

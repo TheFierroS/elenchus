@@ -18,12 +18,14 @@ always known.
 
 from dataclasses import dataclass, field
 
+from elenchus import targets
 from elenchus.claims.reference import (
     CORPUS_FLAGS,
     LEVELS,
     UNIT,
     ClaimDoesNotBuild,
     compile_source,
+    corpus_flags,
     functions_in,
 )
 from elenchus.claims.verify import DEFAULT_BUDGET, DEFAULT_INPUTS, DEFAULT_SEED
@@ -59,12 +61,21 @@ class TrueClaims:
         return len(self.refutations)
 
 
-def build_q(source: str, function: str, cache=None) -> dict:
+def q_flags(target: str = targets.DEFAULT) -> tuple[str, ...]:
+    """Q's flags for a target; Q_FLAGS for the default one."""
+    return corpus_flags(target) + ("-fkeep-static-functions",)
+
+
+def build_q(source: str, function: str, cache=None,
+            target: str = targets.DEFAULT) -> dict:
     """Q at every level: {level: (path, address, signature, abi)}, or NotEligible."""
     builds = {}
+    kind = targets.get(target)
     for level in LEVELS:
         try:
-            path, _, _ = compile_source(source, level, cache, flags=Q_FLAGS)
+            path, _, _ = compile_source(source, level, cache,
+                                        compiler=kind.compiler,
+                                        flags=q_flags(target))
         except ClaimDoesNotBuild as e:
             raise NotEligible("does not build alone") from e
         found = [f for f in functions_in(path) if f.name == function]
@@ -89,31 +100,32 @@ def _summary(q_level, k_level, cert) -> dict:
     }
 
 
-def variables_by_name(q_path) -> dict:
+def variables_by_name(q_path, target: str = targets.DEFAULT) -> dict:
     """Q's variables, by name, as (address, size): the map a claim's
     variables are matched through when Q comes with debug information, as
     a corpus binary does (docs/equivalence.md, EQ7). For a stripped binary
     the map comes from the analyst - a decompiler names a variable by its
     address - and it is written into the certificate either way."""
-    from elenchus import targets
 
     return {v.name: (v.address, v.size)
-            for v in targets.get().variables(q_path, UNIT).values()}
+            for v in targets.get(target).variables(q_path, UNIT).values()}
 
 
 def judge_true_claims(source: str, function: str, cache=None,
                       seed: int = DEFAULT_SEED, budget: int = DEFAULT_BUDGET,
-                      inputs: int = DEFAULT_INPUTS) -> TrueClaims:
+                      inputs: int = DEFAULT_INPUTS,
+                      target: str = targets.DEFAULT) -> TrueClaims:
     """Test the five true claims one function gives; NotEligible if it gives none."""
     from elenchus.claims.verify import verify_equivalence
-    from elenchus.emulation.abi import Undecidable, placement
+    from elenchus.emulation.abi import Undecidable
 
-    q = build_q(source, function, cache)
+    kind = targets.get(target)
+    q = build_q(source, function, cache, target)
     _, _, signature, abi = q["O0"]
     if abi is None:
         raise NotEligible("signature has a type that cannot be placed")
     try:
-        placement(abi)
+        kind.placement(abi)
     except Undecidable as e:
         raise NotEligible(f"signature declined: {e}") from e
 
@@ -123,7 +135,8 @@ def judge_true_claims(source: str, function: str, cache=None,
         cert = verify_equivalence(path, address, source, function,
                                   level=k_level, seed=seed, budget=budget,
                                   inputs=inputs, cache=cache,
-                                  variables=variables_by_name(path))
+                                  variables=variables_by_name(path, target),
+                                  target=target)
         result.claims.append(_summary(q_level, k_level, cert))
         if cert["verdict"] == "refuted":
             result.refutations.append(cert)

@@ -30,10 +30,10 @@ from elenchus.claims import dialects
 from elenchus.claims.reference import (
     DEFAULT_LEVEL,
     FILLS,
-    FLAGS,
     UNIT,
     ClaimDoesNotBuild,
     build_reference,
+    k_flags,
 )
 from elenchus.db import code_version
 
@@ -173,6 +173,7 @@ def shared_variables(variables, k_path, k_b_path,
 
     if not variables:
         return ()
+    word = targets.get(target).arch.word
     mine = targets.get(target).variables(k_path, UNIT)
     mine_b = targets.get(target).variables(k_b_path, UNIT)
     shared = []
@@ -185,7 +186,7 @@ def shared_variables(variables, k_path, k_b_path,
             continue
         shared.append(SharedVariable(name, k.size, _address_of(target),
                                      k.address, k_b.address, k.element,
-                                     k.leaves))
+                                     k.leaves, word))
     return tuple(shared)
 
 
@@ -262,6 +263,11 @@ def verify_equivalence(binary, address: int, source: str, function: str, *,
     if not binary.is_file():
         raise FileNotFoundError(f"no binary at {binary}")
     q_loader = loader(binary, kind.name)
+    if q_loader.arch is not kind.arch:
+        raise ValueError(
+            f"{binary.name} is {q_loader.arch.bits}-bit; the target "
+            f"{kind.name} is {kind.arch.bits}-bit "
+            f"(--target {targets.for_binary(binary)})")
     if not q_loader.base <= address < q_loader.base + q_loader.size:
         raise ValueError(
             f"address {address:#x} is outside the image "
@@ -282,7 +288,8 @@ def verify_equivalence(binary, address: int, source: str, function: str, *,
             "signature": None,
         },
         "reference": {"level": level,
-                      "flags": list(FLAGS + dialects.FLAGS[dialect]),
+                      "flags": list(k_flags(kind.name)
+                                    + dialects.FLAGS[dialect]),
                       "compiler": None,
                       "toolchain": None, "key": None, "fills": None,
                       "key_seed_b": None},
@@ -316,9 +323,9 @@ def verify_equivalence(binary, address: int, source: str, function: str, *,
         # K twice, its unwritten locals zeroed for SEED_A and patterned for
         # SEED_B (E9); the same source, so the same function and signature.
         k = build_reference(source, function, level=level, cache=cache,
-                            fill=FILLS[0], dialect=dialect)
+                            fill=FILLS[0], dialect=dialect, target=kind.name)
         k_b = build_reference(source, function, level=level, cache=cache,
-                              fill=FILLS[1], dialect=dialect)
+                              fill=FILLS[1], dialect=dialect, target=kind.name)
     except ClaimDoesNotBuild as e:
         return inconclusive(e.reason, build_log=e.log)
     certificate["claim"]["signature"] = k.signature
@@ -332,6 +339,12 @@ def verify_equivalence(binary, address: int, source: str, function: str, *,
         place = kind.placement(k.abi)
     except Undecidable as e:
         return inconclusive(f"the verifier declines this signature: {e}")
+    k_loader, k_b_loader = loader(k.path, kind.name), loader(k_b.path, kind.name)
+    for image in (q_loader, k_loader, k_b_loader):
+        if kind.arch.clashes(image.base, image.size):
+            # Never run over memory the run lays out for itself.
+            return inconclusive("an image overlaps the memory the verifier "
+                                "lays out for the run")
 
     # A variable the claim names by the binary's address - DAT_140003010,
     # as a decompiler names it - is that variable, unless the map says
@@ -344,7 +357,6 @@ def verify_equivalence(binary, address: int, source: str, function: str, *,
     # The binary's functions the claim calls by address (EQ18): K's runs
     # map the binary beside K, so K calls them as the binary does.
     called = dialects.callees(source, dialect, function)
-    k_loader, k_b_loader = loader(k.path, kind.name), loader(k_b.path, kind.name)
     if called:
         outside = sorted(n for n, a in called.items()
                          if not q_loader.base <= a < q_loader.base + q_loader.size)
@@ -363,7 +375,7 @@ def verify_equivalence(binary, address: int, source: str, function: str, *,
     if shared:
         certificate["reference"]["shared"] = [v.name for v in shared]
     vectors = input_vectors(k.abi, count=inputs, seed=seed, small=SMALL_INTS,
-                            mixed=mixed)
+                            mixed=mixed, arch=kind.arch)
     if shared:
         vectors = repeated_for_variables(vectors, inputs + len(SMALL_INTS))
     # The vectors with a NULL pointer (EQ11) come after all the others, the
@@ -375,7 +387,7 @@ def verify_equivalence(binary, address: int, source: str, function: str, *,
     if nulls:
         null_vectors = [v for v in input_vectors(
             k.abi, count=inputs, seed=seed, small=SMALL_INTS, mixed=mixed,
-            nulls=True) if v not in vectors]
+            nulls=True, arch=kind.arch) if v not in vectors]
         vectors = vectors + null_vectors
     result = compare(q_loader, address, k_loader, k.address,
                      place, vectors, budget=budget, stub_resolver=kind.stubs,

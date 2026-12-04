@@ -57,10 +57,11 @@ class Report:
     address: int
     arguments: list
     returns: str
+    target: str = targets.DEFAULT
     runs: list = field(default_factory=list)      # one Outcome per seed
 
 
-def parse_argument(text: str, index: int) -> Argument:
+def parse_argument(text: str, index: int, arch=None) -> Argument:
     """One argument as the command line gives it.
 
     5, -1, 0x10        an integer, in a register or stack slot
@@ -69,10 +70,11 @@ def parse_argument(text: str, index: int) -> Argument:
     hex:00ff10         a buffer holding these bytes
     buf:64             a buffer of 64 zero bytes
     """
-    from elenchus.emulation.inputs import BUFFER_BASE, BUFFER_STRIDE
+    from elenchus.emulation.arch import X64
 
+    arch = arch or X64
     prefix, sep, rest = text.partition(":")
-    address = BUFFER_BASE + (index + 1) * BUFFER_STRIDE
+    address = arch.input_base + (index + 1) * arch.buffer_stride
     try:
         if not sep:
             return Argument(text, "int", int(text, 0))
@@ -90,8 +92,8 @@ def parse_argument(text: str, index: int) -> Argument:
                             given=bytes.fromhex(rest.replace(" ", "")))
         if prefix == "buf":
             size = int(rest, 0)
-            if not 0 < size <= BUFFER_STRIDE:
-                raise ValueError(f"a buffer of 1 to {BUFFER_STRIDE} bytes")
+            if not 0 < size <= arch.buffer_stride:
+                raise ValueError(f"a buffer of 1 to {arch.buffer_stride} bytes")
             return Argument(text, "buffer", address, given=bytes(size))
     except ValueError as e:
         raise BadArgument(f"argument {index + 1} ({text!r}): {e}") from e
@@ -106,37 +108,44 @@ RETURNS = {"int": {"kind": "int", "size": 8, "signed": True},
            "void": {"kind": "void", "size": 0}}
 
 
-def _abi(arguments, returns: str) -> dict:
+def _abi(arguments, returns: str, word: int = 8) -> dict:
+    """The signature the arguments make: an integer or a pointer as wide as
+    the architecture's word, so each takes one slot."""
     params = []
     for a in arguments:
         if a.kind == "float":
             params.append({"kind": "float", "size": a.size})
         elif a.kind == "buffer":
-            params.append({"kind": "pointer", "size": 8})
+            params.append({"kind": "pointer", "size": word})
         else:
-            params.append({"kind": "int", "size": 8, "signed": True})
+            params.append({"kind": "int", "size": word, "signed": True})
     return {"params": params, "return": RETURNS[returns]}
 
 
 def run_function(binary, address: int, texts, returns: str = "int",
                  budget: int = DEFAULT_BUDGET, globals_in=(),
-                 target: str = targets.DEFAULT) -> Report:
-    """Run the function once per seed and keep what each run produced."""
+                 target: str | None = None) -> Report:
+    """Run the function once per seed and keep what each run produced.
+
+    target, if not given, is the binary's own: 32- or 64-bit, by its
+    header."""
     from elenchus.claims.verify import loader
     from elenchus.emulation.harness import run
 
-    kind = targets.get(target)
     binary = Path(binary)
     if not binary.is_file():
         raise FileNotFoundError(f"no binary at {binary}")
+    kind = targets.get(target or targets.for_binary(binary))
     image = loader(binary, kind.name)
     if not image.base <= address < image.base + image.size:
         raise ValueError(f"address {address:#x} is outside the image "
                          f"({image.base:#x}-{image.base + image.size:#x})")
-    arguments = [parse_argument(t, i) for i, t in enumerate(texts)]
-    place = kind.placement(_abi(arguments, returns))
+    if kind.arch.clashes(image.base, image.size):
+        raise ValueError("the image overlaps the memory a run lays out")
+    arguments = [parse_argument(t, i, kind.arch) for i, t in enumerate(texts)]
+    place = kind.placement(_abi(arguments, returns, kind.arch.word))
     memory = tuple((a.value, a.given) for a in arguments if a.kind == "buffer")
-    report = Report(binary, address, arguments, returns)
+    report = Report(binary, address, arguments, returns, kind.name)
     for seed in SEEDS:
         report.runs.append(run(
             image, address, place, [a.value for a in arguments], seed=seed,
@@ -213,8 +222,8 @@ def _points_to(report, outcome, image) -> dict | None:
             return {"argument": i + 1, "offset": rax - a.value}
     if outcome.ret_pointee is not None:
         return {"read_only_data": outcome.ret_pointee.decode("latin-1")}
-    from elenchus.emulation.harness import ARENA_BASE, ARENA_END, PAGE
-    if ARENA_BASE <= rax < ARENA_END:
+    from elenchus.emulation.harness import PAGE
+    if image.arch.arena_base <= rax < image.arch.arena_end:
         # A block it allocated: what it wrote there, through the first NUL.
         page = outcome.writes.get(rax & ~(PAGE - 1))
         held = page[rax & (PAGE - 1):][:POINTEE_LIMIT] if page else b""
@@ -236,6 +245,10 @@ def _return(report, outcome, image) -> dict:
         return {"xmm0": value}
     rax = outcome.ret_int & 0xFFFF_FFFF_FFFF_FFFF
     low = rax & 0xFFFF_FFFF
+    # On 32-bit, an int is EAX alone; --returns int reads it as 64 bits
+    # only on x86-64.
+    if image.arch.bits == 32:
+        rax = low
     return {"rax": f"{rax:#x}",
             "int64": rax - (1 << 64) if rax >> 63 else rax,
             "int32": low - (1 << 32) if low >> 31 else low,
@@ -259,7 +272,7 @@ def _one(report, outcome, image) -> dict:
 
 def as_json(report: Report) -> dict:
     from elenchus.claims.verify import loader
-    image = loader(report.binary)
+    image = loader(report.binary, report.target)
     runs = [_one(report, o, image) for o in report.runs]
     # What both seeds agree on is the function's; what they do not, rests
     # on bytes nobody gave it.
@@ -268,6 +281,7 @@ def as_json(report: Report) -> dict:
     return {
         "schema": SCHEMA,
         "binary": {"name": report.binary.name, "sha256": digest},
+        "target": report.target,
         "address": f"{report.address:#x}",
         "arguments": [{"given": a.text, "kind": a.kind,
                        **({"address": f"{a.value:#x}", "bytes": a.given.hex()}
@@ -397,7 +411,8 @@ def add_parser(sub):
                         "repeat for each")
     p.add_argument("--budget", type=int, default=DEFAULT_BUDGET,
                    help=f"instructions at most (default: {DEFAULT_BUDGET})")
-    p.add_argument("--target", default=targets.DEFAULT, choices=targets.NAMES)
+    p.add_argument("--target", default=None, choices=targets.NAMES,
+                   help="the kind of binary (default: read from its header)")
     p.add_argument("--json", action="store_true",
                    help="print the full result as JSON")
     p.add_argument("--out", default=None, help="also write the JSON here")

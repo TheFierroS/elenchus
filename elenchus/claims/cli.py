@@ -71,9 +71,9 @@ def add_parser(sub):
                         help=f"instructions per run (default: {DEFAULT_BUDGET})")
     verify.add_argument("--inputs", type=int, default=DEFAULT_INPUTS,
                         help=f"input vectors (default: {DEFAULT_INPUTS})")
-    verify.add_argument("--target", default=targets.DEFAULT,
-                        choices=targets.NAMES,
-                        help=f"the kind of binary (default: {targets.DEFAULT})")
+    verify.add_argument("--target", default=None, choices=targets.NAMES,
+                        help="the kind of binary (default: read from its "
+                             "header - 64- or 32-bit PE)")
     verify.add_argument("--dialect", default=dialects.DEFAULT,
                         choices=dialects.NAMES,
                         help="the C the claim is written in: plain C, or a "
@@ -159,7 +159,8 @@ def cmd_verify(args) -> int:
                                   seed=args.seed, budget=args.budget,
                                   inputs=args.inputs,
                                   variables=dict(args.variable) or None,
-                                  target=args.target,
+                                  target=(args.target or
+                                          targets.for_binary(args.binary)),
                                   dialect=args.dialect)
     except (OSError, ValueError, ToolchainMissing) as e:
         print(f"elenchus verify: {e}", file=sys.stderr)

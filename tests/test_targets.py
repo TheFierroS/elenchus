@@ -15,8 +15,9 @@ from elenchus.claims.verify import TARGET, verify_equivalence
 
 def test_the_default_target_is_the_one_v1_implements():
     assert targets.DEFAULT == TARGET == "pe-x86_64-win64"
-    assert targets.NAMES == ("pe-x86_64-win64",)
+    assert targets.NAMES == ("pe-x86_64-win64", "pe-x86-win32")
     assert targets.get().name == targets.DEFAULT
+    assert targets.get("pe-x86-win32").name == "pe-x86-win32"
 
 
 def test_an_unknown_target_is_refused_by_name():

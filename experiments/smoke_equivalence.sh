@@ -10,29 +10,33 @@
 #      was meant, update the expected counts in the same commit as its
 #      measurement
 #
-# Usage: experiments/smoke_equivalence.sh [size]   (default 1000 files)
+# Usage: experiments/smoke_equivalence.sh [size] [target]
+#        (default 1000 files, pe-x86_64-win64; pe-x86-win32 for 32-bit)
 set -uo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
 SIZE="${1:-1000}"
-OUT=data/smoke_equivalence
+TARGET="${2:-pe-x86_64-win64}"
+OUT=data/smoke_equivalence/$TARGET
 mkdir -p "$OUT"
 DIRTY=""; [ -n "$(git status --porcelain)" ] && DIRTY=" (dirty)"
-echo "smoke: $(git rev-parse --short HEAD)$DIRTY, $SIZE files"
+echo "smoke: $(git rev-parse --short HEAD)$DIRTY, $SIZE files, $TARGET"
 
-elenchus verify-v0e --size "$SIZE" --out "$OUT/v0e.json" > "$OUT/v0e.out" 2> "$OUT/v0e.log"
+elenchus verify-v0e --target "$TARGET" --size "$SIZE" --out "$OUT/v0e.json" > "$OUT/v0e.out" 2> "$OUT/v0e.log"
 V0E=$?
-elenchus verify-r0e --size "$SIZE" --out "$OUT/r0e.json" > "$OUT/r0e.out" 2> "$OUT/r0e.log"
+elenchus verify-r0e --target "$TARGET" --size "$SIZE" --out "$OUT/r0e.json" > "$OUT/r0e.out" 2> "$OUT/r0e.log"
 R0E=$?
 
-python3 - "$OUT" "$SIZE" "$V0E" "$R0E" <<'EOF'
+python3 - "$OUT" "$SIZE" "$V0E" "$R0E" "$TARGET" <<'EOF'
 import json, sys
 out, size, v0e_code, r0e_code = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), int(sys.argv[4])
+target = sys.argv[5]
 
 # Measured at the commit that last changed what a verdict can be; see
 # docs/equivalence.md, "V0-E and R0-E, measured". Only for the default size.
 EXPECTED = {
-    1000: {"judged": 172, "survived": 570, "mutants refuted": 58},
+    ("pe-x86_64-win64", 1000): {"judged": 172, "survived": 570, "mutants refuted": 58},
+    ("pe-x86-win32", 1000): {"judged": 165, "survived": 600, "mutants refuted": 57},
 }
 
 stop = []
@@ -69,7 +73,7 @@ if stop:
     for line in stop:
         print("STOP:", line)
     sys.exit(1)
-expected = EXPECTED.get(size)
+expected = EXPECTED.get((target, size))
 if expected and None not in expected.values():
     moved = {k: (expected[k], seen[k]) for k in expected if expected[k] != seen[k]}
     if moved:

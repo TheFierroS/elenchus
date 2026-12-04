@@ -33,15 +33,16 @@ import traceback
 from collections import Counter
 from pathlib import Path
 
+from elenchus import targets
 from elenchus.claims import anghabench
 from elenchus.claims.mutants import CannotMutate, mutants
 from elenchus.claims.reference import compile_source, functions_in
 from elenchus.claims.v0e import (
     CLAIMS,
-    Q_FLAGS,
     NotEligible,
     build_q,
     judge_true_claims,
+    q_flags,
     variables_by_name,
 )
 from elenchus.claims.verify import (
@@ -117,7 +118,8 @@ def _keep(keep_dir, path, cert, q_binary) -> None:
 
 def v0e_work(task) -> dict:
     """Judge one file's true claims. Module-level, so it can cross processes."""
-    repo, path, seed, budget, inputs, keep_dir = task
+    repo, path, seed, budget, inputs, keep_dir, *rest = task
+    target = rest[0] if rest else targets.DEFAULT
     function = anghabench.function_of(path)
     if function is None:
         return {"path": path, "not_eligible": "the file name names no function"}
@@ -125,7 +127,8 @@ def v0e_work(task) -> dict:
     with tempfile.TemporaryDirectory(prefix="elenchus-v0e-") as cache:
         try:
             result = judge_true_claims(source, function, cache=cache, seed=seed,
-                                       budget=budget, inputs=inputs)
+                                       budget=budget, inputs=inputs,
+                                       target=target)
         except NotEligible as e:
             return {"path": path, "function": function, "not_eligible": e.reason}
         except Exception as e:     # recorded and counted, never dropped
@@ -133,7 +136,8 @@ def v0e_work(task) -> dict:
         if result.refutations:
             # Each certificate names its binary by hash; find that build
             # among Q's levels (already in this cache, so nothing is rebuilt).
-            builds = [b[0] for b in build_q(source, function, cache).values()]
+            builds = [b[0] for b in build_q(source, function, cache,
+                                            target).values()]
             by_hash = {sha256_file(b): b for b in builds}
             for cert in result.refutations:
                 _keep(keep_dir, path, cert, by_hash[cert["claim"]["binary"]["sha256"]])
@@ -188,8 +192,10 @@ def v0e_report(rows, meta) -> dict:
 
 # --- R0-E ---------------------------------------------------------------------
 
-def _q_at_o3(source, function, cache):
-    path, _, _ = compile_source(source, "O3", cache, flags=Q_FLAGS)
+def _q_at_o3(source, function, cache, target=targets.DEFAULT):
+    path, _, _ = compile_source(source, "O3", cache,
+                                compiler=targets.get(target).compiler,
+                                flags=q_flags(target))
     found = [f for f in functions_in(path) if f.name == function]
     if len(found) != 1:
         raise NotEligible("not in the debug information at -O3")
@@ -234,10 +240,12 @@ def straight_line_code(path, address):
 
 
 def _false_claim(q_path, q_address, source, function, cache, settings) -> dict:
-    seed, budget, inputs = settings
+    seed, budget, inputs, *rest = settings
+    target = rest[0] if rest else targets.DEFAULT
     cert = verify_equivalence(q_path, q_address, source, function, cache=cache,
                               seed=seed, budget=budget, inputs=inputs,
-                              variables=variables_by_name(q_path))
+                              variables=variables_by_name(q_path, target),
+                              target=target)
     survival = cert["survival"] or {}
     return {"verdict": cert["verdict"], "reason": cert["reason"],
             "forced_only": survival.get("forced_only", False),
@@ -248,20 +256,21 @@ def _false_claim(q_path, q_address, source, function, cache, settings) -> dict:
 
 def r0e_mutant_work(task) -> dict:
     """Eligibility, then each mutant of one file against its -O3 build."""
-    repo, path, seed, budget, inputs, mutant_seed = task
+    repo, path, seed, budget, inputs, mutant_seed, *rest = task
+    target = rest[0] if rest else targets.DEFAULT
     function = anghabench.function_of(path)
     if function is None:
         return {"path": path, "not_eligible": "the file name names no function"}
     source = anghabench.read(repo, path)
     with tempfile.TemporaryDirectory(prefix="elenchus-r0e-") as cache:
         try:
-            builds = build_q(source, function, cache)
+            builds = build_q(source, function, cache, target)
             abi = builds["O0"][3]
-            from elenchus.emulation.abi import Undecidable, placement
+            from elenchus.emulation.abi import Undecidable
             if abi is None:
                 raise NotEligible("signature has a type that cannot be placed")
             try:
-                placement(abi)
+                targets.get(target).placement(abi)
             except Undecidable as e:
                 raise NotEligible(f"signature declined: {e}") from e
             q_path, q_address = builds["O3"][0], builds["O3"][1]
@@ -274,7 +283,7 @@ def r0e_mutant_work(task) -> dict:
                 return row
             for m in made:
                 judged = _false_claim(q_path, q_address, m.source, function, cache,
-                                      (seed, budget, inputs))
+                                      (seed, budget, inputs, target))
                 judged.update(operator=m.operator, change=m.change)
                 if judged["verdict"] == "survived":
                     judged["source"] = m.source       # kept for reading by hand
@@ -312,26 +321,28 @@ def neighbours(rows, seed: int) -> list[tuple]:
 
 
 def r0e_neighbour_work(task) -> dict:
-    repo, f_path, f_name, g_path, g_name, seed, budget, inputs = task
+    repo, f_path, f_name, g_path, g_name, seed, budget, inputs, *rest = task
+    target = rest[0] if rest else targets.DEFAULT
     f_source = anghabench.read(repo, f_path)
     g_source = anghabench.read(repo, g_path)
     if g_source.replace(g_name, f_name) == f_source:
         return {"path": f_path, "neighbour": g_path, "same_source": True}
     with tempfile.TemporaryDirectory(prefix="elenchus-r0e-") as cache:
         try:
-            q_path, q_address, _ = _q_at_o3(f_source, f_name, cache)
+            q_path, q_address, _ = _q_at_o3(f_source, f_name, cache, target)
             # Two functions compiled to the same straight-line code are the
             # same function: a true claim, left out as the same source is.
             # 39 of the 43 neighbours EQ8 made survive were such pairs, most
             # of them two empty functions (EQ8).
             mine = straight_line_code(q_path, q_address)
             if mine is not None:
-                g_path_o3, g_address, _ = _q_at_o3(g_source, g_name, cache)
+                g_path_o3, g_address, _ = _q_at_o3(g_source, g_name, cache,
+                                                   target)
                 if straight_line_code(g_path_o3, g_address) == mine:
                     return {"path": f_path, "neighbour": g_path,
                             "same_code": True}
             judged = _false_claim(q_path, q_address, g_source, g_name, cache,
-                                  (seed, budget, inputs))
+                                  (seed, budget, inputs, target))
         except Exception as e:
             return _error(f_path, e)
     return {"path": f_path, "neighbour": g_path, **judged}
@@ -425,6 +436,7 @@ def _meta(args, commit, started):
                        "size": args.size},
         "settings": {"seed": args.seed, "budget": args.budget,
                      "inputs": args.inputs, "workers": args.workers},
+        "target": getattr(args, "target", targets.DEFAULT),
         "elenchus": {"version": _elenchus_version(), "commit": code_version()},
         "elapsed": round(time.monotonic() - started, 1),
     }
@@ -442,8 +454,9 @@ def cmd_verify_v0e(args) -> int:
     commit, paths = prepare_sample(args.repo, args.size, args.sample_seed)
     keep = args.keep or (str(Path(args.out).with_suffix("")) + "_refuted"
                          if args.out else None)
-    tasks = [(args.repo, p, args.seed, args.budget, args.inputs, keep) for p in paths]
-    print(f"V0-E: {len(tasks)} files, {args.workers} workers, AnghaBench "
+    tasks = [(args.repo, p, args.seed, args.budget, args.inputs, keep,
+              args.target) for p in paths]
+    print(f"V0-E ({args.target}): {len(tasks)} files, {args.workers} workers, AnghaBench "
           f"{commit[:7]}", file=sys.stderr, flush=True)
     rows = mapped(v0e_work, tasks, workers=args.workers,
                   on_result=_progress("V0-E"), on_crash=_crashed)
@@ -459,16 +472,17 @@ def cmd_verify_r0e(args) -> int:
     started = time.monotonic()
     args.workers = _workers(args)
     commit, paths = prepare_sample(args.repo, args.size, args.sample_seed)
-    tasks = [(args.repo, p, args.seed, args.budget, args.inputs, args.sample_seed)
-             for p in paths]
-    print(f"R0-E: {len(tasks)} files, {args.workers} workers, AnghaBench "
+    tasks = [(args.repo, p, args.seed, args.budget, args.inputs, args.sample_seed,
+              args.target) for p in paths]
+    print(f"R0-E ({args.target}): {len(tasks)} files, {args.workers} workers, AnghaBench "
           f"{commit[:7]}", file=sys.stderr, flush=True)
     rows = mapped(r0e_mutant_work, tasks, workers=args.workers,
                   on_result=_progress("R0-E mutants"), on_crash=_crashed)
     pairs = neighbours(rows, args.sample_seed)
     neighbour_rows = mapped(
         r0e_neighbour_work,
-        [(args.repo, *pair, args.seed, args.budget, args.inputs) for pair in pairs],
+        [(args.repo, *pair, args.seed, args.budget, args.inputs, args.target)
+         for pair in pairs],
         workers=args.workers, on_result=_progress("R0-E neighbours"),
         on_crash=_crashed)
     report = r0e_report(rows, neighbour_rows, _meta(args, commit, started),
@@ -509,6 +523,8 @@ def add_parsers(sub):
         p.add_argument("--inputs", type=int, default=DEFAULT_INPUTS)
         p.add_argument("--workers", type=int, default=None,
                        help="processes (default: half the cores, at most 8)")
+        p.add_argument("--target", default=targets.DEFAULT, choices=targets.NAMES,
+                       help=f"the kind of binary (default: {targets.DEFAULT})")
         p.add_argument("--out", default=None, help="write the report to this JSON file")
         if name == "verify-v0e":
             p.add_argument("--keep", default=None,

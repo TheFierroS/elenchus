@@ -17,6 +17,8 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 
+from elenchus.emulation.arch import X64, Arch
+
 
 class UnknownTarget(ValueError):
     """A target name this version of Elenchus does not implement."""
@@ -51,6 +53,8 @@ class Target:
     functions: Callable
     variables: Callable
     user_space_end: int
+    # The address space a run lays out (elenchus/emulation/arch.py).
+    arch: Arch = X64
 
 
 DEFAULT = "pe-x86_64-win64"
@@ -61,8 +65,21 @@ def get(name: str = DEFAULT) -> Target:
     if name == "pe-x86_64-win64":
         from elenchus.targets.pe_x86_64_win64 import TARGET
         return TARGET
+    if name == "pe-x86-win32":
+        from elenchus.targets.pe_x86_win32 import TARGET
+        return TARGET
     raise UnknownTarget(
         f"unknown target {name!r}; this version implements {', '.join(NAMES)}")
 
 
-NAMES = (DEFAULT,)
+NAMES = (DEFAULT, "pe-x86-win32")
+
+
+def for_binary(path) -> str:
+    """The target a binary is, by its PE header's machine."""
+    import pefile
+    try:
+        machine = pefile.PE(str(path), fast_load=True).FILE_HEADER.Machine
+    except (OSError, pefile.PEFormatError):
+        return DEFAULT        # not a PE here: the caller says what is wrong
+    return {0x8664: DEFAULT, 0x14C: "pe-x86-win32"}.get(machine, DEFAULT)
