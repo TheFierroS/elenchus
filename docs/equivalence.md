@@ -790,6 +790,26 @@ crashes in both.
   mutant refuted (302 -> 303) - only 78 of the 855 functions there take two
   integers or more; most take pointers. It matters more for the code an
   analyst brings than for AnghaBench.
+- **EQ13 - An address into K's two images, half compared.** The full
+  V0-E at the would-be release commit 262d877 (4 December) **failed**: one
+  true claim refuted in 6899 functions, `GetPrompt` at -O1 against K at
+  -O0, "a shared variable differs". The function is `if (prompt == NULL)
+  prompt = ""; return prompt;`, and `prompt` is shared (EQ7). On the input
+  that sets it to NULL, both versions store the address of their own `""`.
+  That address is not data (F35), and the blanking that says so looked
+  only at bytes each version's two seeds agreed on. But K's two seeds are
+  K's two builds (E9), two images: their addresses for `""` agreed in some
+  bytes and not in others, the agreeing ones were compared with Q's, and
+  where the image bases fell right they differed. Built three times, the
+  same claim survived everywhere once and was refuted at every level once.
+  EQ12 had nothing to do with it; the earlier passes were the bases'
+  luck. *Done 4 December*, twice over: addresses are looked for in every
+  run's whole bytes, not only the stable ones; and a variable's stable
+  bytes are taken an element at a time, so a value with one byte that moved
+  is garbage whole - as a store in written memory already was
+  (`_garbage_bytes`), which is why only variables had the hole. The same
+  claim, built six times at four levels, survived all 24. On the first
+  5000 files nothing moved: 0 refuted, every count the same.
 - **EQ3 - E6 and claims from decompilers.** A decompiler writes `int`
   arithmetic where the binary simply wraps; E6 makes every input on which
   that C overflows inconclusive, though the binary's behaviour there is
@@ -822,7 +842,9 @@ crashes in both.
    out of the reading and is done; the full sample was run once more with
    it, and passed.
 6e. EQ12, unequal integer arguments. *Done; recorded under EQ12.* V0-E
-   on the full sample at the release commit before v0.8.0.
+   on the full sample at the release commit before v0.8.0: it failed, one
+   true claim refuted, which gave EQ13.
+6f. EQ13. *Done; recorded under EQ13.* V0-E on the full sample again.
 7. The local GUI on top of certificates: function list, the two listings
    side by side, the verdict, and stepping through the refuting input.
 8. The MCP server (`verify_claim`) and an example of use beside an RE agent.
