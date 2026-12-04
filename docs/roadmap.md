@@ -131,35 +131,97 @@ failed on one and given EQ13.*
 
 ### Stage 2 - The engine reaches real binaries (now)
 
-First, what stage 1 left in the open, in this order:
+Planned 4 December, after a look at what is already out there. Windows
+emulation is not new - Mandiant's Speakeasy models hundreds of Windows
+APIs, Qiling emulates functions as well as whole programs - and neither
+judges anything. FLOSS emulates a malware sample's string decoders to
+recover what they hide; it finds strings, it does not say a decoder was
+understood. And raw decompiler output re-executes correctly for about a
+quarter of functions (Agent4Decompile, 2026), with input-output checks
+known to miss changes to global state (DecompileBench). What Elenchus
+adds is the judge: a verdict that never refutes a true claim, a
+certificate, and measurements that say how far to trust both. Stage 2
+takes that judge to the code an analyst actually has.
 
-- Speed. The full V0-E went from 22 to 35 minutes with stage 1's rules;
-  win it back without moving a verdict (same certificates, byte for byte),
-  before the 32-bit target doubles every run.
-- A NULL pointer argument (EQ11): three of the fifty survived mutants
-  differ only there, and real code checks for NULL everywhere. Measured
-  for its gain against its time, under V0-E's rule.
-- Structures shared like other variables (EQ9): member bytes compared,
-  padding left out, by DWARF's member layout. Windows programs keep their
-  state in global structures.
-- Writes through a pointer we invented (F30), in the narrow case where the
-  pointer came straight from an input buffer and is the same in both
-  versions: tried and measured; left closed if V0-E says so.
+Every step as in stage 1: thresholds written before a measurement, code
+with tests and a mutation check, the first 5000 files before and after,
+V0-E's rule above everything.
 
-Then:
+**A. What stage 1 left open**
 
-- `elenchus run`: the function sandbox, in exploration mode, with a call
-  log and the memory it wrote.
-- 32-bit PE (`pe-x86-win32`): cdecl, stdcall, fastcall, thiscall; its own
-  V0-E and R0-E, from AnghaBench built with the 32-bit MinGW compiler.
-- A Windows API layer: the most-used kernel32, user32 and advapi32
-  functions, faithful stubs for evidence mode and recorded fakes for
-  exploration, each stub under the stub rules of `docs/verifier.md`.
-- A real crackme and a real malware string decoder, solved with the tool
-  end to end, written up as examples.
+1. Speed. The full V0-E went from 22 to 35 minutes with stage 1's rules;
+   win it back without moving a verdict, before the 32-bit target doubles
+   every run. *Done 4 December.* Timed on 600 files, the run was compiling
+   for 40% and emulating for 35%, and reading debug information and
+   loading binaries for much of the rest. Five changes, none to a rule:
+   DWARF read for the claim's unit only, and once per build; binaries
+   parsed from bytes, which spares pefile a full garbage collection per
+   load; the image and the stack mapped from copies made once instead of
+   written into fresh memory every run; E9's lint run once per source
+   instead of once per build of K; a 1 MiB translation buffer, which makes
+   an emulator in half the time. 600 files: 143 s -> 93 s. The first 5000
+   files on two workers: V0-E 10.2 -> 6.7 minutes, R0-E 8.2 -> 6.1, every
+   row the same; 117 certificates the same, byte for byte. Compiling is
+   now half of what is left - the compiler itself, nine runs of it per
+   claim.
+2. A NULL pointer argument (EQ11): three of the fifty survived mutants
+   differ only there, and real code checks for NULL everywhere. Measured
+   for its gain against its time.
+3. Structures shared like other variables (EQ9): member bytes compared,
+   padding left out, by DWARF's member layout. Windows programs keep their
+   state in global structures.
+4. Writes through a pointer we invented (F30), in the narrow case where the
+   pointer came straight from an input buffer and is the same in both
+   versions: tried and measured; left closed if V0-E says so.
 
-*Done when:* both examples work from the command line, and V0-E passes on
-the 32-bit target. Release **v0.9.0**.
+**B. The analyst's own claims**
+
+5. Decompiler output as a claim. A compatibility header for Ghidra's and
+   Hex-Rays' types and helpers (`undefined4`, `CONCAT44`, `SUB41`, ...),
+   included for the claim, so pseudocode pasted from either compiles. And
+   a measurement, D0: Ghidra's own decompilation of V0-E's functions,
+   claimed against their binaries - how often a decompiler's output
+   survives, is refuted, or cannot be judged. EQ3 (E6 for decompiled
+   claims) is settled here.
+6. The variable map from the claim's own names: a global called
+   `DAT_140003010` or `g_140003010` is the binary's variable at that
+   address, with no `--variable` to type.
+7. `elenchus run`: the function sandbox, in exploration mode. Run the
+   function at an address with given arguments and memory; report its
+   return, the memory it wrote, the calls it made - as text and JSON.
+   What an analyst asks before there is any claim to test.
+
+**C. Reach**
+
+8. 32-bit PE (`pe-x86-win32`): cdecl, stdcall, fastcall, thiscall,
+   behind the target interface of stage 1; its own V0-E and R0-E, from
+   AnghaBench built with the 32-bit MinGW compiler. The harness's register
+   setup moves behind the seam here.
+9. A Windows API layer: the most-used kernel32, advapi32 and user32
+   functions, chosen by counting imports over real binaries; faithful
+   stubs for evidence mode and recorded fakes for exploration, each under
+   the stub rules of `docs/verifier.md`. Speakeasy (MIT) is a reference
+   for behaviour, never a source of verdicts.
+
+**D. Proof**
+
+10. Two examples, solved end to end from the command line and written up:
+    a crackme - its key check claimed in C, verified, then used to make a
+    key - and a malware string decoder - claimed in C, verified, then run
+    over every encoded string. A harmless decoder of our own first, a
+    public sample by hash after; no sample in the repository.
+
+**E. Release**
+
+11. V0-E and R0-E on the full sample for both targets, the hand reading,
+    the README brought up to date. Release **v0.9.0**.
+
+Worth adding on the way: `pip install elenchus` from PyPI, and the smoke
+test in CI. Anything met along the way that earns a place goes here, with
+the measurement that earned it.
+
+*Done when:* both examples work from the command line, V0-E passes on
+both targets, and D0 is measured and written down. Release **v0.9.0**.
 
 ### Stage 3 - The engine talks
 
