@@ -78,7 +78,7 @@ def _float_bits(size, rng, extra):
     return out
 
 
-def input_vectors(abi, count=6, seed=0, small=(), mixed=False):
+def input_vectors(abi, count=6, seed=0, small=(), mixed=False, nulls=False):
     """Return up to `count` input vectors for a resolved signature.
 
     small, if given, adds one vector per value after the `count` ordinary
@@ -94,6 +94,13 @@ def input_vectors(abi, count=6, seed=0, small=(), mixed=False):
     rest (n + 2, 1, 2, ...). Every other vector gives all of them one value,
     the boundaries and the small ones alike, so `x > hi` with `lo < hi` was
     never tried (docs/equivalence.md, EQ12).
+
+    nulls, if true and the signature has pointer parameters, adds vectors
+    in which they are NULL, the other arguments as in the first vector: all
+    of them at once, and, with two or more, each of the first three alone.
+    Every other vector gives a pointer a buffer, so a check for NULL never
+    took its other branch (docs/equivalence.md, EQ11). A pointer that only
+    stands for a hidden return slot or a by-value copy is never NULL.
 
     Each vector is a list of integers, positional, one per parameter, ready
     for the harness: an integer or a float's packed bits, or a pointer's
@@ -127,6 +134,7 @@ def input_vectors(abi, count=6, seed=0, small=(), mixed=False):
         width_of.append(8)
         buffer_index = 1
 
+    hidden = len(per_param)                 # a hidden return slot, if any
     for p in params:
         kind, size = p["kind"], p["size"]
         kinds.append(kind)
@@ -202,4 +210,17 @@ def input_vectors(abi, count=6, seed=0, small=(), mixed=False):
                                              % len(values)])
                 if vector not in vectors:
                     vectors.append(vector)
+    if nulls:
+        pointers = [i for i, kind in enumerate(kinds)
+                    if kind == "pointer" and i >= hidden]
+        choices = [pointers] + ([[i] for i in pointers[:3]]
+                                if len(pointers) >= 2 else [])
+        first = vectors[0] if vectors else []
+        for chosen in choices:
+            if not chosen:
+                continue
+            vector = [0 if i in chosen else value
+                      for i, value in enumerate(first)]
+            if vector not in vectors:
+                vectors.append(vector)
     return vectors

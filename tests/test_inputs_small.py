@@ -72,3 +72,44 @@ def test_pointers_keep_their_buffers_in_a_mixed_vector():
     extra = mixed[len(plain):]
     assert [v[1:] for v in extra] == [[1, 2], [2, 1], [4, 1]]
     assert all(v[0] == plain[0][0] for v in extra)
+
+
+# EQ11: vectors in which pointer arguments are NULL.
+
+TWO_POINTERS = {"params": [{"kind": "pointer", "size": 8},
+                           {"kind": "int", "size": 4, "signed": True},
+                           {"kind": "pointer", "size": 8}],
+                "return": {"kind": "int", "size": 4, "signed": True},
+                "variadic": False}
+
+
+def test_null_vectors_come_last_and_null_all_then_each_pointer():
+    plain = input_vectors(TWO_POINTERS, small=(2, 3, 8))
+    nulls = input_vectors(TWO_POINTERS, small=(2, 3, 8), nulls=True)
+    assert nulls[:len(plain)] == plain
+    first = plain[0]
+    assert nulls[len(plain):] == [[0, first[1], 0], [0, first[1], first[2]],
+                                  [first[0], first[1], 0]]
+
+
+def test_one_pointer_gets_one_null_vector():
+    one = {"params": [{"kind": "pointer", "size": 8}],
+           "return": {"kind": "void", "size": 0}, "variadic": False}
+    assert input_vectors(one, nulls=True) == input_vectors(one) + [[0]]
+
+
+def test_no_pointer_gets_no_null_vector():
+    ints = {"params": [{"kind": "int", "size": 4, "signed": True}],
+            "return": {"kind": "int", "size": 4, "signed": True},
+            "variadic": False}
+    assert input_vectors(ints, nulls=True) == input_vectors(ints)
+
+
+def test_a_hidden_return_slot_is_never_null():
+    """A large struct comes back through space the caller provides; that
+    pointer is not an argument anyone could pass as NULL."""
+    big = {"params": [{"kind": "pointer", "size": 8}],
+           "return": {"kind": "struct", "size": 64}, "variadic": False}
+    vectors = input_vectors(big, nulls=True)
+    assert all(v[0] != 0 for v in vectors)
+    assert vectors[-1][1] == 0

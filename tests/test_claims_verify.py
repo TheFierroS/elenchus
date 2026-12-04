@@ -101,7 +101,8 @@ def test_the_certificate_records_the_claim_and_how_it_was_tested(verify):
     assert "-Werror=return-type" in cert["reference"]["flags"]
     assert cert["reference"]["toolchain"]
     assert cert["experiment"] == {"seed": 3, "budget": 4000, "inputs": 4,
-                                  "small": [2, 3, 8], "mixed": True}
+                                  "small": [2, 3, 8], "mixed": True,
+                                  "nulls": True}
     assert len(cert["results"]) == 4 + 3 + 3
     assert cert["elenchus"]["version"]
 
@@ -232,3 +233,63 @@ def test_without_mixed_inputs_the_wrong_clamp_got_through(tmp_path):
                               cache=tmp_path, mixed=False)
     assert cert["verdict"] == "survived"
     assert "mixed" not in cert["experiment"]
+
+
+# EQ11: a wrong answer on the NULL path, which only a NULL argument reaches.
+
+BOTH = ("int both(int *a, int *b)"
+        " { if (a == 0 || b == 0) return -1; return *a + *b; }\n")
+BOTH_WRONG = ("int both(int *a, int *b)"
+              " { if (a == 0 || b == 0) return 0; return *a + *b; }\n")
+BOTH_DEREF = ("int both(int *a, int *b)"
+              " { if (a == 0 && b == 0) return -1; return *a + *b; }\n")
+
+
+def test_a_wrong_answer_for_null_is_refuted(tmp_path):
+    q = build_reference(BOTH, "both", level="O2", cache=tmp_path)
+    cert = verify_equivalence(q.path, q.address, BOTH_WRONG, "both",
+                              cache=tmp_path)
+    assert cert["experiment"]["nulls"] is True
+    assert cert["verdict"] == "refuted"
+    assert 0 in cert["refutation"]["args"]
+    plain = verify_equivalence(q.path, q.address, BOTH_WRONG, "both",
+                               cache=tmp_path, nulls=False)
+    assert plain["verdict"] == "survived"
+    assert "nulls" not in plain["experiment"]
+
+
+def test_a_claim_that_reads_through_null_is_not_refuted_there(tmp_path):
+    """`&&` for `||` dereferences the NULL it should have caught: undefined
+    in the claim (E6), so those inputs say nothing either way - which is
+    why NULL inputs refute wrong answers, not wrong checks."""
+    q = build_reference(BOTH, "both", level="O2", cache=tmp_path)
+    cert = verify_equivalence(q.path, q.address, BOTH_DEREF, "both",
+                              cache=tmp_path)
+    nulled = [r for r in cert["results"] if 0 in r["args"]
+              and r["args"] != [0, 0]]
+    assert nulled and all(r["verdict"] == "inconclusive" for r in nulled)
+
+
+def test_agreeing_only_where_a_pointer_was_null_is_no_survival():
+    """Many functions answer NULL alike - an error code - whatever else they
+    do: such agreement may add to a survival, never make one (EQ11)."""
+    from types import SimpleNamespace
+
+    from elenchus.claims.verify import _null_only
+
+    def result(*verdicts, forced=False):
+        return SimpleNamespace(
+            forced_only=forced,
+            inputs=[SimpleNamespace(verdict=SimpleNamespace(value=v))
+                    for v in verdicts])
+
+    vectors = [[0x1000], [0x1000, 1], [0]]
+    nulls = [[0]]
+    assert _null_only(result("inconclusive", "inconclusive", "survived"),
+                      vectors, nulls)
+    assert not _null_only(result("survived", "inconclusive", "survived"),
+                          vectors, nulls)
+    assert not _null_only(result("inconclusive", "inconclusive", "survived",
+                                 forced=True), vectors, nulls)
+    assert not _null_only(result("survived", "survived", "survived"),
+                          vectors, [])

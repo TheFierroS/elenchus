@@ -84,7 +84,8 @@ def replay(certificate: dict, binary, cache=None) -> tuple[dict, list[str]]:
         budget=experiment["budget"], inputs=experiment["inputs"], cache=cache,
         variables=_variables(claim.get("variables")),
         target=certificate["target"],
-        mixed=experiment.get("mixed", False))
+        mixed=experiment.get("mixed", False),
+        nulls=experiment.get("nulls", False))
     # The name is how the binary was called, not what it is; the hash is the
     # identity, and it was checked above.
     new["claim"]["binary"]["name"] = claim["binary"]["name"]

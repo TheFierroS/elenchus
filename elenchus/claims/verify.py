@@ -155,6 +155,24 @@ def shared_variables(variables, k_path, k_b_path,
     return tuple(shared)
 
 
+NULL_ONLY_REASON = "agreed only where a pointer argument was NULL"
+
+
+def _null_only(result, vectors, null_vectors) -> bool:
+    """Whether every input that agreed had a NULL pointer argument (EQ11),
+    which compare does not count as a survival on its own (weak).
+
+    Measured on the first 5000 files, counting such agreements as a
+    survival let 10 more neighbours survive - functions alike only in
+    returning an error for NULL - and the likelihood ratio fell 12.5 ->
+    10.2. A forced-path survival is judged by its own tier."""
+    if result.forced_only or not null_vectors:
+        return False
+    agreed = [i for i, r in enumerate(result.inputs)
+              if r.verdict.value == "survived"]
+    return bool(agreed) and all(vectors[i] in null_vectors for i in agreed)
+
+
 def repeated_for_variables(vectors: list, wanted: int) -> list:
     """The input vectors, repeated in turn until there are wanted of them.
 
@@ -179,7 +197,8 @@ def verify_equivalence(binary, address: int, source: str, function: str, *,
                        budget: int = DEFAULT_BUDGET,
                        inputs: int = DEFAULT_INPUTS, cache=None,
                        variables: dict | None = None,
-                       target: str = TARGET, mixed: bool = True) -> dict:
+                       target: str = TARGET, mixed: bool = True,
+                       nulls: bool = True) -> dict:
     """Test the claim and return its certificate.
 
     variables maps a variable of the claim, by name, to the address of the
@@ -233,6 +252,8 @@ def verify_equivalence(binary, address: int, source: str, function: str, *,
         # Written only when on, so a certificate from before EQ12 replays
         # with the inputs it was judged on.
         certificate["experiment"]["mixed"] = True
+    if nulls:
+        certificate["experiment"]["nulls"] = True          # EQ11, likewise
     if variables:
         # Written only when given, so a certificate without them replays
         # unchanged; the map is part of the claim, not of the experiment.
@@ -273,10 +294,23 @@ def verify_equivalence(binary, address: int, source: str, function: str, *,
                             mixed=mixed)
     if shared:
         vectors = repeated_for_variables(vectors, inputs + len(SMALL_INTS))
+    # The vectors with a NULL pointer (EQ11) come after all the others, the
+    # repeats of EQ10 included, so they take no input's place. They may
+    # refute, and may add to a survival, but never make one alone - many
+    # functions answer NULL the same way, an error code, whatever else they
+    # do.
+    null_vectors = []
+    if nulls:
+        null_vectors = [v for v in input_vectors(
+            k.abi, count=inputs, seed=seed, small=SMALL_INTS, mixed=mixed,
+            nulls=True) if v not in vectors]
+        vectors = vectors + null_vectors
     result = compare(q_loader, address, loader(k.path, kind.name), k.address,
                      place, vectors, budget=budget, stub_resolver=kind.stubs,
                      k_at_seed_b=(loader(k_b.path, kind.name), k_b.address),
-                     k_own_data=True, shared=shared)
+                     k_own_data=True, shared=shared,
+                     weak=frozenset(i for i, v in enumerate(vectors)
+                                    if v in null_vectors))
 
     certificate["results"] = [_input_record(i, vectors[i], r)
                               for i, r in enumerate(result.inputs)]
@@ -306,6 +340,8 @@ def verify_equivalence(binary, address: int, source: str, function: str, *,
             # Written only when true, so a certificate issued before this
             # tier existed replays unchanged (EQ5).
             certificate["survival"]["invented_only"] = True
+    elif _null_only(result, vectors, null_vectors):
+        certificate["reason"] = NULL_ONLY_REASON
     else:
         reasons = sorted({_reason(r) for r in result.inputs})
         certificate["reason"] = "; ".join(reasons) or "no input could be judged"

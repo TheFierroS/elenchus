@@ -1044,3 +1044,25 @@ def test_doing_nothing_after_reading_an_unmatched_variable_is_not_nothing():
     q, k = done(), done()
     q.read_watched = 0x1_4000_3000
     assert _judge(q, q, k, k, void).verdict is Verdict.INCONCLUSIVE
+
+
+def test_an_agreement_on_a_weak_input_alone_is_no_survival(monkeypatch):
+    """EQ11's NULL vectors are weak: they may add to a survival, never make
+    one, and the forced tier is decided as if they had not agreed."""
+    from types import SimpleNamespace
+
+    import elenchus.emulation.compare as compare_module
+
+    def fake_run(loader, address, placement, args, **_):
+        return done(ret_int=7)
+
+    monkeypatch.setattr(compare_module, "run", fake_run)
+    image = SimpleNamespace(base=0x1_4000_0000, size=0x1000)
+
+    def judged(weak):
+        return compare(image, 0x1_4000_0000, image, 0x1_4000_0000,
+                       place("int", 4), [[0], [1]], force_when_unjudged=False,
+                       weak=weak)
+
+    assert judged(frozenset({0, 1})).verdict is Verdict.INCONCLUSIVE
+    assert judged(frozenset({1})).verdict is Verdict.SURVIVED

@@ -811,7 +811,8 @@ def compare(q_loader: Loader, q_address: int,
             forcing_seed: int = 1,
             k_at_seed_b: tuple | None = None,
             k_own_data: bool = False,
-            shared: tuple = ()) -> Comparison:
+            shared: tuple = (),
+            weak: frozenset = frozenset()) -> Comparison:
     """Test whether Q behaves as K across the given inputs.
 
     Each side is run twice per input, at SEED_A and SEED_B, so a
@@ -842,6 +843,10 @@ def compare(q_loader: Loader, q_address: int,
     binary's (EQ7): set alike before the call and compared after it, and
     taken out of what k_own_data watches, since their value is no longer
     unknown.
+
+    weak are the indices of inputs whose agreement adds to a survival but
+    cannot make one: a survival needs an agreement elsewhere, and the
+    forced tier runs as if they had not agreed (EQ11's NULL vectors).
     """
     k_b_loader, k_b_address = k_at_seed_b or (k_loader, k_address)
     # The regions the two builds lay out differently, so a written pointer
@@ -910,7 +915,7 @@ def compare(q_loader: Loader, q_address: int,
         if result.verdict is Verdict.REFUTED:
             return Comparison(Verdict.REFUTED, results, refuting_input=index,
                               max_instructions=peak, traces=traces)
-        if result.verdict is Verdict.SURVIVED:
+        if result.verdict is Verdict.SURVIVED and index not in weak:
             if result.invented:
                 invented_any = True
             else:
