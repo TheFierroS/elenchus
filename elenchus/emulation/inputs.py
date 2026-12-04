@@ -79,7 +79,8 @@ def _float_bits(size, rng, extra):
     return out
 
 
-def input_vectors(abi, count=6, seed=0, small=(), mixed=False, nulls=False):
+def input_vectors(abi, count=6, seed=0, small=(), mixed=False, nulls=False,
+                  arch=X64):
     """Return up to `count` input vectors for a resolved signature.
 
     small, if given, adds one vector per value after the `count` ordinary
@@ -109,6 +110,9 @@ def input_vectors(abi, count=6, seed=0, small=(), mixed=False, nulls=False):
     vectors - the harness fills it on first touch, so its contents are the
     address-derived input pattern, the same for both versions of a claim.
 
+    arch is the address space the vectors are for: a buffer's address is
+    in its input region (elenchus/emulation/arch.py).
+
     Integer parameters vary across the vectors (each takes the next of its
     boundary/random values, cycling); pointer and the buffer layout are
     fixed, so the vectors differ where it can refute and stay stable where a
@@ -130,7 +134,7 @@ def input_vectors(abi, count=6, seed=0, small=(), mixed=False, nulls=False):
         # An aggregate too large for a register comes back written into space
         # the caller provides, whose address leads the arguments (abi.py).
         # It gets a buffer of its own, before the declared parameters.
-        per_param.append(("fixed", [BUFFER_BASE]))
+        per_param.append(("fixed", [arch.input_base]))
         kinds.append("pointer")
         width_of.append(8)
         buffer_index = 1
@@ -143,7 +147,7 @@ def input_vectors(abi, count=6, seed=0, small=(), mixed=False, nulls=False):
         if kind in ("struct", "union") and not aggregate_in_register(size):
             # Passed by reference: the argument is the address of a copy, and
             # the buffer's fill pattern is that copy's contents.
-            address = BUFFER_BASE + buffer_index * BUFFER_STRIDE
+            address = arch.input_base + buffer_index * arch.buffer_stride
             buffer_index += 1
             per_param.append(("fixed", [address]))
         elif kind in ("struct", "union"):
@@ -151,7 +155,7 @@ def input_vectors(abi, count=6, seed=0, small=(), mixed=False, nulls=False):
             # integer patterns of that width do as well as anything.
             per_param.append(("cycle", _int_values(size or 8, False, rng, extra=3)))
         elif kind == "pointer":
-            address = BUFFER_BASE + buffer_index * BUFFER_STRIDE
+            address = arch.input_base + buffer_index * arch.buffer_stride
             buffer_index += 1
             per_param.append(("fixed", [address]))
         elif kind == "float":

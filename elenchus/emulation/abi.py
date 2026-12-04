@@ -217,3 +217,53 @@ def placement(abi: dict) -> Placement:
         ret = Return("int", ret_abi["size"] or 8)
 
     return Placement(tuple(args), ret, stack_offset, hidden_return)
+
+
+def placement_cdecl(abi: dict) -> Placement:
+    """The 32-bit placement: cdecl, as MinGW and MSVC lay it out (C8).
+
+    Every argument goes on the stack, right to left, above the return
+    address: a 4-byte slot for anything of 4 bytes or fewer, 8 bytes for a
+    long long or a double. An integer comes back in EAX, a 64-bit one in
+    EDX:EAX, a float or double in x87's ST0.
+
+    Declined, as placement declines what it is unsure of: an aggregate
+    passed by value (copied onto the stack, its layout the caller's) or
+    returned (in registers or through a hidden pointer, which MSVC and GCC
+    do not agree on for every size), long double, and variadic functions.
+    """
+    if abi is None:
+        raise Undecidable("no resolved signature")
+    if abi.get("variadic"):
+        raise Undecidable("variadic function")
+    ret_abi = abi.get("return") or {"kind": "void", "size": 0}
+    _decline_if_unsupported(ret_abi["kind"], ret_abi["size"])
+    if ret_abi["kind"] in ("struct", "union"):
+        raise Undecidable("an aggregate returned by a 32-bit function")
+
+    args = []
+    offset = 0
+    for param in abi.get("params", []):
+        kind, size = param["kind"], param["size"]
+        _decline_if_unsupported(kind, size)
+        if kind in ("struct", "union"):
+            raise Undecidable("an aggregate passed by value on the 32-bit stack")
+        if size > 8:
+            raise Undecidable(f"a {size}-byte argument on the 32-bit stack")
+        if kind == "float":
+            args.append(FloatArg(None, offset, size))
+        else:
+            args.append(IntArg(None, offset, size or 4,
+                               bool(param.get("signed"))))
+        offset += 8 if size == 8 else 4
+
+    kind = ret_abi["kind"]
+    if kind == "float":
+        ret = Return("float", ret_abi["size"])
+    elif kind == "void":
+        ret = Return("void", 0)
+    elif kind == "pointer":
+        ret = Return("pointer", 4)     # never compared by value (F18)
+    else:
+        ret = Return("int", ret_abi["size"] or 4)
+    return Placement(tuple(args), ret, offset, False)

@@ -57,10 +57,11 @@ class PredicateInstance:
     selectivity: int | None      # |x - y| at the compare, None if unknown
 
 
-def _decoder():
+def _decoder(bits: int = 64):
     """A capstone decoder with operand detail, made once."""
     import capstone
-    md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_64)
+    md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_64 if bits == 64
+                     else capstone.CS_MODE_32)
     md.detail = True
     return md
 
@@ -92,9 +93,10 @@ class Decoder:
     decode is cached by address; only the first visit costs anything.
     """
 
-    def __init__(self, read_code):
+    def __init__(self, read_code, bits: int = 64):
         """read_code(address, size) -> bytes, usually the emulator's memory."""
         self._read = read_code
+        self._bits = bits
         self._md = None
         self._branches: dict[int, Branch | None] = {}
         self._compares: dict[int, Compare | None] = {}
@@ -103,7 +105,7 @@ class Decoder:
         if size > MAX_INSTRUCTION:
             return None
         if self._md is None:
-            self._md = _decoder()
+            self._md = _decoder(self._bits)
         try:
             code = self._read(address, size)
         except Exception:                       # noqa: BLE001 - unreadable code

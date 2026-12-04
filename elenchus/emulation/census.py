@@ -35,6 +35,7 @@ from __future__ import annotations
 from collections import Counter
 from dataclasses import dataclass
 
+from elenchus.emulation.arch import X64
 from elenchus.emulation.harness import (
     ARENA_BASE,
     ARENA_END,
@@ -226,11 +227,12 @@ def changed_buffers(outcome, variant: int) -> frozenset:
     An input buffer starts as the fill under the run's input variant, so a
     byte is changed where the recorded page differs from that fill.
     """
+    arch = getattr(outcome, "arch", X64)
     fills, changed = {}, set()
     for address, size in outcome.write_ranges:
-        if not INPUT_REGION_BASE <= address < INPUT_REGION_END:
+        if not arch.input_base <= address < arch.input_end:
             continue
-        index = (address - INPUT_REGION_BASE) // BUFFER_STRIDE
+        index = (address - arch.input_base) // arch.buffer_stride
         if index in changed:
             continue
         for byte in range(address, address + size):
@@ -239,7 +241,7 @@ def changed_buffers(outcome, variant: int) -> frozenset:
             if content is None:
                 continue
             if page not in fills:
-                fills[page] = _fill(page, variant)
+                fills[page] = _fill(page, variant, arch.fill_mask, arch.word)
             if content[byte - page] != fills[page][byte - page]:
                 changed.add(index)
                 break

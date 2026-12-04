@@ -40,19 +40,15 @@ from dataclasses import dataclass, field
 from enum import Enum
 
 from elenchus.emulation.abi import Placement
+from elenchus.emulation.arch import X64, X86
 from elenchus.emulation.census import changed_buffers, trace
 from elenchus.emulation.harness import (
-    ARENA_BASE,
-    FILL_MASK,
     GOLDEN,
     PAGE,
-    STACK_SIZE,
-    STACK_TOP,
     Loader,
     Status,
     run,
 )
-from elenchus.emulation.inputs import BUFFER_BASE, BUFFER_STRIDE
 from elenchus.emulation.stubs import LOCKS, STREAM_OUTPUT
 
 # The two fill seeds. Different, both non-zero (zero means input memory, which
@@ -118,6 +114,7 @@ class SharedVariable:
     k_b: int
     element: int = 0       # element size; every element is set alike
     leaves: tuple = ()     # a structure's values, (offset, size), EQ9
+    word: int = 8          # the binary's pointer width; the fill's word
 
 
 # What the shared variables hold, by input: None is the fill; (value, step)
@@ -144,9 +141,11 @@ def variable_fill(variable, variant: int, index: int = 0,
         element = number.to_bytes(width, "little")
         return (element * (variable.size // width + 1))[:variable.size]
     key = zlib.crc32(variable.name.encode()) ^ variant ^ index
-    words = ((i * GOLDEN + key) & FILL_MASK
-             for i in range(variable.size // 8 + 1))
-    filled = b"".join(w.to_bytes(8, "little") for w in words)[:variable.size]
+    word = variable.word
+    mask = X64.fill_mask if word == 8 else X86.fill_mask
+    words = ((i * GOLDEN + key) & mask
+             for i in range(variable.size // word + 1))
+    filled = b"".join(w.to_bytes(word, "little") for w in words)[:variable.size]
     if chosen is not None and variable.leaves:
         # A structure: each member takes the value, its padding the fill,
         # which is the same in both versions and never compared (EQ9).
@@ -212,7 +211,8 @@ def _variables_difference(q_a, q_b, k_a, k_b, shared, variant, index,
             # value that is not an address.
             for run in (q, q_other, k, k_other):
                 whole = dict(enumerate(run))
-                common -= _foreign_pointer_bytes(whole, whole, foreign)
+                common -= _foreign_pointer_bytes(whole, whole, foreign,
+                                                 _arch(q_a).word)
         compared += len(common)
         if any(mine[j] != theirs[j] for j in common):
             differing.append(variable.name)
@@ -222,6 +222,12 @@ def _variables_difference(q_a, q_b, k_a, k_b, shared, variant, index,
 # How far a returned pointer into read-only data is read: a string literal
 # or the start of a const table (EQ8).
 POINTEE_LIMIT = 64
+
+
+def _arch(outcome):
+    """The address space a run (or a loader) laid out; a hand-built one, as
+    tests make them, is x86-64's."""
+    return getattr(outcome, "arch", X64)
 
 
 def _variable_at(address, shared, side):
@@ -288,9 +294,10 @@ def _stable_return(a, b, placement: Placement):
         # differs between -O0 and -O3 (F18) and is never compared; that
         # includes the arena, whose addresses shift when -O3 drops a
         # malloc/free pair before the returned block is allocated.
+        arch = _arch(a)
         if (a.ret_int == b.ret_int
-                and BUFFER_BASE <= a.ret_int < ARENA_BASE):
-            return ("buffer", a.ret_int - BUFFER_BASE)
+                and arch.input_base <= a.ret_int < arch.arena_base):
+            return ("buffer", a.ret_int - arch.input_base)
         return "pointer"
     if ret.kind == "float":
         # XMM0 is 128 bits; a float defines its low 32, a double its low 64.
@@ -322,11 +329,12 @@ def foreign_ranges(q_loader, k_loader):
     return (
         (q_loader.base, q_loader.base + q_loader.size),
         (k_loader.base, k_loader.base + k_loader.size),
-        (STACK_TOP - STACK_SIZE, STACK_TOP),
+        (_arch(q_loader).stack_top - _arch(q_loader).stack_size,
+         _arch(q_loader).stack_top),
     )
 
 
-def _foreign_pointer_bytes(mine, theirs, ranges) -> set:
+def _foreign_pointer_bytes(mine, theirs, ranges, word: int = 8) -> set:
     """The byte offsets holding an address the harness did not hand out.
 
     A function that writes a pointer to one of its own globals writes an
@@ -352,7 +360,7 @@ def _foreign_pointer_bytes(mine, theirs, ranges) -> set:
     """
     blanked = set()
     for start in sorted(set(mine) | set(theirs)):
-        window = range(start, start + 8)
+        window = range(start, start + word)
         if not all(offset in mine and offset in theirs for offset in window):
             continue
         for content in (mine, theirs):
@@ -518,14 +526,15 @@ def _effect_difference(q_a, q_b, k_a, k_b, placement: Placement,
     return None
 
 
-def _copies(placement: Placement, args) -> frozenset:
+def _copies(placement: Placement, args, arch=None) -> frozenset:
     """The buffers that are copies of a by-value aggregate, by index.
 
     The placement marks the argument and the argument's value is its
     buffer's address; buffers sit a stride apart from the base, in the
     order input_vectors hands them out (F43).
     """
-    return frozenset((value - BUFFER_BASE) // BUFFER_STRIDE
+    arch = arch or X64
+    return frozenset((value - arch.input_base) // arch.buffer_stride
                      for arg, value in zip(placement.args, args)
                      if getattr(arg, "by_reference", False))
 
@@ -582,7 +591,8 @@ def _judge(q_a, q_b, k_a, k_b, placement: Placement,
         mine, theirs = q_writes[page], k_writes[page]
         shared = set(mine) & set(theirs)
         if foreign:
-            shared -= _foreign_pointer_bytes(mine, theirs, foreign)
+            shared -= _foreign_pointer_bytes(mine, theirs, foreign,
+                                             _arch(q_a).word)
         compared_bytes += len(shared)
         if any(mine[offset] != theirs[offset] for offset in shared):
             differing.append(hex(page))
@@ -890,7 +900,7 @@ def compare(q_loader: Loader, q_address: int,
         # the functions (F24).
         per_variant = []
         variant_traces = []
-        copies = _copies(placement, args)
+        copies = _copies(placement, args, _arch(q_loader))
         for variant in (VARIANT_A, VARIANT_B):
             runs = [
                 run(loader, address, placement, args, seed=seed, budget=budget,

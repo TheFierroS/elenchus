@@ -35,7 +35,7 @@ from pathlib import Path
 import pefile
 
 from elenchus.emulation.abi import FLOAT_REGISTERS, Placement
-from elenchus.emulation.arch import X64, Arch
+from elenchus.emulation.arch import BY_MACHINE, X64, Arch
 from elenchus.emulation.branches import PredicateInstance, selectivity
 
 PAGE = 0x1000
@@ -159,6 +159,8 @@ class Status(Enum):
 class Outcome:
     """What one run of one function produced."""
     status: Status
+    # The address space the run laid out, for whoever reads its addresses.
+    arch: Arch = X64
     ret_int: int = 0                 # RAX, unmasked; mask with the placement
     ret_float_bits: int = 0          # XMM0's low 64 bits, for a float return
     writes: dict = field(default_factory=dict)   # page base -> bytes it holds
@@ -233,7 +235,7 @@ GAMMA = GAMMA_PAGES * PAGE
 _FILL_BLOCKS: dict[int, bytes] = {}
 
 
-def _fill_block(seed: int, mask: int = FILL_MASK) -> bytes:
+def _fill_block(seed: int, mask: int = FILL_MASK, word: int = 8) -> bytes:
     """The block a fill draws from, one per seed, generated once.
 
     The words are arithmetic in the offset rather than random. PEM uses random
@@ -247,21 +249,25 @@ def _fill_block(seed: int, mask: int = FILL_MASK) -> bytes:
     walking one step forward gives a related value rather than an unrelated
     one, and the walk stays in the arena rather than scattering.
     """
-    block = _FILL_BLOCKS.get((seed, mask))
+    block = _FILL_BLOCKS.get((seed, mask, word))
     if block is None:
+        # A word as wide as a pointer, so one read as a pointer reads one
+        # whole fill word - on 32-bit, never a word's zero high half.
+        form = "<Q" if word == 8 else "<I"
         out = bytearray()
-        for offset in range(0, GAMMA, 8):
-            out += struct.pack("<Q", (offset * GOLDEN + seed) & mask)
+        for offset in range(0, GAMMA, word):
+            out += struct.pack(form, (offset * GOLDEN + seed) & mask)
         block = bytes(out)
-        _FILL_BLOCKS[(seed, mask)] = block
+        _FILL_BLOCKS[(seed, mask, word)] = block
     return block
 
 
-def _fill(page_base: int, seed: int, mask: int = FILL_MASK) -> bytes:
+def _fill(page_base: int, seed: int, mask: int = FILL_MASK,
+          word: int = 8) -> bytes:
     """The bytes a freshly mapped page holds: a window into the seed's block
     chosen by the page's address (seed 0 means input memory)."""
     offset = page_base % GAMMA
-    return _fill_block(seed, mask)[offset:offset + PAGE]
+    return _fill_block(seed, mask, word)[offset:offset + PAGE]
 
 
 class Loader:
@@ -293,6 +299,10 @@ class Loader:
             directories=[pefile.DIRECTORY_ENTRY["IMAGE_DIRECTORY_ENTRY_IMPORT"]])
         self.base = pe.OPTIONAL_HEADER.ImageBase
         self.size = (pe.OPTIONAL_HEADER.SizeOfImage + PAGE - 1) & ~(PAGE - 1)
+        machine = pe.FILE_HEADER.Machine
+        if machine not in BY_MACHINE:
+            raise ValueError(f"unsupported machine {machine:#x}")
+        self.arch = BY_MACHINE[machine]
         self.slots, self.traps = self._import_traps(pe)
 
         # Keep only what mapping needs - the header and each section's bytes at
@@ -363,7 +373,7 @@ class Loader:
                 image[virtual_address:virtual_address + len(data)] = data
             for slot, (_dll, _name, trap) in self.slots.items():
                 offset = slot - self.base
-                image[offset:offset + 8] = struct.pack("<Q", trap)
+                image[offset:offset + self.arch.word] = _word(self.arch, trap)
             self._image = bytes(image[:self.size])
         return self._image
 
@@ -381,7 +391,28 @@ class Loader:
         for virtual_address, data in self._sections:
             uc.mem_write(self.base + virtual_address, data)
         for slot, (_dll, _name, trap) in self.slots.items():
-            uc.mem_write(slot, struct.pack("<Q", trap))
+            uc.mem_write(slot, _word(self.arch, trap))
+
+
+def _registers(arch: Arch):
+    """The stack pointer, instruction pointer and return registers by
+    architecture, as Unicorn constants: (sp, ip, ax, dx)."""
+    from unicorn import x86_const as x
+    if arch.bits == 64:
+        return (x.UC_X86_REG_RSP, x.UC_X86_REG_RIP, x.UC_X86_REG_RAX,
+                x.UC_X86_REG_RDX)
+    return (x.UC_X86_REG_ESP, x.UC_X86_REG_EIP, x.UC_X86_REG_EAX,
+            x.UC_X86_REG_EDX)
+
+
+def _arch_of(uc) -> Arch:
+    """The architecture an emulator was made for (set by run)."""
+    return getattr(uc, "_elenchus_arch", X64)
+
+
+def _word(arch: Arch, value: int) -> bytes:
+    """value as a pointer-wide little-endian word."""
+    return (value & arch.word_mask).to_bytes(arch.word, "little")
 
 
 class WithCallees:
@@ -402,6 +433,8 @@ class WithCallees:
     """
 
     def __init__(self, own, binary):
+        if own.arch is not binary.arch:
+            raise ValueError("the claim's build is for another architecture")
         if (own.base < binary.base + binary.size
                 and binary.base < own.base + own.size):
             raise ValueError("the claim's build and the binary overlap")
@@ -414,15 +447,15 @@ class WithCallees:
                 sorted(binary.slots.items())):
             trap = after + index * TRAP_STRIDE
             self.traps[trap] = name
-            image[slot - binary.base:slot - binary.base + 8] = \
-                struct.pack("<Q", trap)
+            image[slot - binary.base:slot - binary.base + binary.arch.word] = \
+                _word(binary.arch, trap)
         slots = sorted(binary.slots)
         self.extras = ((binary.base, bytes(image)),)
         # The binary's data, as ranges: its image less read-only data and
         # its import slots. Code is fetched, not read, so needs no exception.
         self.guarded = _less(((binary.base, binary.base + binary.size),),
                              tuple(binary.rdata_ranges)
-                             + tuple((s, s + 8) for s in slots))
+                             + tuple((s, s + binary.arch.word) for s in slots))
 
     def __getattr__(self, name):
         return getattr(self._own, name)
@@ -445,7 +478,8 @@ def _less(ranges, holes) -> tuple:
     return tuple(out)
 
 
-def _load_arguments(uc, placement: Placement, args, rsp: int) -> None:
+def _load_arguments(uc, placement: Placement, args, rsp: int,
+                    arch: Arch = X64) -> None:
     """Place arguments in registers and the stack per the Win64 placement.
 
     Integer and pointer values go in RCX/RDX/R8/R9 or into stack slots above
@@ -459,6 +493,15 @@ def _load_arguments(uc, placement: Placement, args, rsp: int) -> None:
         UC_X86_REG_RCX,
         UC_X86_REG_RDX,
     )
+
+    if arch.bits == 32:
+        # cdecl: every argument on the stack above the return address, in
+        # 4-byte slots, an 8-byte one (long long, double) in two.
+        for arg, value in zip(placement.args, args):
+            slot = 8 if arg.size == 8 else 4
+            uc.mem_write(rsp + 4 + arg.stack_offset,
+                         (value & ((1 << (8 * slot)) - 1)).to_bytes(slot, "little"))
+        return
 
     int_regs = {"rcx": UC_X86_REG_RCX, "rdx": UC_X86_REG_RDX,
                 "r8": UC_X86_REG_R8, "r9": UC_X86_REG_R9}
@@ -484,6 +527,36 @@ def _write_xmm(uc, name: str, low_bits: int) -> None:
     regs = {"xmm0": UC_X86_REG_XMM0, "xmm1": UC_X86_REG_XMM1,
             "xmm2": UC_X86_REG_XMM2, "xmm3": UC_X86_REG_XMM3}
     uc.reg_write(regs[name], low_bits & ((1 << 128) - 1))
+
+
+def _read_st0_bits(uc, size: int) -> int:
+    """A 32-bit function's float return: x87's ST0, rounded to the declared
+    width (a float's 32 bits, a double's 64) and given as those bits.
+
+    Unicorn reads the physical registers FP0-FP7 as (mantissa, sign and
+    exponent); ST0 is the one at the stack's TOP, in the status word."""
+    import math
+
+    from unicorn import x86_const as x
+
+    top = (uc.reg_read(x.UC_X86_REG_FPSW) >> 11) & 7
+    mantissa, sign_exponent = uc.reg_read(getattr(x, f"UC_X86_REG_FP{top}"))
+    sign, exponent = sign_exponent >> 15, sign_exponent & 0x7FFF
+    if exponent == 0x7FFF:
+        value = math.nan if mantissa & ((1 << 63) - 1) else math.inf
+    else:
+        # Python's int to float rounds to nearest, ties to even, as the
+        # FPU's store to a double does.
+        value = math.ldexp(mantissa, exponent - 16383 - 63) if mantissa else 0.0
+    if sign:
+        value = -value
+    if size == 4:
+        try:
+            return struct.unpack("<I", struct.pack("<f", value))[0]
+        except OverflowError:
+            return struct.unpack("<I", struct.pack("<f", math.copysign(
+                math.inf, value)))[0]
+    return struct.unpack("<Q", struct.pack("<d", value))[0]
 
 
 def _read_xmm0_low(uc) -> int:
@@ -570,14 +643,14 @@ def _fill_seed_for(address: int, seed: int, input_variant: int = 0,
 
 
 def _chunk_fill(base: int, size: int, seed: int,
-                mask: int = FILL_MASK) -> bytes:
+                mask: int = FILL_MASK, word: int = 8) -> bytes:
     """The bytes for a whole chunk, page by page from the seed's block.
 
     Built by concatenating each page's window so a page holds exactly what it
     would have held had it been mapped alone: whether a page arrives on its
     own or inside a chunk must not change what the function reads.
     """
-    return b"".join(_fill(base + offset, seed, mask)
+    return b"".join(_fill(base + offset, seed, mask, word)
                     for offset in range(0, size, PAGE))
 
 
@@ -609,7 +682,8 @@ def _fill_page(uc, page_base: int, seed: int, input_variant: int = 0,
         # Something in that range is already mapped; fall back to the page.
         start, size = page_base, PAGE
         uc.mem_map(start, size)
-    uc.mem_write(start, _chunk_fill(start, size, fill_seed, arch.fill_mask))
+    uc.mem_write(start, _chunk_fill(start, size, fill_seed, arch.fill_mask,
+                                    arch.word))
     return start, size // PAGE
 
 
@@ -763,6 +837,12 @@ class Machine:
             UC_X86_REG_RCX,
             UC_X86_REG_RDX,
         )
+        arch = _arch_of(self._uc)
+        if arch.bits == 32:
+            # cdecl: above the return address, a 4-byte slot each.
+            sp = self._uc.reg_read(_registers(arch)[0])
+            return int.from_bytes(self._uc.mem_read(sp + 4 + 4 * index, 4),
+                                  "little")
         regs = (UC_X86_REG_RCX, UC_X86_REG_RDX, UC_X86_REG_R8, UC_X86_REG_R9)
         return self._uc.reg_read(regs[index]) & 0xFFFFFFFFFFFFFFFF
 
@@ -805,8 +885,8 @@ class Machine:
             self._log.append((address, len(data), None))
 
     def set_return(self, value: int) -> None:
-        from unicorn.x86_const import UC_X86_REG_RAX
-        self._uc.reg_write(UC_X86_REG_RAX, value & 0xFFFFFFFFFFFFFFFF)
+        arch = _arch_of(self._uc)
+        self._uc.reg_write(_registers(arch)[2], value & arch.word_mask)
 
     def bound(self, size: int) -> int:
         """Return size if it is within the sanity bound, else decline.
@@ -831,15 +911,17 @@ def _run_stub(uc, stub, mapped, seed, arena, input_variant=0, record=None,
     return address and RSP stepped past it, exactly as a `ret` would, so the
     caller continues as if the real function had run and returned.
     """
-    from unicorn.x86_const import UC_X86_REG_RIP, UC_X86_REG_RSP
-
     stub(Machine(uc, mapped, seed, arena, input_variant, record, log,
                  premapped, touch))
 
-    rsp = uc.reg_read(UC_X86_REG_RSP)
-    return_address = int.from_bytes(uc.mem_read(rsp, 8), "little")
-    uc.reg_write(UC_X86_REG_RSP, rsp + 8)
-    uc.reg_write(UC_X86_REG_RIP, return_address)
+    # The C runtime is cdecl on 32-bit too: the caller pops the arguments,
+    # so the stub's `ret` pops only the return address.
+    arch = _arch_of(uc)
+    sp_reg, ip_reg, _, _ = _registers(arch)
+    rsp = uc.reg_read(sp_reg)
+    return_address = int.from_bytes(uc.mem_read(rsp, arch.word), "little")
+    uc.reg_write(sp_reg, rsp + arch.word)
+    uc.reg_write(ip_reg, return_address)
 
 
 def _close(uc) -> None:
@@ -879,9 +961,8 @@ def _trap_detail(uc) -> str:
     a certificate say why the input decided nothing.
     """
     from unicorn import UcError
-    from unicorn.x86_const import UC_X86_REG_RIP
 
-    rip = uc.reg_read(UC_X86_REG_RIP)
+    rip = uc.reg_read(_registers(_arch_of(uc))[1])
     try:
         if bytes(uc.mem_read(rip, len(UD2))) == UD2:
             return f"{UB_TRAP} at {rip:#x}"
@@ -932,9 +1013,10 @@ def run(loader: Loader, address: int, placement: Placement, args,
     memory outside the image the run starts with - `elenchus run`'s
     buffers - mapped as a first touch would map it, then written.
     """
-    from unicorn import UC_ARCH_X86, UC_MODE_64, Uc
+    from unicorn import UC_ARCH_X86, Uc
 
-    uc = Uc(UC_ARCH_X86, UC_MODE_64)
+    uc = Uc(UC_ARCH_X86, loader.arch.uc_mode)
+    uc._elenchus_arch = loader.arch
     # Before anything is mapped: the buffer is sized when the engine starts.
     uc.ctl_set_tcg_buffer_size(TCG_BUFFER)
     # The run's mutable state lives here rather than inside the body, so what
@@ -992,7 +1074,8 @@ def run(loader: Loader, address: int, placement: Placement, args,
 def _decoder_over(uc):
     """A Decoder reading code out of an emulator's memory."""
     from elenchus.emulation.branches import Decoder
-    return Decoder(lambda address, size: bytes(uc.mem_read(address, size)))
+    return Decoder(lambda address, size: bytes(uc.mem_read(address, size)),
+                   bits=_arch_of(uc).bits)
 
 
 def _register_reader(uc):
@@ -1028,7 +1111,7 @@ def _safe_read(uc, address: int, width: int, seed: int = 0,
             page = offset & ~(PAGE - 1)
             within = offset - page
             chunk = _fill(page, _fill_seed_for(page, seed, input_variant, arch),
-                          arch.fill_mask)
+                          arch.fill_mask, arch.word)
             take = min(width - len(out), PAGE - within)
             out += chunk[within:within + take]
             offset += take
@@ -1098,13 +1181,7 @@ def _run_in(uc, loader, address, placement, args, seed, budget, stub_resolver,
         UC_MEM_WRITE_UNMAPPED,
         UcError,
     )
-    from unicorn.x86_const import (
-        UC_X86_INS_IN,
-        UC_X86_INS_OUT,
-        UC_X86_REG_RAX,
-        UC_X86_REG_RIP,
-        UC_X86_REG_RSP,
-    )
+    from unicorn.x86_const import UC_X86_INS_IN, UC_X86_INS_OUT
 
     # The image and the stack are mapped over copies of bytes made once - the
     # loaded image, the seed's garbage - instead of mapped empty and written
@@ -1118,6 +1195,8 @@ def _run_in(uc, loader, address, placement, args, seed, budget, stub_resolver,
         uc.mem_write(variable_address, bytes(content))
 
     arch = loader.arch
+    UC_X86_REG_RSP, UC_X86_REG_RIP, UC_X86_REG_RAX, UC_X86_REG_RDX = \
+        _registers(arch)
     _map_copy(uc, arch.stack_top - arch.stack_size,
               _stack_garbage(seed, arch.stack_size))
     # The stack is uninitialised memory: a function that reads a local it
@@ -1150,10 +1229,12 @@ def _run_in(uc, loader, address, placement, args, seed, budget, stub_resolver,
         Used once per call, so a chained initialiser and the function under
         test each start from a clean frame."""
         rsp = (arch.stack_top - 0x2000) & ~0xF
-        rsp -= 8
-        uc.mem_write(rsp, struct.pack("<Q", arch.sentinel))
+        # The return address the call pushed: the stack was 16-byte aligned
+        # before it, as either convention requires at a call.
+        rsp -= arch.word
+        uc.mem_write(rsp, _word(arch, arch.sentinel))
         uc.reg_write(UC_X86_REG_RSP, rsp)
-        _load_arguments(uc, call_placement, call_args, rsp)
+        _load_arguments(uc, call_placement, call_args, rsp, arch)
 
     # Branch watching - recording predicate instances, and forcing one - is
     # off unless asked for, so an ordinary run never touches capstone.
@@ -1427,7 +1508,7 @@ def _run_in(uc, loader, address, placement, args, seed, budget, stub_resolver,
         if failure is not None:
             # A half-built context is not a context: abandon the chain rather
             # than test the function on it.
-            return Outcome(Status.CHAIN_FAILED,
+            return Outcome(Status.CHAIN_FAILED, arch=arch,
                            detail=f"initialiser: {failure.value}"
                                   f"{': ' + state['detail'] if state['detail'] else ''}",
                            instructions=state["count"])
@@ -1436,7 +1517,7 @@ def _run_in(uc, loader, address, placement, args, seed, budget, stub_resolver,
             if context == 0:
                 # The constructor failed - out of memory, bad arguments - and
                 # a null context is not one to test on.
-                return Outcome(Status.CHAIN_FAILED,
+                return Outcome(Status.CHAIN_FAILED, arch=arch,
                                detail="the constructor returned null",
                                instructions=state["count"])
             call_args = [context] + list(args[1:])
@@ -1455,16 +1536,28 @@ def _run_in(uc, loader, address, placement, args, seed, budget, stub_resolver,
 
     failure = execute(address, placement, call_args)
     if failure is not None:
-        return Outcome(failure, detail=state["detail"],
+        return Outcome(failure, arch=arch, detail=state["detail"],
                        instructions=state["count"])
 
     writes = {page: bytes(uc.mem_read(page, PAGE)) for page in sorted(written)}
+    ret = placement.ret
+    if arch.bits == 64:
+        ret_int, ret_float = uc.reg_read(UC_X86_REG_RAX), _read_xmm0_low(uc)
+    else:
+        # 32-bit: an integer in EAX, a 64-bit one in EDX:EAX; a float in
+        # x87's ST0. Only what the type defines is read.
+        ret_int = uc.reg_read(UC_X86_REG_RAX)
+        if ret.kind == "int" and ret.size == 8:
+            ret_int |= uc.reg_read(UC_X86_REG_RDX) << 32
+        ret_float = (_read_st0_bits(uc, ret.size) if ret.kind == "float"
+                     else 0)
     return Outcome(Status.COMPLETED,
-                   ret_int=uc.reg_read(UC_X86_REG_RAX),
-                   ret_float_bits=_read_xmm0_low(uc),
+                   arch=arch,
+                   ret_int=ret_int,
+                   ret_float_bits=ret_float,
                    instructions=state["count"],
                    writes=writes,
                    globals=tuple(bytes(uc.mem_read(a, n))
                                  for a, n in globals_out),
-                   ret_pointee=_pointee(uc, loader, uc.reg_read(UC_X86_REG_RAX),
+                   ret_pointee=_pointee(uc, loader, ret_int,
                                         read_return))

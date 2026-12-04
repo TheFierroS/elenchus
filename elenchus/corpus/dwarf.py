@@ -728,9 +728,12 @@ def _global_variable(die, offsets):
     if location is None or not isinstance(location.value, list):
         return None
     expr = location.value
-    if len(expr) != 9 or expr[0] != _DW_OP_ADDR:
+    # DW_OP_addr and an address as wide as the unit's: 8 bytes on x86-64,
+    # 4 on 32-bit x86.
+    width = die.cu["address_size"]
+    if len(expr) != 1 + width or expr[0] != _DW_OP_ADDR:
         return None
-    address = int.from_bytes(bytes(expr[1:9]), "little")
+    address = int.from_bytes(bytes(expr[1:1 + width]), "little")
     name = _die_name(die)
     if name is None and "DW_AT_specification" in die.attributes:
         spec = offsets.get(die.attributes["DW_AT_specification"].value
