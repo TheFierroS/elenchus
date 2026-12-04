@@ -200,7 +200,9 @@ V0-E's rule above everything.
    `DAT_140003010` or `g_140003010` is the binary's variable at that
    address, with no `--variable` to type.
    *Done 4 December (EQ16); `verify-d0` also declares the globals with
-   Ghidra's own types, so its claims use it.*
+   Ghidra's own types, so its claims use it. And the binary's own
+   functions, called by address (`FUN_`, `sub_`), are called in the
+   binary (EQ18); `_DAT_` reads are aliases of their global (EQ19).*
 7. `elenchus run`: the function sandbox, in exploration mode. Run the
    function at an address with given arguments and memory; report its
    return, the memory it wrote, the calls it made - as text and JSON.
@@ -213,6 +215,24 @@ V0-E's rule above everything.
    runtime calls and allocations, and whether it read memory nobody gave
    it. It runs twice, on the verifier's two seeds, and says UNSTABLE where
    they differ.*
+
+**Left for later, on purpose** (4 December). Each was weighed for what
+it would add against what it could break:
+
+- pyghidra's `open_program` is deprecated. Its replacement is a project
+  and loader API that `open_fresh` - the corpus scan's entry too - would
+  move to; done only where Ghidra runs, in a patch of its own, since a
+  mistake there breaks the scan.
+- GCC 14 and later make an undeclared function an error. The dialects
+  rely on leaving the C library's functions undeclared (EQ17); before
+  the toolchain moves, the headers must declare them plainly, without
+  MinGW's inline versions.
+- EQ14, writes through a pointer we invented, stays closed: it refuted
+  true claims, and reopening it needs taint tracking - knowing a pointer
+  was read whole out of an input buffer.
+- Types that exist only in Ghidra's program (`_union_552`): 2 claims of
+  500 files; exporting Ghidra's data types into the claim is a larger
+  piece of work than they justify now.
 
 **C. Reach**
 

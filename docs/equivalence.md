@@ -956,6 +956,39 @@ crashes in both.
   as another type; declaring them would give one address two variables
   in K, set apart, so they are left as they are for now. And 2 claims use
   a type that exists only in Ghidra's program (`_union_552`).
+- **EQ18 - A claim that calls the binary's own functions.** A
+  decompiler's C calls the binary's other functions by their address
+  (`FUN_140001450`, Hex-Rays' `sub_140001450`) and does not define them:
+  what it claims is this function, calling those as they are. D0's third
+  run had 5 such claims not link. *Done 4 December*: in a dialect, each
+  such name the claim calls and neither defines nor declares becomes a
+  call to that address, and K's runs map the binary's image beside K's
+  own (`WithCallees`), its imports on trap addresses after K's, so a stub
+  serves either. The binary's code and read-only data are the same in
+  both versions' runs; its other data is not - in Q's run a shared
+  variable was set or an earlier call wrote it, in K's it is as loaded -
+  so a K run that touches it is weak (F32): it may agree, never refute.
+  A callee outside the image, or a build of K that overlaps the binary,
+  is inconclusive. The certificate names the callees
+  (`reference.callees`). Tested on a callee that is pure (survives,
+  refuted when the claim around it is wrong, replays) and one that adds
+  to a global (never refuted, right or wrong). Plain C claims are
+  untouched; the trap pages now cover every import, which changed none
+  of the smoke test's counts.
+- **EQ19 - `_DAT_`: a global read as another type.** Ghidra writes
+  `_DAT_140003010` where it reads `DAT_140003010` as a type other than
+  its own; 14 of D0's claims did not build on it. Declared as a second
+  variable, the same address would be two variables in K, laid out apart
+  and set apart. *Done 4 December*, as an alias over the same bytes:
+  `#define _DAT_140003010 (*(T *)&DAT_140003010)`, T the type of the
+  decompiler's read (its token's variable, or `undefinedN` by the read's
+  size). A DAT_ the C never names itself is declared as its bytes; one
+  declared smaller than the read is left undeclared - the claim does not
+  build, which is safe. Tested end to end with an alias written by hand
+  (a `uint` read of an 8-byte global survives; a `ushort` read is
+  refuted); the token reading itself needs Ghidra, and D0's next run is
+  its test. D0's report now also names the imports no stub served and
+  the kinds of fault, for C9.
 - **EQ16 - The map from the claim's own names.** A decompiler names a
   global by its address: `DAT_140003010`, or `_DAT_140003010` where it
   reads it as another type; `g_140003010` is the habit of hand-written
@@ -1003,6 +1036,8 @@ crashes in both.
 6h. EQ16, variables named by address, and the fixes D0's first run
    asked for. *Done; recorded under EQ15 and EQ16.* D0 again: 147 of 178
    claims built, 2 true ones refuted - EQ17.
+6j. EQ18 and EQ19: the binary's callees, and `_DAT_` aliases. *Done;
+   recorded under each.* D0 again, to see them.
 6i. EQ17, the library's calls kept as the binary's. *Done; recorded under
    EQ17.* D0 again (e53deec, the same 500 files, 4.6 minutes): **0
    refuted**, 0 errors; 157 of 178 claims built, 122 survived (9 on
