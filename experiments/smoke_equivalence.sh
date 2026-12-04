@@ -35,8 +35,8 @@ target = sys.argv[5]
 # Measured at the commit that last changed what a verdict can be; see
 # docs/equivalence.md, "V0-E and R0-E, measured". Only for the default size.
 EXPECTED = {
-    ("pe-x86_64-win64", 1000): {"judged": 172, "survived": 570, "mutants refuted": 58},
-    ("pe-x86-win32", 1000): {"judged": 165, "survived": 600, "mutants refuted": 57},
+    ("pe-x86_64-win64", 1000): {"judged": 172, "survived": 585, "mutants refuted": 61},
+    ("pe-x86-win32", 1000): {"judged": 165, "survived": 620, "mutants refuted": 60},
 }
 
 stop = []

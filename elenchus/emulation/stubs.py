@@ -29,6 +29,16 @@ Win64 return conventions this family uses:
 
 from __future__ import annotations
 
+from elenchus.emulation.crt import (
+    CHARACTER,
+    FILE_OUTPUT,
+    FILES,
+    FORMATTED,
+    NUMBERS,
+    RANDOM,
+    WIDE,
+    runtime_state,
+)
 from elenchus.emulation.harness import StubDeclined
 
 
@@ -331,12 +341,7 @@ _RUNTIME_STATE_SIZE = 64        # enough for the small structs these return
 
 def _runtime_state(m, name: str, size: int = _RUNTIME_STATE_SIZE) -> int:
     """The address of a per-name zeroed block, allocated once per run."""
-    cache = m.arena.runtime_state
-    if name not in cache:
-        address = m.arena.allocate(size)
-        m.write(address, b"\x00" * size)
-        cache[name] = address
-    return cache[name]
+    return runtime_state(m, name, size)
 
 
 def errno_location(m) -> None:
@@ -414,6 +419,25 @@ TERMINATION = {
 }
 
 
+# --- the Windows API's convention -------------------------------------------
+
+def windows(slots: int):
+    """Mark a stub as a Windows API function taking `slots` argument slots.
+
+    On 32-bit x86 the Windows API is stdcall: the function pops its own
+    arguments, so its stub must too, or the caller's stack is left four bytes
+    a slot out (harness._run_stub). On x86-64 there is one convention, and
+    this changes nothing. The C runtime is cdecl and is never marked."""
+    def mark(stub):
+        def marked(m):
+            return stub(m)
+        marked.__name__ = stub.__name__
+        marked.__doc__ = stub.__doc__
+        marked.stdcall_slots = slots
+        return marked
+    return mark
+
+
 # --- locks: single-threaded, so they do nothing ----------------------------
 
 # Nothing here runs more than one thread, so a critical section is never
@@ -438,21 +462,30 @@ def lock_true(m) -> None:
     raise StubDeclined("a one-time initialiser's callback is not run")
 
 
+def lock_initialised(m) -> None:
+    """BOOL InitializeCriticalSectionAndSpinCount(cs, spin): nonzero, since
+    it succeeds. (Until C9 this returned 0, failure; no measured claim met
+    it, AnghaBench's code not calling it.)"""
+    m.set_return(1)
+
+
+_win_lock = windows(1)(lock_noop)
+
 LOCKS = {
-    "InitializeCriticalSection": lock_noop,
-    "InitializeCriticalSectionAndSpinCount": lock_noop,
-    "DeleteCriticalSection": lock_noop,
-    "EnterCriticalSection": lock_noop,
-    "LeaveCriticalSection": lock_noop,
-    "AcquireSRWLockShared": lock_noop,
-    "AcquireSRWLockExclusive": lock_noop,
-    "ReleaseSRWLockShared": lock_noop,
-    "ReleaseSRWLockExclusive": lock_noop,
+    "InitializeCriticalSection": _win_lock,
+    "InitializeCriticalSectionAndSpinCount": windows(2)(lock_initialised),
+    "DeleteCriticalSection": _win_lock,
+    "EnterCriticalSection": _win_lock,
+    "LeaveCriticalSection": _win_lock,
+    "AcquireSRWLockShared": _win_lock,
+    "AcquireSRWLockExclusive": _win_lock,
+    "ReleaseSRWLockShared": _win_lock,
+    "ReleaseSRWLockExclusive": _win_lock,
     "_lock": lock_noop,
     "_unlock": lock_noop,
     "_lock_file": lock_noop,
     "_unlock_file": lock_noop,
-    "InitOnceExecuteOnce": lock_true,
+    "InitOnceExecuteOnce": windows(4)(lock_true),
 }
 
 
@@ -510,6 +543,7 @@ STREAM_OUTPUT = {
     "vfprintf": stream_write_ok,
     "fwrite": stream_write_size,
     "fflush": stream_flush_ok,
+    **FILE_OUTPUT,
 }
 
 
@@ -545,7 +579,9 @@ def _merge(*families):
 
 STUBS = _merge(BLOCK_MEMORY, ALLOCATION, CSTRING, RUNTIME_STATE, TERMINATION,
                STREAM_OUTPUT,
-               LOCKS)
+               LOCKS,
+               # C9: chosen by the import census over silent claims
+               FORMATTED, CHARACTER, NUMBERS, RANDOM, WIDE, FILES)
 
 
 def resolver(name):

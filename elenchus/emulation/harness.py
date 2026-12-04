@@ -843,8 +843,20 @@ class Machine:
             sp = self._uc.reg_read(_registers(arch)[0])
             return int.from_bytes(self._uc.mem_read(sp + 4 + 4 * index, 4),
                                   "little")
+        if index >= 4:
+            # Win64: the fifth argument on is on the stack, above the return
+            # address and the caller's 32 bytes of shadow space.
+            from unicorn.x86_const import UC_X86_REG_RSP
+            sp = self._uc.reg_read(UC_X86_REG_RSP)
+            return int.from_bytes(self._uc.mem_read(sp + 40 + 8 * (index - 4), 8),
+                                  "little")
         regs = (UC_X86_REG_RCX, UC_X86_REG_RDX, UC_X86_REG_R8, UC_X86_REG_R9)
         return self._uc.reg_read(regs[index]) & 0xFFFFFFFFFFFFFFFF
+
+    @property
+    def word(self) -> int:
+        """Bytes in a pointer: 8 on x86-64, 4 on x86."""
+        return _arch_of(self._uc).word
 
     def _reach(self, address: int, size: int, kind: str = "read") -> None:
         """Make [address, address+size) touchable, by the run's own rule.
@@ -915,12 +927,14 @@ def _run_stub(uc, stub, mapped, seed, arena, input_variant=0, record=None,
                  premapped, touch))
 
     # The C runtime is cdecl on 32-bit too: the caller pops the arguments,
-    # so the stub's `ret` pops only the return address.
+    # so the stub's `ret` pops only the return address. A Windows API stub
+    # is stdcall there, and pops its own (stubs.windows).
     arch = _arch_of(uc)
     sp_reg, ip_reg, _, _ = _registers(arch)
     rsp = uc.reg_read(sp_reg)
     return_address = int.from_bytes(uc.mem_read(rsp, arch.word), "little")
-    uc.reg_write(sp_reg, rsp + arch.word)
+    popped = 4 * getattr(stub, "stdcall_slots", 0) if arch.bits == 32 else 0
+    uc.reg_write(sp_reg, rsp + arch.word + popped)
     uc.reg_write(ip_reg, return_address)
 
 
