@@ -97,7 +97,7 @@ def test_a_byte_that_moves_with_the_seed_is_not_compared():
     q_a, q_b = outcome(b"\x07\0\0\0"), outcome(b"\x09\0\0\0")
     k = outcome(b"\x08\0\0\0")
     seen, differing = _variables_difference(q_a, q_b, k, k, (v,), 0, 0, ())
-    assert differing == [] and seen == 3          # the other three bytes
+    assert differing == [] and seen == 0     # the whole value, EQ13
 
 
 def test_an_address_into_an_image_is_not_compared():
@@ -242,3 +242,57 @@ def test_a_function_of_its_variables_alone_meets_their_small_values(tmp_path):
                               variables=variables_by_name(path))
     assert len(cert["results"]) == 9
     assert cert["verdict"] == "refuted"
+
+
+# EQ13: an address into K's own image, stored by its two builds.
+
+Q_IMAGE = (0x2_6F4D_0000, 0x2_6F4E_0000)
+K_IMAGE = (0x3_76B6_0000, 0x3_76B7_0000)
+K_B_IMAGE = (0x3_32E6_0000, 0x3_32E7_0000)   # shares a byte with K
+IMAGES = (Q_IMAGE, K_IMAGE, K_B_IMAGE)
+
+
+def test_a_pointer_into_ks_two_images_is_not_compared_byte_by_byte():
+    """GetPrompt stores `prompt = ""`: an address into each build's own
+    read-only data. K's two builds put it at addresses that agree in some
+    bytes and not in others; the agreeing bytes alone differed from Q's,
+    and a true claim was refuted as the image bases fell."""
+    v = variable(size=8, element=8)
+    q = outcome((Q_IMAGE[0] + 0x4000).to_bytes(8, "little"))
+    k_a = outcome((K_IMAGE[0] + 0x4000).to_bytes(8, "little"))
+    k_b = outcome((K_B_IMAGE[0] + 0x4000).to_bytes(8, "little"))
+    seen, differing = _variables_difference(q, q, k_a, k_b, (v,), 0, 0, IMAGES)
+    assert differing == [] and seen == 0
+
+
+def test_a_pointer_written_into_a_buffer_by_ks_two_builds_is_not_compared():
+    """Written memory was already safe: a store whose bytes move with the
+    seed is garbage whole (_garbage_bytes), so no stable part of it is
+    compared. Kept so it stays that way."""
+    from elenchus.emulation.abi import Placement, Return
+    from elenchus.emulation.harness import Outcome, Status
+    page = 0x2000_0000_0000
+
+    def wrote(address):
+        content = bytearray(4096)
+        content[16:24] = address.to_bytes(8, "little")
+        return Outcome(Status.COMPLETED, writes={page: bytes(content)},
+                       write_ranges=((page + 16, 8),), stored=True)
+
+    from elenchus.emulation.compare import Verdict, _judge
+    void = Placement(args=(), ret=Return("void", 0))
+    q = wrote(Q_IMAGE[0] + 0x4000)
+    k_a, k_b = wrote(K_IMAGE[0] + 0x4000), wrote(K_B_IMAGE[0] + 0x4000)
+    result = _judge(q, q, k_a, k_b, void, IMAGES)
+    assert result.verdict is not Verdict.REFUTED
+
+
+def test_an_element_with_one_byte_that_moved_is_garbage_whole():
+    """A 4-byte value whose low byte moves with the seed is not three bytes
+    of answer and one of garbage; it is garbage (EQ13)."""
+    from elenchus.emulation.compare import _stable_elements
+    a = bytes([1, 2, 3, 4, 5, 6, 7, 8])
+    b = bytes([9, 2, 3, 4, 5, 6, 7, 8])
+    assert _stable_elements(a, b, 4) == {4: 5, 5: 6, 6: 7, 7: 8}
+    assert _stable_elements(a, b, 1) == {j: a[j] for j in range(1, 8)}
+    assert _stable_elements(a, a, 0) == dict(enumerate(a))

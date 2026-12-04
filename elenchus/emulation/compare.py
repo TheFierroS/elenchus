@@ -156,6 +156,19 @@ def _variables(shared, side: str, variant: int, index: int = 0) -> dict:
             "globals_out": tuple((getattr(v, side), v.size) for v in shared)}
 
 
+def _stable_elements(one, other, element) -> dict:
+    """The bytes of a variable two seeds agree on, offset -> byte, an element
+    at a time: an element with one byte that moved is garbage whole, as a
+    store is (_garbage_bytes). A value is not half the function's answer."""
+    width = element or 1
+    kept = {}
+    for start in range(0, len(one), width):
+        chunk = range(start, min(start + width, len(one)))
+        if all(one[j] == other[j] for j in chunk):
+            kept.update((j, one[j]) for j in chunk)
+    return kept
+
+
 def _variables_difference(q_a, q_b, k_a, k_b, shared, variant, index,
                           foreign):
     """(bytes compared, names that differ) over the shared variables.
@@ -169,12 +182,22 @@ def _variables_difference(q_a, q_b, k_a, k_b, shared, variant, index,
     for i, variable in enumerate(shared):
         before = variable_fill(variable, variant, index, i)
         q, q_other, k, k_other = (o.globals[i] for o in (q_a, q_b, k_a, k_b))
-        mine = {j: q[j] for j in range(variable.size) if q[j] == q_other[j]}
-        theirs = {j: k[j] for j in range(variable.size) if k[j] == k_other[j]}
+        mine = _stable_elements(q, q_other, variable.element)
+        theirs = _stable_elements(k, k_other, variable.element)
         common = {j for j in set(mine) & set(theirs)
                   if mine[j] != before[j] or theirs[j] != before[j]}
         if foreign:
-            common -= _foreign_pointer_bytes(mine, theirs, foreign)
+            # Read for addresses in every run's whole bytes, not only the
+            # stable ones: K's two builds are two images, so a pointer K
+            # stores to its own string differs between its seeds in some
+            # bytes and agrees in others, and the agreeing ones alone were
+            # compared against Q's - a true claim refuted, as the image
+            # bases fell (GetPrompt's `prompt = ""`, EQ13). Taking stable
+            # bytes an element at a time, above, closes the same hole for a
+            # value that is not an address.
+            for run in (q, q_other, k, k_other):
+                whole = dict(enumerate(run))
+                common -= _foreign_pointer_bytes(whole, whole, foreign)
         compared += len(common)
         if any(mine[j] != theirs[j] for j in common):
             differing.append(variable.name)
