@@ -844,7 +844,9 @@ crashes in both.
 6e. EQ12, unequal integer arguments. *Done; recorded under EQ12.* V0-E
    on the full sample at the release commit before v0.8.0: it failed, one
    true claim refuted, which gave EQ13.
-6f. EQ13. *Done; recorded under EQ13.* V0-E on the full sample again.
+6f. EQ13. *Done; recorded under EQ13.* V0-E on the full sample again,
+   at 2fc5cc6: **PASS, 0 refuted in 6899 functions**, 0 errors, 0 crashes,
+   33.3 minutes. Released as v0.8.0.
 7. The local GUI on top of certificates: function list, the two listings
    side by side, the verdict, and stepping through the refuting input.
 8. The MCP server (`verify_claim`) and an example of use beside an RE agent.

@@ -64,7 +64,7 @@ can show anything; it can prove nothing.
 Each stage ends with something a person can use, and with a definition of
 done written before it starts.
 
-### Stage 1 - The judge is solid (now)
+### Stage 1 - The judge is solid (released as v0.8.0)
 
 - V0-E on the full 40,000-file sample: zero refuted in at least 3000
   functions; R0-E with the hand reading of fifty survived mutants.
@@ -125,9 +125,28 @@ done written before it starts.
 
 *Done when:* V0-E passes on the full sample with E2 and EQ1 in place, and
 `elenchus verify` gives the same certificates before and after the target
-refactor. Release **v0.8.0**.
+refactor. Release **v0.8.0**. *Released 4 December: V0-E at the release
+commit passed, 0 refuted in 6899 functions, after the run before it had
+failed on one and given EQ13.*
 
-### Stage 2 - The engine reaches real binaries
+### Stage 2 - The engine reaches real binaries (now)
+
+First, what stage 1 left in the open, in this order:
+
+- Speed. The full V0-E went from 22 to 35 minutes with stage 1's rules;
+  win it back without moving a verdict (same certificates, byte for byte),
+  before the 32-bit target doubles every run.
+- A NULL pointer argument (EQ11): three of the fifty survived mutants
+  differ only there, and real code checks for NULL everywhere. Measured
+  for its gain against its time, under V0-E's rule.
+- Structures shared like other variables (EQ9): member bytes compared,
+  padding left out, by DWARF's member layout. Windows programs keep their
+  state in global structures.
+- Writes through a pointer we invented (F30), in the narrow case where the
+  pointer came straight from an input buffer and is the same in both
+  versions: tried and measured; left closed if V0-E says so.
+
+Then:
 
 - `elenchus run`: the function sandbox, in exploration mode, with a call
   log and the memory it wrote.
