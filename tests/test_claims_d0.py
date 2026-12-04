@@ -154,6 +154,10 @@ def test_a_first_error_is_named_by_kind_not_by_address():
                           "'FUN_6fe01000'") == \
         "implicit declaration of function 'FUN_*'"
     assert d0.first_error("") is None
+    assert d0.first_error(
+        "/usr/bin/ld: claim.o:claim.c:(.text+0x1a): undefined reference to "
+        "`FUN_6fe01000'\ncollect2: error: ld returned 1 exit status") == \
+        "undefined reference to `FUN_*'"
 
 
 @pytest.mark.skipif(not os.environ.get("GHIDRA_INSTALL_DIR"),

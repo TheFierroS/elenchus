@@ -74,7 +74,7 @@ def test_the_decompilers_arithmetic_is_the_machines():
 HOST_CC = shutil.which("cc") or shutil.which("gcc")
 
 GHIDRA_PROBE = r"""
-#include <stdio.h>
+int printf(const char *, ...);
 int main(void) {
   undefined8 x = CONCAT44(0x11223344u, 0xaabbccddu);
   printf("%llx %x %x %llx %lld %d %d %d %d %d %zu %zu %zu\n",
@@ -94,7 +94,7 @@ GHIDRA_EXPECTED = ("11223344aabbccdd 11223344 3456 ffffffff -1 1 1 1 0 4 8 4 8"
                    "\n1 0 1 0")
 
 HEXRAYS_PROBE = r"""
-#include <stdio.h>
+int printf(const char *, ...);
 int main(void) {
   unsigned long long v = 0x1122334455667788ULL;
   unsigned int u = 0xffffffffu;
@@ -330,10 +330,29 @@ def test_ghidras_calls_through_code_pointers_and_library_types_build(tmp_path,
     """In C23 - GCC 15's default - `()` means no arguments."""
     src = tmp_path / "claim.c"
     src.write_text(dialects.prepare(
-        "size_t FUN_1(FILE *param_1, DWORD param_2, sbyte param_3)\n{\n"
+        "size_t FUN_1(FILE *param_1, DWORD param_2, LPCWSTR param_3)\n{\n"
+        "  sbyte b = (sbyte)param_2;\n"
         "  (*(code *)param_1)(param_2, param_3);\n"
-        "  return strlen((char *)param_1);\n}\n", "ghidra"))
+        "  return (*(code *)param_1)(b) + param_2;\n}\n", "ghidra"))
     build = subprocess.run([HOST_CC, f"-std={std}", "-Wall", "-Werror", "-c",
                             "-o", str(tmp_path / "claim.o"), str(src)],
                            capture_output=True, text=True)
     assert build.returncode == 0, build.stderr
+
+
+@pytest.mark.parametrize("name", ["ghidra", "hexrays"])
+def test_a_library_call_is_the_librarys_as_in_the_binary(tmp_path, name):
+    """EQ17: with <stdio.h> in the header, MinGW built its own printf into
+    K - locks, its runtime's globals, a character at a time - where the
+    binary imports the library's, and two true claims of D0 were refuted.
+    K must import printf, putchar and puts as the binary does."""
+    pytest.importorskip("unicorn")
+    if shutil.which(COMPILER) is None:
+        pytest.skip(f"{COMPILER} is not installed")
+    from elenchus.claims.reference import build_reference
+    from elenchus.emulation.harness import Loader
+    k = build_reference('void f(unsigned x) { printf("a %s", "b");\n'
+                        '  if (x) puts("c"); putchar(10); }\n', "f",
+                        cache=tmp_path, dialect=name)
+    imported = {fn for _dll, fn, _trap in Loader(k.path).slots.values()}
+    assert {"printf", "puts", "putchar"} <= imported

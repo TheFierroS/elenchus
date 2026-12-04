@@ -10,13 +10,15 @@
 #ifndef ELENCHUS_HEXRAYS_H
 #define ELENCHUS_HEXRAYS_H
 
-/* The C library a decompiler's output calls and names (FILE, size_t,
- * memcpy, strlen) as the binary's own C did. */
+/* The C library's types a decompiler's output names. Only types: with
+ * <stdio.h> included, MinGW's own inline printf, putchar and the like
+ * were built into K and ran there - taking locks, reading the runtime's
+ * globals, writing a character at a time - where the binary called the
+ * library, and two true claims were refuted (EQ17). Undeclared, a
+ * library function is called as the binary called it. */
 #include <stddef.h>
 #include <stdint.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
+typedef struct _iobuf FILE;
 
 /* The Windows types a decompiler prints from the binary's imports, the
  * sizes windows.h gives them; a claim may still include windows.h. */
@@ -37,6 +39,8 @@ typedef void *PVOID;
 typedef void *LPVOID;
 typedef const char *LPCSTR;
 typedef char *LPSTR;
+typedef const unsigned short *LPCWSTR;
+typedef unsigned short *LPWSTR;
 typedef unsigned short WCHAR;
 
 #ifndef __int8

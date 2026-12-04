@@ -190,7 +190,16 @@ _NAMES = re.compile(r"\b(FUN|_DAT|DAT|PTR|LAB|thunk_FUN|switchD|caseD|s|u|uRam|"
 
 
 def first_error(log: str) -> str | None:
-    """The kind of the compiler's first error, names put in buckets."""
+    """The kind of the compiler's first error, names put in buckets.
+
+    A link that failed says only "ld returned 1 exit status" as its error;
+    the symbol it could not find, a function the C calls (E3), is the
+    kind."""
+    for line in (log or "").splitlines():
+        if "undefined reference to" in line:
+            message = "undefined reference to " + line.split(
+                "undefined reference to", 1)[1].strip()
+            return _NAMES.sub(lambda m: f"{m.group(1)}_*", message)
     for line in (log or "").splitlines():
         if " error: " in line:
             message = line.split(" error: ", 1)[1].strip()
