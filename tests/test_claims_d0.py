@@ -28,32 +28,41 @@ FILES = {
     "a/extr_m.c_u_add.c": "unsigned u_add(unsigned a, unsigned b) { return a + b; }\n",
     "a/extr_m.c_u_xor.c": "unsigned u_xor(unsigned a, unsigned b) { return a ^ b; }\n",
     "b/extr_n.c_get.c": "int table[4];\nint get(int i) { return table[i & 3]; }\n",
+    "b/extr_n.c_get_bare.c":
+        "int table[4];\nint get_bare(int i) { return table[i & 3]; }\n",
     "c/extr_o.c_calls.c": "int helper(int);\nint calls(int x) { return helper(x); }\n",
     "c/extr_o.c_var.c": "int var(int n, ...) { return n; }\n",
 }
 
 # What the decompiler "prints" for each: u_add right, u_xor wrong (a
-# decompiler's mistake), get reading a variable it names but never defines.
+# decompiler's mistake), get reading a global it declares by its address,
+# as verify-d0 declares the globals Ghidra typed, and get_bare the same
+# without the declaration.
 DECOMPILED = {
     "u_add": "uint FUN_{a:x}(uint param_1,uint param_2)\n\n"
              "{{\n  return param_1 + param_2;\n}}\n",
     "u_xor": "uint FUN_{a:x}(uint param_1,uint param_2)\n\n"
              "{{\n  return param_1 | param_2;\n}}\n",
-    "get": "undefined4 FUN_{a:x}(uint param_1)\n\n"
-           "{{\n  return *(undefined4 *)(&DAT_6fe04040 +\n"
-           "                            (ulonglong)(param_1 & 3) * 4);\n}}\n",
+    "get": "undefined4 DAT_{t:x}[4];\n\n"
+           "undefined4 FUN_{a:x}(uint param_1)\n\n"
+           "{{\n  return DAT_{t:x}[param_1 & 3];\n}}\n",
+    "get_bare": "undefined4 FUN_{a:x}(uint param_1)\n\n"
+                "{{\n  return *(undefined4 *)(&DAT_{t:x} +\n"
+                "                            (ulonglong)(param_1 & 3) * 4);\n}}\n",
 }
 
 
 def fake_decompile(path, address):
     """Name the function from Q's unstripped builds beside the stripped one,
     as only a test can, and answer with its C from DECOMPILED."""
+    from elenchus.claims.v0e import variables_by_name
     for dll in Path(path).parent.glob("*.dll"):
         if "stripped" in dll.name:
             continue
         for f in functions_in(dll):
             if f.address == address and f.name in DECOMPILED:
-                text = DECOMPILED[f.name].format(a=address)
+                table = variables_by_name(dll).get("table", (0, 0))[0]
+                text = DECOMPILED[f.name].format(a=address, t=table)
                 return d0.Decompiled(name=f"FUN_{address:x}", c=text)
     raise d0.CannotDecompile("not one of the test's functions")
 
@@ -87,10 +96,11 @@ def test_d0_tests_the_decompilers_c_and_keeps_what_fell(repo, tmp_path,
     assert code == d0.EXIT_CLEAN
     report = json.loads(out.read_text())
     assert report["protocol"] == "D0"
-    assert report["funnel"] == {"eligible": 3, "does not build alone": 1,
+    assert report["funnel"] == {"eligible": 4, "does not build alone": 1,
                                 "signature declined": 1}
     for level in ("O0", "O2"):
-        assert report["claims"][level] == {"survived": 1, "refuted": 1,
+        # get survives on its global, matched by its name's address alone.
+        assert report["claims"][level] == {"survived": 2, "refuted": 1,
                                            "does not build": 1}
     # The decompiler's mistake, with its C and the true source to read.
     refuted = report["refuted_to_read"]

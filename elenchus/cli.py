@@ -62,6 +62,8 @@ from elenchus.transfer import cmd_export_training, cmd_import_runs
 def cmd_scan(args):
     """Analyse a binary with Ghidra and record what it finds."""
     started = time.time()
+    from elenchus.extract.ghidra import quiet_pyghidra
+    quiet_pyghidra()
     pyghidra.start()
     conn = connect(args.db)
 

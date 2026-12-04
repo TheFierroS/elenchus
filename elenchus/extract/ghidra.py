@@ -17,6 +17,7 @@ observation.
 """
 
 import hashlib
+import logging
 import tempfile
 from contextlib import contextmanager
 from pathlib import Path
@@ -24,6 +25,15 @@ from pathlib import Path
 import pefile
 
 from elenchus.db import add_events
+
+
+def quiet_pyghidra():
+    """pyghidra adds Python properties to every Java class it loads; on some
+    JPype and Python pairings (3.14 among them) each attempt fails and logs
+    a traceback - hundreds per process, nothing else affected, since
+    Elenchus calls the Java getters. Kept out of the logs. Call before
+    pyghidra.start()."""
+    logging.getLogger("pyghidra.properties").setLevel(logging.CRITICAL)
 
 
 @contextmanager
@@ -44,6 +54,7 @@ def open_fresh(path):
     """
     import pyghidra
 
+    quiet_pyghidra()
     with tempfile.TemporaryDirectory(prefix="elenchus-ghidra-") as location:
         with pyghidra.open_program(
             str(path), project_location=location, project_name="scan",

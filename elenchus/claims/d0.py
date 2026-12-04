@@ -98,9 +98,11 @@ def ghidra_decompile(path, address: int) -> Decompiled:
     from elenchus.extract.ghidra import (
         open_fresh,
         pdata_entry_points,
+        quiet_pyghidra,
         seed_functions_from_pdata,
     )
 
+    quiet_pyghidra()
     if not pyghidra.started():
         pyghidra.start()
     with open_fresh(path) as api:
@@ -126,10 +128,54 @@ def ghidra_decompile(path, address: int) -> Decompiled:
                 message = result.getErrorMessage() if result else "no result"
                 raise CannotDecompile(f"Ghidra did not decompile it: "
                                       f"{str(message).strip()}")
-            return Decompiled(name=str(function.getName()),
-                              c=str(result.getDecompiledFunction().getC()))
+            c = str(result.getDecompiledFunction().getC())
+            declared = global_declarations(result.getHighFunction(), c)
+            if declared:
+                c = "\n".join(declared) + "\n\n" + c
+            return Decompiled(name=str(function.getName()), c=c)
         finally:
             decompiler.dispose()
+
+
+def declaration(name: str, data_type) -> str:
+    """A C declaration of a global Ghidra typed as data_type.
+
+    Ghidra's own types are the header's (undefined4, pointer, char *); an
+    array is its element's, n times. A structure, union, string or enum
+    exists only in Ghidra's program, so it is declared as its bytes: a
+    claim that reads its members still does not build, which is counted."""
+    from ghidra.program.model.data import (
+        AbstractStringDataType,
+        Array,
+        Composite,
+        Enum,
+    )
+
+    if isinstance(data_type, Array):
+        inner = declaration(name, data_type.getDataType()).rstrip(";")
+        return f"{inner}[{data_type.getNumElements()}];"
+    if isinstance(data_type, (Composite, AbstractStringDataType, Enum)):
+        return f"undefined1 {name}[{max(1, data_type.getLength())}];"
+    return f"{data_type.getDisplayName()} {name};"
+
+
+def global_declarations(high_function, c: str) -> list[str]:
+    """Declarations of the globals the decompiled C names, typed as the
+    decompiler typed them. Their names give their addresses (DAT_...), so
+    each is matched to the binary's variable with nothing more said
+    (elenchus/claims/verify.py, variables_named_by_address)."""
+    if high_function is None:
+        return []
+    out = []
+    for symbol in high_function.getGlobalSymbolMap().getSymbols():
+        name = str(symbol.getName())
+        if not re.search(rf"\b{re.escape(name)}\b", c):
+            continue
+        storage = symbol.getStorage()
+        if storage is None or not storage.isMemoryStorage():
+            continue
+        out.append(declaration(name, symbol.getDataType()))
+    return sorted(set(out))
 
 
 # The decompiler, by dialect; a test puts its own in.
@@ -138,7 +184,7 @@ DECOMPILERS = {"ghidra": ghidra_decompile}
 
 # The decompiler's own names, which say what kind of thing is missing, not
 # which: one bucket for every FUN_ a claim calls.
-_NAMES = re.compile(r"\b(FUN|DAT|PTR|LAB|thunk_FUN|switchD|caseD|s|u|uRam|"
+_NAMES = re.compile(r"\b(FUN|_DAT|DAT|PTR|LAB|thunk_FUN|switchD|caseD|s|u|uRam|"
                     r"pcVar|iVar|uVar|lVar|bVar|cVar|sVar|param|local|"
                     r"in|extraout|unaff|auVar|abStack|auStack|ppVar|pvVar)_\w+")
 
