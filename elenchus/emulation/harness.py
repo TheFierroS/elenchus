@@ -838,7 +838,7 @@ def run(loader: Loader, address: int, placement: Placement, args,
         record_predicates: bool = False, force=None,
         record_writes: bool = False, watch_reads: tuple = (),
         globals_in: tuple = (), globals_out: tuple = (),
-        read_return: int = 0) -> Outcome:
+        read_return: int = 0, memory_in: tuple = ()) -> Outcome:
     """Run one function and return what it produced.
 
     args are integers positioned by `placement`: an integer, a pointer's
@@ -856,7 +856,9 @@ def run(loader: Loader, address: int, placement: Placement, args,
     variables whose bytes the Outcome reports when the function returns
     (docs/equivalence.md, EQ7). read_return, if not 0, reads up to that many
     bytes where a returned pointer into the image's read-only data points
-    (Outcome.ret_pointee, EQ8).
+    (Outcome.ret_pointee, EQ8). memory_in is ((address, bytes), ...):
+    memory outside the image the run starts with - `elenchus run`'s
+    buffers - mapped as a first touch would map it, then written.
     """
     from unicorn import UC_ARCH_X86, UC_MODE_64, Uc
 
@@ -888,7 +890,8 @@ def run(loader: Loader, address: int, placement: Placement, args,
         outcome = _run_in(uc, loader, address, placement, args, seed, budget,
                           stub_resolver, timeout_us, input_variant, prepare,
                           state, record_predicates, force, record_writes,
-                          watch_reads, globals_in, globals_out, read_return)
+                          watch_reads, globals_in, globals_out, read_return,
+                          memory_in)
         if record_predicates:
             outcome.predicates = tuple(state["predicates"])
         if record_writes:
@@ -1005,7 +1008,8 @@ def _watch_branch(uc, addr, size, state, decoder, force,
 def _run_in(uc, loader, address, placement, args, seed, budget, stub_resolver,
             timeout_us, input_variant=0, prepare=None, state=None,
             record_predicates=False, force=None, record_writes=False,
-            watch_reads=(), globals_in=(), globals_out=(), read_return=0):
+            watch_reads=(), globals_in=(), globals_out=(), read_return=0,
+            memory_in=()):
     """The body of one run, on an already-created emulator; run() owns its
     lifetime and releases it. Split out so every return path is covered by
     run()'s finally without repeating the cleanup."""
@@ -1077,6 +1081,10 @@ def _run_in(uc, loader, address, placement, args, seed, budget, stub_resolver,
     written: set = set()
     arena = Arena()              # fresh per run: both versions allocate alike
     state["arena"] = arena       # the census reads its block sizes
+    for start, content in memory_in:
+        _ensure_mapped(uc, mapped, start, len(content), seed, input_variant,
+                       premapped)
+        uc.mem_write(start, bytes(content))
 
     def admit(addr, kind="read"):
         """The one rule for a first touch, the function's own or a stub's.
