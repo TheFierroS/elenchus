@@ -867,6 +867,47 @@ crashes in both.
   defined. Building `K` with `-fwrapv` would define it instead, but then a
   claim is no longer read as the C standard reads it. The choice waits for
   a measurement on decompiled claims (S16), with its own protocol.
+  *Settled 4 December (EQ15)* by not choosing: how a claim is read is part
+  of the claim. A claim in C is read as C, E6 and all, as before; a claim
+  in a decompiler's dialect is read as the decompiler means it, which is
+  the machine's arithmetic - `-fwrapv`, and `-fno-strict-aliasing` for its
+  reads of one type through another's pointer. The dialect is written
+  into the certificate, so a replay reads the claim the same way.
+- **EQ15 - A decompiler's output as the claim.** What an analyst holds,
+  before anything they wrote themselves, is a decompiler's pseudocode; and
+  "is this decompilation right?" is a question no other tool answers with
+  a counterexample. Neither decompiler's C compiles as C. *Done 4
+  December*, as dialects (`elenchus/claims/dialects/`): `--dialect ghidra`
+  or `--dialect hexrays` puts a header in front of the claim - written for
+  Elenchus from the decompilers' documented behaviour, copying neither's
+  files - that defines their types (`undefined4`, `ulong` at 4 bytes as on
+  Windows, `_DWORD`, `__int64`) and helpers (`CONCATxy`, `SUBxy`, `ZEXTxy`,
+  `SEXTxy`, `CARRYx`, `SCARRYx`, `SBORROWx`; `LODWORD` and its kin as
+  lvalues, `__PAIR64__`, `__ROL4__`, `__CFADD__`, `__OFADD__`), then
+  `#line 1 "claim.c"`, so a compiler message still points into the claim.
+  K is built with EQ3's two flags on top of its own. Plain C is untouched:
+  no header, no flags, and its keys - so every certificate before this -
+  the same. The helpers' meanings are tested by compiling them natively,
+  and the end-to-end tests paste what each decompiler prints for a handful
+  of functions: each survives as it stands, a swapped `CONCAT44` or a
+  rotation the other way is refuted, and an overflowing input that is
+  inconclusive read as C is compared read as Ghidra's.
+  What does not build yet: functions the pseudocode calls (`FUN_...`) and
+  globals it names without declaring (`DAT_...`). The second is the
+  roadmap's next item; the first is E3's, unchanged.
+  **D0 - the measurement.** `elenchus verify-d0` builds each sampled
+  function as V0-E builds Q, strips the copy of its debug information and
+  symbols - what an analyst is handed - decompiles it with Ghidra at its
+  address, and tests that C, as it stands, against the stripped binary.
+  It has **no pass threshold**: it measures a decompiler, not Elenchus.
+  But every refutation is read by hand before anything is said about it,
+  because each is one of two things - Ghidra wrong, or Elenchus wrong about
+  a true claim - and the second is a V0-E finding wherever it turns up.
+  The report keeps each refuted claim's C beside the function's source, and
+  the stripped binary and certificate for `elenchus replay`; and it counts
+  the first build error of the claims that do not build, by kind, which is
+  what says what to build next. Not yet run: Ghidra cannot be fetched from
+  where this was written.
 
 ## Order of work
 
@@ -898,6 +939,9 @@ crashes in both.
 6f. EQ13. *Done; recorded under EQ13.* V0-E on the full sample again,
    at 2fc5cc6: **PASS, 0 refuted in 6899 functions**, 0 errors, 0 crashes,
    33.3 minutes. Released as v0.8.0.
+6g. EQ15, a decompiler's output as the claim: the dialects, and D0's
+   runner. *Done; recorded under EQ15.* D0 itself waits for a machine
+   with Ghidra.
 7. The local GUI on top of certificates: function list, the two listings
    side by side, the verdict, and stepping through the refuting input.
 8. The MCP server (`verify_claim`) and an example of use beside an RE agent.

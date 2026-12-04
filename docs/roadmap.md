@@ -188,6 +188,10 @@ V0-E's rule above everything.
    claimed against their binaries - how often a decompiler's output
    survives, is refuted, or cannot be judged. EQ3 (E6 for decompiled
    claims) is settled here.
+   *Done 4 December: `--dialect ghidra|hexrays`, and EQ3 settled - a
+   dialect's claim is read with the machine's arithmetic, a C claim as C
+   (`docs/equivalence.md`, EQ15). D0's runner is `elenchus verify-d0`;
+   its first run is due on a machine with Ghidra.*
 6. The variable map from the claim's own names: a global called
    `DAT_140003010` or `g_140003010` is the binary's variable at that
    address, with no `--variable` to type.
