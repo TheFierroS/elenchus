@@ -118,10 +118,13 @@ TIMEOUT_CHECK = 256                  # instructions between looks at the clock
 # run here makes a fresh emulator to execute at most a few thousand
 # instructions. Workers held one to two gigabytes each, eight of them pushed
 # WSL deep into swap, and under that pressure libunicorn segfaulted at the
-# same instruction four times (F45). 32 MiB is still hundreds of times what a
-# run translates; the buffer only holds translated code, and Unicorn flushes
-# it when full, so what a run computes cannot depend on its size.
-TCG_BUFFER = 32 * 1024 * 1024
+# same instruction four times (F45). The buffer only holds translated code,
+# and Unicorn flushes it when full, so what a run computes cannot depend on
+# its size. 32 MiB was hundreds of times what a run translates; 1 MiB is
+# still several times it, and an emulator with it is made in half the time
+# (0.2 ms against 0.4 ms, measured 4 December) - 5% of V0-E, which makes a
+# fresh emulator for every one of its runs.
+TCG_BUFFER = 1 * 1024 * 1024
 
 # The largest single read or write a stub may perform. A stub takes a size or
 # length from the function's arguments, and V0 feeds functions garbage, so
