@@ -1004,7 +1004,11 @@ crashes in both.
    asked for. *Done; recorded under EQ15 and EQ16.* D0 again: 147 of 178
    claims built, 2 true ones refuted - EQ17.
 6i. EQ17, the library's calls kept as the binary's. *Done; recorded under
-   EQ17.* D0 again, to see 0 refuted.
+   EQ17.* D0 again (e53deec, the same 500 files, 4.6 minutes): **0
+   refuted**, 0 errors; 157 of 178 claims built, 122 survived (9 on
+   invented memory alone), 35 inconclusive. Of the 21 that did not build,
+   14 are `_DAT_` names, 5 call a function the C does not define (E3), 2
+   name a type that exists only in Ghidra's program.
 7. The local GUI on top of certificates: function list, the two listings
    side by side, the verdict, and stepping through the refuting input.
 8. The MCP server (`verify_claim`) and an example of use beside an RE agent.

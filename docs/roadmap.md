@@ -205,6 +205,14 @@ V0-E's rule above everything.
    function at an address with given arguments and memory; report its
    return, the memory it wrote, the calls it made - as text and JSON.
    What an analyst asks before there is any claim to test.
+   *Done 4 December: `elenchus run BINARY ADDRESS [ARG ...]` - integers,
+   `f64:`/`f32:` floats, and buffers (`str:`, `hex:`, `buf:N`); `--global`
+   sets the image's bytes first. It reports the return (and where a
+   returned pointer leads: a buffer, read-only data, a block it
+   allocated), every byte it changed in the buffers and the globals, the
+   runtime calls and allocations, and whether it read memory nobody gave
+   it. It runs twice, on the verifier's two seeds, and says UNSTABLE where
+   they differ.*
 
 **C. Reach**
 
