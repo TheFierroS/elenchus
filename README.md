@@ -140,6 +140,30 @@ memory nobody gave it filled differently; if the two runs disagree it
 says UNSTABLE, because the answer rests on bytes that were never given.
 `--json` gives everything.
 
+It also says what the function did to look at its process and machine,
+and where - the anti-analysis checks of protected code and malware:
+
+```
+status     completed, 32 instructions
+returns    0x5e88 (24200; as int32 24200)
+calls      IsDebuggerPresent
+seen       what it did to look at its process and machine:
+  process block
+    0x140001486  reads TEB.ProcessEnvironmentBlock
+  debugger check
+    0x14000148f  reads PEB.BeingDebugged
+    0x140001497  calls IsDebuggerPresent
+  timing
+    0x1400014a1  rdtsc
+    0x1400014be  rdtsc
+  cpu probe
+    0x1400014b2  cpuid leaf 0x1 (features, and the hypervisor bit)
+```
+
+The function runs on an undebugged, bare-metal Windows 10 machine, so it
+gets past its checks to what it does after them (`docs/verifier.md`, the
+world).
+
 ## What "survived" means, and what it does not
 
 A survival means no input Elenchus tried showed a difference. It tries

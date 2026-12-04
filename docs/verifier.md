@@ -231,15 +231,55 @@ families, each built on one tested core rather than one stub per name:
 | formatted output | sprintf, vsprintf, _snprintf, _vsnprintf, _vscprintf | one format core: d i o u x X c s, flags, width, precision; anything else declines |
 | random | rand, srand | Microsoft's generator, seeded with 1 |
 | files | fopen, _open, _close, _write | a file system with no files: opening fails with ENOENT; handles 0-2 exist |
-| Windows: process | GetLastError, SetLastError, GetCurrentProcess/Thread(Id), CloseHandle, Sleep, IsDebuggerPresent | the run's last error; pseudo-handles; an undebugged machine |
+| Windows: process | GetLastError, SetLastError, GetCurrentProcess/Thread(Id), CloseHandle, Sleep(Ex), IsDebuggerPresent, CheckRemoteDebuggerPresent | the last error in the TEB; pseudo-handles; an undebugged machine |
+| Windows: ntdll | NtQueryInformationProcess (Zw too) | ProcessBasicInformation and ProcessDebugPort only, for this process |
+| Windows: time | GetTickCount(64), QueryPerformanceCounter/Frequency, GetSystemTime(Precise)AsFileTime, timeGetTime | one clock (the world's), 10 MHz |
 | Windows: memory | GetProcessHeap, HeapAlloc/Free/ReAlloc/Size, LocalAlloc/Free, VirtualAlloc/Free/Protect | the arena; VirtualAlloc's pages zeroed at 64 KiB |
 | Windows: strings | lstrlenA/W, MultiByteToWideChar, WideCharToMultiByte | UTF-8 exactly; the ANSI code page for ASCII only |
 | Windows: modules | GetModuleHandle, LoadLibrary(Ex), FreeLibrary, GetProcAddress | the system DLLs at fixed bases; a trap per stub by name, for exports known certain |
 | Windows: registry | RegOpenKeyEx, RegQueryValueEx, RegCloseKey | the predefined roots, no key under them |
 | Windows: BSTR | SysAllocString(Len/ByteLen), SysFreeString, SysString(Byte)Len | length-prefixed UTF-16 in the arena |
 
+| compiler helpers | __divdi3, __moddi3, __udivdi3, __umoddi3; _alldiv, _allrem, _aulldiv, _aullrem, _allmul | C's 64-bit arithmetic on 32-bit x86; a zero divisor and INT64_MIN / -1 decline |
+
 Every Windows API stub is stdcall on 32-bit x86: it pops its own
-arguments, as the function does (`stubs.windows`).
+arguments, as the function does (`stubs.windows`). So are MSVC's
+compiler helpers; libgcc's are cdecl.
+
+### The world (M1)
+
+A run's process lives on one machine, the same in every run and both
+versions of a claim (`elenchus/emulation/world.py`): Windows 10 22H2, four
+processors, not being debugged, on bare metal.
+
+- **The process block.** The TEB and PEB, at gs on x86-64 and at fs on
+  x86 (through a GDT, as Windows sets it), hold an undebugged process's
+  values: BeingDebugged 0, NtGlobalFlag 0, the heap header's Flags
+  HEAP_GROWABLE and ForceFlags 0. The loader's module list (PEB.Ldr) is
+  not modelled yet (M2): it reads 0.
+- **The clock.** One clock for rdtsc (3 GHz), GetTickCount,
+  QueryPerformanceCounter (10 MHz) and the system time. It advances a
+  microsecond each time it is read, and by the time asked when the program
+  sleeps; it starts at an uptime the input decides. So two equivalent
+  versions, which read it in the same order, read the same times; a result
+  that depends on what time it is moves with the input, and a claim
+  answering one constant for it is refuted; a timing check sees a fast,
+  undebugged machine.
+- **The CPU.** Unicorn's own cpuid answers, but with the hypervisor bit
+  and the rdrand bit of leaf 1 cleared and the hypervisor leaves empty, as
+  on bare metal. (Unicorn's rdrand draws from the host, so it could not be
+  the same in two runs.)
+- **What it has no answer for** ends the run, named: an exception raised
+  for a handler (int3, int 2d, icebp - Status.EXCEPTION), a system call
+  made directly (syscall, sysenter, int 2e, a far jump into 64-bit code
+  from 32-bit - Status.SYSTEM_CALL).
+
+What the function does to see any of it - every read of the process
+block, every cpuid and rdtsc, every call of a debugger, timing or
+dynamic-import API, every store into its own code - is an observation:
+its address, its kind, what exactly, how many times. `elenchus run` lists
+them, and a certificate carries them for the binary's function. They are
+facts of the run, reported and never compared.
 
 A family's core is written and tested once against the C standard; each
 member is a few lines on top, and each member still gets its own test. This

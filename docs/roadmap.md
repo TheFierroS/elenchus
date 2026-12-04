@@ -296,30 +296,68 @@ it would add against what it could break:
    Of the 13,233 32-bit binaries, 10,558 are .NET assemblies (AnyCPU ones
    are PE32 whatever they run as): see N.
 
-**M. Modern protections** (added 4 December)
+**M. Modern protections** (added 4 December, redrawn 5 December)
 
 What protected programs and current malware do to an analyst, and what
 each asks of Elenchus. Running a function rather than reading it already
 answers control-flow flattening, opaque predicates and MBA expressions -
 a claim states what the function computes, however it computes it, and
 proving a deobfuscated function equal to its obfuscated original is a use
-no static tool offers. What it does not yet answer:
+no static tool offers.
 
-- M1. Anti-analysis instructions - `rdtsc`, `cpuid`, `int 2d`, `sidt` -
-  and direct system calls (`syscall`, `int 2e`): a binary that can tell
-  an emulator from a machine may behave differently in each, and the
-  claim is about the machine. Each such instruction makes the input
-  inconclusive, named, as `in` and `out` already do (E10). First, being
-  small and on the side of never being wrong.
-- M2. The process's own structures: TEB and PEB, the loader's module list,
-  the export tables of the system DLLs - what code walks to find an API by
-  a hash of its name instead of importing it. Resolved to the same stubs.
-- M3. A memory dump as the binary: a packed program's code exists only
+The first plan was to recognise each anti-analysis device and fall silent
+on it, named. Redrawn on 5 December, after a survey of what is in use and
+how the established tools answer it (anti-debugging is the most common
+evasion and its most common forms read the PEB or call IsDebuggerPresent;
+API hashing in Lazarus, Kimsuky, Latrodectus; direct system calls and
+Heaven's Gate in HijackLoader; FLOSS's emulated string recovery; packed
+Themida and VMProtect samples giving up their strings and C2 to an
+unpacker; Trail of Bits' CoBRA for MBA): the device is modelled where its
+answer on a real, undebugged machine is documented, so the function runs
+on instead of stopping; and wherever it looks, Elenchus says so - an
+observation, with its address, never a guess. Silence stays for what has
+no documented answer, and says exactly what it was.
+
+- M1. *Done 5 December (`elenchus/emulation/world.py`).* The world the
+  process lives in: its TEB and PEB at gs (x86-64) and fs (x86, through a
+  GDT as Windows sets one), with an undebugged process's values; the
+  process heap's header with an undebugged heap's flags; one clock for
+  rdtsc, GetTickCount, QueryPerformanceCounter and the system time, moved
+  on by Sleep, starting where the input says; cpuid as bare metal -
+  Unicorn's own answers set the hypervisor bit, so before this every VM
+  check said "virtual machine". The last error lives in the TEB, where
+  Windows keeps it. CheckRemoteDebuggerPresent, and NtQueryInformationProcess
+  for the classes Microsoft documents. Exceptions raised on purpose (int3,
+  int 2d, icebp) and direct system calls (syscall, sysenter, int 2e,
+  Heaven's Gate) end the run with a status of their own, named. Every
+  look is an observation - where, what kind, what - in `elenchus run`'s
+  output and in a certificate. Measured on functions doing each of these,
+  on both targets: before, every one faulted at its first look; after,
+  each returns what an undebugged machine returns, claims on them survive
+  when right and fall when wrong. Found on the way and served: the helpers
+  a 32-bit compiler calls for 64-bit division (libgcc's __divdi3 and kin,
+  MSVC's _alldiv and kin).
+- M2. The loader's module list (PEB.Ldr) and the export tables of the
+  system DLLs, built from the stubs: code that walks them to find an API
+  by a hash of its name finds the stub, and the observation names the API
+  each hash stood for - the malware as its own hash oracle.
+- M3. Two worlds: a function that looked (debugger, clock, VM) is run
+  again in a debugged, slow or virtual world, and where the two runs part
+  is reported with what each returned - the check, its place and its
+  effect, without the analyst stepping through it.
+- M4. Decoded strings: after a run, the readable strings the function wrote
+  that were not in its input, with the instruction that wrote each - stack
+  strings and decoders, FLOSS's question asked of every run.
+- M5. Exceptions handled: SEH on x86 and the table-based unwinding of x64,
+  so a function that raises one to its own handler runs through; the
+  system-call numbers of one named Windows build, mapped to the same stubs.
+- M6. A memory dump as the binary: a packed program's code exists only
   once it has unpacked itself, so the analyst's dump (x64dbg, Scylla) is
   loaded at its base.
-- VM-based protectors (VMProtect, Themida) run as they are, the
-  interpreter and all; how far the instruction budget takes them is
-  measured, not assumed.
+- M7. Obfuscation recognised and named: a flattened function's dispatcher
+  and state variable, a virtualised function's VM entry (VMProtect,
+  Themida) - which still runs, as a black box, the interpreter and all;
+  how far the budget takes it is measured, not assumed.
 
 **D. Proof**
 
