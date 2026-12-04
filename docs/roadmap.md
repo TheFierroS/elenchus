@@ -271,7 +271,30 @@ it would add against what it could break:
    both targets, true claims surviving 570 -> 585 (x86-64) and 600 -> 620
    (x86), mutants refuted 58 -> 61 and 57 -> 60.* (9.2) The Windows API
    functions themselves, in the order the census over the real programs
-   of a Windows installation ranks them.
+   of a Windows installation ranks them. *Done 5 December
+   (`elenchus/emulation/winapi.py`).* The census, over System32 and
+   Program Files on one machine: 13,038 64-bit and 13,233 32-bit binaries;
+   the most-imported kernel32 functions are what the compiler's start-up
+   code calls in every program (GetCurrentThreadId, QueryPerformanceCounter,
+   GetSystemTimeAsFileTime, 70%), and past them the program's own: the
+   last error (65%), GetProcAddress (59%), GetModuleHandleW (56%),
+   CloseHandle (55%), the heap (45%), the code-page conversions (39-46%),
+   LoadLibraryExW (37%); the registry in advapi32 (RegCloseKey 17%,
+   RegOpenKeyExW 13%); BSTRs in oleaut32 (SysFreeString 20%). Stubbed,
+   each family by Microsoft's documentation and tested on its own: the
+   process (last error, pseudo-handles, ids, CloseHandle, Sleep,
+   IsDebuggerPresent as undebugged); memory (the process heap, LocalAlloc,
+   VirtualAlloc's zeroed pages at 64 KiB); lstrlen and the conversions
+   (UTF-8, and the ANSI code page for ASCII alone); modules (the system
+   DLLs at bases of their own; GetProcAddress hands out a trap fixed by
+   the function's name, so the same in every run and both versions, and
+   answers only for a function the module certainly exports); a registry
+   with no keys; BSTRs. Every one is stdcall on 32-bit. The smoke test's
+   counts did not move - AnghaBench's code calls none of them - and end to
+   end, claims on each, a function found with GetProcAddress and called
+   among them, survive when right and fall when wrong on both targets.
+   Of the 13,233 32-bit binaries, 10,558 are .NET assemblies (AnyCPU ones
+   are PE32 whatever they run as): see N.
 
 **M. Modern protections** (added 4 December)
 
@@ -324,9 +347,26 @@ no static tool offers. What it does not yet answer:
     integer used as an index are the first candidates; and the imports
     still without a stub, which C9 starts on.
 
+**N. .NET** (added 5 December)
+
+14. N0, before v0.9.0: the design of a second engine and its first
+    measurement. A .NET assembly's code is IL, not machine code: nothing
+    of Unicorn, the stubs or the register conventions carries over, and
+    inputs are objects. But the census found four in five of the 32-bit
+    binaries of a Windows installation to be .NET, its malware (AgentTesla,
+    AsyncRAT) is common and nearly always obfuscated (ConfuserEx, .NET
+    Reactor), and the question Elenchus answers - does this decompiled C#
+    do what the method does? - is as open there. N0 surveys how the tools
+    that do this work run IL - dnlib's reader, de4dot's emulator, ILSpy's
+    decompiler, the published work on obfuscators - measures how often a
+    decompiler's C# is wrong on obfuscated methods, and chooses between
+    running IL in the real runtime, isolated, and interpreting it, by what
+    keeps silence and time low. The engine itself follows v0.9.0, with
+    its own V0-E and R0-E from zero.
+
 **E. Release**
 
-13. V0-E and R0-E on the full sample for both targets, the hand reading,
+15. V0-E and R0-E on the full sample for both targets, the hand reading,
     the README brought up to date. Release **v0.9.0**.
 
 Worth adding on the way: `pip install elenchus` from PyPI, and the smoke

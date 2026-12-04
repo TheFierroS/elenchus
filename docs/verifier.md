@@ -231,6 +231,15 @@ families, each built on one tested core rather than one stub per name:
 | formatted output | sprintf, vsprintf, _snprintf, _vsnprintf, _vscprintf | one format core: d i o u x X c s, flags, width, precision; anything else declines |
 | random | rand, srand | Microsoft's generator, seeded with 1 |
 | files | fopen, _open, _close, _write | a file system with no files: opening fails with ENOENT; handles 0-2 exist |
+| Windows: process | GetLastError, SetLastError, GetCurrentProcess/Thread(Id), CloseHandle, Sleep, IsDebuggerPresent | the run's last error; pseudo-handles; an undebugged machine |
+| Windows: memory | GetProcessHeap, HeapAlloc/Free/ReAlloc/Size, LocalAlloc/Free, VirtualAlloc/Free/Protect | the arena; VirtualAlloc's pages zeroed at 64 KiB |
+| Windows: strings | lstrlenA/W, MultiByteToWideChar, WideCharToMultiByte | UTF-8 exactly; the ANSI code page for ASCII only |
+| Windows: modules | GetModuleHandle, LoadLibrary(Ex), FreeLibrary, GetProcAddress | the system DLLs at fixed bases; a trap per stub by name, for exports known certain |
+| Windows: registry | RegOpenKeyEx, RegQueryValueEx, RegCloseKey | the predefined roots, no key under them |
+| Windows: BSTR | SysAllocString(Len/ByteLen), SysFreeString, SysString(Byte)Len | length-prefixed UTF-16 in the arena |
+
+Every Windows API stub is stdcall on 32-bit x86: it pops its own
+arguments, as the function does (`stubs.windows`).
 
 A family's core is written and tested once against the C standard; each
 member is a few lines on top, and each member still gets its own test. This
