@@ -248,7 +248,11 @@ it would add against what it could break:
    EDX:EAX and x87 returns, stubs reading their arguments from the stack;
    (8.3) the target itself, its toolchain (`i686-w64-mingw32-gcc`) and
    DWARF, and V0-E on it. *8.1 done 4 December: `elenchus/emulation/
-   arch.py`; the smoke test's counts identical.*
+   arch.py`; the smoke test's counts identical. 8.2 and 8.3 done the
+   same day: `pe-x86-win32`, cdecl, measured from zero - on 1000 files
+   V0-E 0 refuted, 73% of true claims surviving, R0-E as x86-64's
+   (`docs/equivalence.md`, Targets, rule 5). stdcall, fastcall and
+   thiscall wait for C9.*
 9. A Windows API layer: the most-used kernel32, advapi32 and user32
    functions, chosen by counting imports over real binaries; faithful
    stubs for evidence mode and recorded fakes for exploration, each under
@@ -257,15 +261,32 @@ it would add against what it could break:
 
 **D. Proof**
 
-10. Two examples, solved end to end from the command line and written up:
+10. Two examples, solved end to end from the command line and written up
+    (after C9: a crackme and a malware sample call the Windows API on
+    nearly every path):
     a crackme - its key check claimed in C, verified, then used to make a
     key - and a malware string decoder - claimed in C, verified, then run
     over every encoded string. A harmless decoder of our own first, a
     public sample by hash after; no sample in the repository.
 
+**S. Silence** (added 4 December)
+
+12. Fewer inconclusive verdicts, never at the price of a wrong one. A
+    census first: for every silent true claim of V0-E, on both targets,
+    the input-by-input reason that silenced it, counted - not the union
+    of reasons the report gives now. Then the largest causes, one at a
+    time, each with V0-E 0 refuted and R0-E before and after. Known
+    already: a string argument is all but empty (EQ20); in a sample of
+    80 claims silent on a fault, the binary faulted on a pointer it read
+    from a buffer or from memory nobody gave it (about 20 of 30), or on a
+    boundary integer used as an address (9) - type-aware buffers, whose
+    pointer fields point at further buffers, and small values for an
+    integer used as an index are the first candidates; and the imports
+    still without a stub, which C9 starts on.
+
 **E. Release**
 
-11. V0-E and R0-E on the full sample for both targets, the hand reading,
+13. V0-E and R0-E on the full sample for both targets, the hand reading,
     the README brought up to date. Release **v0.9.0**.
 
 Worth adding on the way: `pip install elenchus` from PyPI, and the smoke

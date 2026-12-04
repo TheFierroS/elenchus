@@ -155,7 +155,8 @@ functions it has no model of, values it would have to invent, undefined
 behaviour in the claim - each makes that input inconclusive, never a
 verdict.
 
-Today it handles one kind of binary, 64-bit Windows PE (`pe-x86_64-win64`),
+Today it handles 64-bit and 32-bit Windows PE (`pe-x86_64-win64`,
+`pe-x86-win32`, read from the binary's header),
 claims written in C or in Ghidra's or Hex-Rays' C, and one function at a
 time.
 

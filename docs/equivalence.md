@@ -290,6 +290,44 @@ rebuilding the table):
 4. v1 ships `pe-x86_64-win64`. The first addition is `elf-x86_64-sysv`
    (v1.x): its V0-E needs nothing but the host `gcc`, because the same
    source corpus (below) compiles natively.
+5. *The second target came first: `pe-x86-win32`, 4 December (C8).*
+   Measured from zero, as rule 3 says. Everything the harness lays out
+   moved into one `Arch` per architecture (`elenchus/emulation/arch.py`):
+   x86-64's values unchanged and pinned by a test, 32-bit's all below
+   2 GiB, clear of where MinGW puts a DLL (0x6xxx_xxxx) or an executable
+   (0x40_0000); an image that would overlap the run's own memory is
+   declined, never run over. The run itself: Unicorn's 32-bit mode, the
+   PE32 machine picking the arch; cdecl (`abi.placement_cdecl`),
+   every argument on the stack; the return in EAX, EDX:EAX for a 64-bit
+   integer, x87's ST0 for a float - read from the physical register at
+   the FPU stack's TOP and rounded to the declared width; the fill in
+   4-byte words, so a dword read as a pointer is one whole fill word; the
+   C runtime's stubs reading their arguments from the stack; F35's scan
+   for addresses in written memory over 4-byte words. Declined, for now:
+   aggregates by value or returned, long double, and stdcall, fastcall
+   and thiscall - a function declared so would pop arguments the harness
+   never pushed; stdcall comes with the Windows API layer (C9). Q and K
+   are built with `-msse2 -mfpmath=sse`: x87's 80-bit intermediates are
+   rounded where each build chooses, so two builds of one source can
+   differ in a float's last bit - not a difference of the functions -
+   and MSVC has built 32-bit code for SSE2 by default since 2012.
+   One fault was found on the way: DWARF's `DW_OP_addr` was read as 8
+   bytes only, so a 32-bit build had no variables at all, and E2 made
+   250 claims of the first 1000 files silent; it now takes the unit's
+   address size. With it, on the smoke test's 1000 files:
+
+   | | `pe-x86_64-win64` | `pe-x86-win32` |
+   |---|---|---|
+   | functions judged | 172 | 165 |
+   | true claims refuted | **0** | **0** |
+   | true claims surviving | 570 of 860 (66%) | 600 of 825 (73%) |
+   | mutants refuted | 58 of 275 | 57 of 260 |
+   | neighbours surviving, plain | 9 of 132 | 10 of 129 |
+
+   x86-64's counts did not move: the smoke test and every test before
+   C8 pass unchanged. `--target` is read from the binary's header when
+   not given (`elenchus verify`, `elenchus run`); `verify-v0e`,
+   `verify-r0e` and `experiments/smoke_equivalence.sh` take it.
 
 ## V0-E - true claims must not be refuted
 
@@ -999,6 +1037,17 @@ crashes in both.
   replay takes it as given. AnghaBench's own names never take this form,
   and V0-E and R0-E pass the map by name: the smoke test's counts are
   unchanged.
+
+- **EQ20 - A string argument is all but empty.** Found writing C8's
+  tests, on both targets alike: an input buffer's first fill word is the
+  fill's seed itself - 0, or 1 - so read as a string the buffer is empty
+  or one byte long. A function that walks a string argument (`upper`,
+  a tokenizer, a checksum to the NUL) is barely exercised, and a wrong
+  claim about it survives: `*s -= 31` for `*s -= 32` survived on 32-bit
+  and was "differs under one input fill only" on x86-64. Moving the fill
+  changes what every measurement saw, so it is not changed in passing;
+  it is the first item of the silence work (S, docs/roadmap.md), with
+  V0-E and R0-E before and after.
 
 ## Order of work
 
