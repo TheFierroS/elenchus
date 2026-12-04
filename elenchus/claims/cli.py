@@ -148,6 +148,8 @@ def summary(cert: dict) -> str:
     elif cert.get("build_log"):
         log = cert["build_log"].strip().splitlines()[:BUILD_LOG_LINES]
         lines += ["compiler   " + line for line in log]
+    from elenchus.explore import _seen
+    lines += _seen(cert.get("observations", ()))
     return "\n".join(lines)
 
 

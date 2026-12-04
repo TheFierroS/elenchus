@@ -399,6 +399,13 @@ def verify_equivalence(binary, address: int, source: str, function: str, *,
     certificate["results"] = [_input_record(i, vectors[i], r)
                               for i, r in enumerate(result.inputs)]
     certificate["verdict"] = result.verdict.value
+    if result.q_observations:
+        # What the binary's function did to look at its process and machine
+        # - written only when it did something, so a certificate without
+        # any replays unchanged (world.py).
+        certificate["observations"] = [
+            {"address": f"{o.address:#x}", "kind": o.kind, "what": o.what,
+             "count": o.count} for o in result.q_observations]
 
     if result.verdict.value == "refuted":
         at = result.refuting_input

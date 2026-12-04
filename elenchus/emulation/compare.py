@@ -704,6 +704,9 @@ class Comparison:
     # Per input, per input fill, the census's trace of the four first-tier
     # runs (Q seed A, Q seed B, K seed A, K seed B). Never compared.
     traces: list = field(default_factory=list)
+    # What the binary's function did to look at its process and machine,
+    # over every input's first run (world.Observation). Never compared.
+    q_observations: tuple = ()
 
 
 def _combine_variants(per_variant) -> InputResult:
@@ -827,7 +830,22 @@ def _forced_agreement(q_loader, q_address, k_loader, k_address, placement,
     return attempts, agreements
 
 
-def compare(q_loader: Loader, q_address: int,
+def compare(*args, **kwargs) -> Comparison:
+    """_compare, and what Q was seen doing on the way (world.py)."""
+    seen: dict = {}
+    result = _compare(*args, seen=seen, **kwargs)
+    result.q_observations = tuple(seen.values())
+    return result
+
+
+def _gather(seen: dict, outcome) -> None:
+    for o in outcome.observations:
+        key = (o.address, o.what)
+        if key not in seen or seen[key].count < o.count:
+            seen[key] = o
+
+
+def _compare(q_loader: Loader, q_address: int,
             k_loader: Loader, k_address: int,
             placement: Placement, input_vectors,
             budget: int = 5_000_000, stub_resolver=None,
@@ -837,7 +855,8 @@ def compare(q_loader: Loader, q_address: int,
             k_at_seed_b: tuple | None = None,
             k_own_data: bool = False,
             shared: tuple = (),
-            weak: frozenset = frozenset()) -> Comparison:
+            weak: frozenset = frozenset(),
+            seen: dict | None = None) -> Comparison:
     """Test whether Q behaves as K across the given inputs.
 
     Each side is run twice per input, at SEED_A and SEED_B, so a
@@ -917,6 +936,8 @@ def compare(q_loader: Loader, q_address: int,
                      "k_b"))
             ]
             q_a, q_b, k_a, k_b = runs[0], runs[1], runs[2], runs[3]
+            if seen is not None:
+                _gather(seen, q_a)
             peak = max(peak, *(r.instructions for r in runs))
             # What the census keeps of these four runs; never compared. A
             # return that moved with the seed taints the whole input for the

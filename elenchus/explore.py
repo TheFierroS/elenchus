@@ -257,7 +257,11 @@ def _return(report, outcome, image) -> dict:
 
 def _one(report, outcome, image) -> dict:
     run = {"status": outcome.status.value, "detail": outcome.detail,
-           "instructions": outcome.instructions}
+           "instructions": outcome.instructions,
+           # What it did to look at its process and machine (world.py).
+           "observations": [{"address": f"{o.address:#x}", "kind": o.kind,
+                             "what": o.what, "count": o.count}
+                            for o in outcome.observations]}
     if outcome.status.value != "completed":
         run["calls"] = list(outcome.calls)
         return run
@@ -301,6 +305,22 @@ def _shown(data: bytes) -> str:
     text = "".join(chr(b) if 32 <= b < 127 else "." for b in part)
     more = f" (+{len(data) - SHOWN} bytes)" if len(data) > SHOWN else ""
     return f"{part.hex(' ')}  {text}{more}"
+
+
+def _seen(observations) -> list:
+    """The observations, grouped by kind, each with where it happened."""
+    if not observations:
+        return []
+    lines = ["seen       what it did to look at its process and machine:"]
+    kinds: dict = {}
+    for o in observations:
+        kinds.setdefault(o["kind"], []).append(o)
+    for kind, items in kinds.items():
+        lines.append(f"  {kind}")
+        for o in items:
+            times = f" (x{o['count']})" if o["count"] > 1 else ""
+            lines.append(f"    {o['address']}  {o['what']}{times}")
+    return lines
 
 
 def summary(result: dict) -> str:
@@ -350,6 +370,7 @@ def summary(result: dict) -> str:
                          "it read there was invented")
     elif r.get("calls"):
         lines.append(f"calls      {', '.join(r['calls'])}")
+    lines += _seen(r.get("observations", ()))
     if not result["stable"]:
         lines.append("UNSTABLE   the two seeds gave different results: it "
                      "depends on memory nobody gave it (an uninitialised "
