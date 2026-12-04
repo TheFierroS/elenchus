@@ -72,7 +72,7 @@ typedef int int32;
 typedef long long int64;
 /* bool is a keyword from C23, and <stdbool.h> may already define it. */
 #if !defined(__cplusplus) && !defined(bool) && \
-    (!defined(__STDC_VERSION__) || __STDC_VERSION__ < 202311L)
+    (!defined(__STDC_VERSION__) || __STDC_VERSION__ <= 201710L)
 typedef _Bool bool;
 #define true 1
 #define false 0

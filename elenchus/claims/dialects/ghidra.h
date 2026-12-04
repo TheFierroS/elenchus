@@ -81,13 +81,18 @@ typedef long double float10;
 typedef unsigned short wchar16;
 typedef unsigned int wchar32;
 /* What a pointer to code points at: a function of any arguments,
- * called as (*(code *)p)(a, b). */
+ * called as (*(code *)p)(a, b). Before C23 that is `()`; from C23 `()`
+ * means no arguments (GCC 15's default), and `(...)` says it instead. */
+#if defined(__STDC_VERSION__) && __STDC_VERSION__ > 201710L
+typedef void code(...);
+#else
 typedef void code();
+#endif
 typedef void *pointer;
 typedef unsigned int ImageBaseOffset32;    /* an RVA: 4 bytes */
 /* bool is a keyword from C23, and <stdbool.h> may already define it. */
 #if !defined(__cplusplus) && !defined(bool) && \
-    (!defined(__STDC_VERSION__) || __STDC_VERSION__ < 202311L)
+    (!defined(__STDC_VERSION__) || __STDC_VERSION__ <= 201710L)
 typedef _Bool bool;
 #define true 1
 #define false 0

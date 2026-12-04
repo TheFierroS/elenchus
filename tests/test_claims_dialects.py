@@ -130,7 +130,7 @@ def test_the_helpers_mean_what_the_decompiler_means(tmp_path, name, probe,
 
 @pytest.mark.skipif(HOST_CC is None, reason="no host C compiler")
 @pytest.mark.parametrize("name", ["ghidra", "hexrays"])
-@pytest.mark.parametrize("std", ["c99", "gnu17"])
+@pytest.mark.parametrize("std", ["c99", "gnu17", "c2x"])
 def test_a_header_lives_beside_the_standard_headers(tmp_path, name, std):
     """A claim may include <stdbool.h> or <stdint.h> after the header."""
     src = tmp_path / "claim.c"
@@ -324,13 +324,16 @@ def test_a_name_outside_the_image_or_already_mapped_is_left_alone():
 
 
 @pytest.mark.skipif(HOST_CC is None, reason="no host C compiler")
-def test_ghidras_calls_through_code_pointers_and_library_types_build(tmp_path):
+@pytest.mark.parametrize("std", ["gnu17", "c2x"])
+def test_ghidras_calls_through_code_pointers_and_library_types_build(tmp_path,
+                                                                   std):
+    """In C23 - GCC 15's default - `()` means no arguments."""
     src = tmp_path / "claim.c"
     src.write_text(dialects.prepare(
         "size_t FUN_1(FILE *param_1, DWORD param_2, sbyte param_3)\n{\n"
         "  (*(code *)param_1)(param_2, param_3);\n"
         "  return strlen((char *)param_1);\n}\n", "ghidra"))
-    build = subprocess.run([HOST_CC, "-Wall", "-Werror", "-c", "-o",
-                            str(tmp_path / "claim.o"), str(src)],
+    build = subprocess.run([HOST_CC, f"-std={std}", "-Wall", "-Werror", "-c",
+                            "-o", str(tmp_path / "claim.o"), str(src)],
                            capture_output=True, text=True)
     assert build.returncode == 0, build.stderr
