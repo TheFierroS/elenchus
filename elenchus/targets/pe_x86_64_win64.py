@@ -21,6 +21,9 @@ seam then, when there is a second one to tell it apart from.
 
 from __future__ import annotations
 
+import functools
+import os
+
 from elenchus.targets import Target
 
 
@@ -44,9 +47,18 @@ def _functions(path, unit=None):
     return ground_truth(path, unit=unit)
 
 
-def _variables(path, unit=None):
+@functools.lru_cache(maxsize=64)
+def _variables_of(path: str, size: int, mtime_ns: int, unit):
     from elenchus.corpus.dwarf import global_variables
     return global_variables(path, unit)
+
+
+def _variables(path, unit=None):
+    # Read once per build: a claim's K is matched against each of Q's levels
+    # in turn, and a build's file never changes under one name (it is named
+    # by its key). Keyed by size and time as well, as the loader is.
+    stat = os.stat(path)
+    return dict(_variables_of(str(path), stat.st_size, stat.st_mtime_ns, unit))
 
 
 TARGET = Target(

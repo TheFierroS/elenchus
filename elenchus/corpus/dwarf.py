@@ -457,6 +457,8 @@ def ground_truth(path, unit=None):
         try:
             dies = list(cu.iter_DIEs())
         except DWARF_ERRORS:
+            if unit is not None:
+                break
             continue
 
         offsets = {die.offset: die for die in dies}
@@ -477,6 +479,12 @@ def ground_truth(path, unit=None):
 
             if function is not None:
                 yield function
+
+        if unit is not None:
+            # The unit asked for is read; a build has one of that name, and
+            # every unit after it is the runtime's. Reading on only parsed
+            # their headers and abbreviations, a third of V0-E's time.
+            return
 
 
 def _range_entry(dwarf, cu, die):
@@ -661,6 +669,8 @@ def global_variables(path, unit=None) -> dict:
                 continue
             if variable is not None and variable.name not in found:
                 found[variable.name] = variable
+        if unit is not None:
+            break                        # as in ground_truth: the one unit
     return found
 
 
