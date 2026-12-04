@@ -31,7 +31,8 @@ def test_variables_are_read_with_their_size_and_whether_they_are_plain(tmp_path)
     assert sizes["wide"] == (4, True, 4)            # long is 4 bytes on Windows
     assert sizes["name"] == (10, True, 1)
     assert sizes["grid"] == (24, True, 4)
-    assert sizes["pair"] == (8, False, 0)           # padding: not plain
+    assert sizes["pair"] == (8, True, 0)            # by its members (EQ9)
+    assert found["pair"].leaves == ((0, 1), (4, 4))  # padding left out
     assert sizes["where"] == (8, True, 8)
     assert sizes["ratio"] == (8, True, 8)
     assert "elsewhere" not in found                 # declared, not defined
@@ -53,3 +54,22 @@ def test_a_run_starts_from_the_variables_it_is_given_and_reports_them(tmp_path):
                   globals_out=((counter, 4), (limit, 4)))
     assert outcome.globals == ((6).to_bytes(4, "little"),
                                (9).to_bytes(4, "little"))
+
+
+def test_a_structure_is_listed_by_its_values_and_what_cannot_be_is_not(tmp_path):
+    """EQ9: nested structures and arrays of them are flattened to their
+    values; a union, a bit-field or a structure too large to list stays
+    unshared."""
+    source = ("struct pair { char c; int i; };\n"
+              "struct nest { short s; struct pair p[2]; long long q; } nest;\n"
+              "struct bits { int a : 3; int b; } bits;\n"
+              "union u { int i; char c; } un;\n"
+              "struct big { char buf[10000]; } big;\n"
+              "int f(void) { return nest.q + bits.b + un.i + big.buf[0]; }\n")
+    path, _, _ = compile_source(source, "O0", tmp_path)
+    found = global_variables(path, "claim.c")
+    assert found["nest"].plain
+    assert found["nest"].leaves == ((0, 2), (4, 1), (8, 4), (12, 1),
+                                    (16, 4), (24, 8))
+    for name in ("bits", "un", "big"):
+        assert not found[name].plain and found[name].leaves == ()

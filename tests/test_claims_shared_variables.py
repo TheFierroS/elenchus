@@ -149,7 +149,7 @@ def test_with_a_map_the_true_claim_survives_on_its_variables(bump):
     assert cert["verdict"] == "survived"
     assert cert["survival"]["compared_bytes"] > 0
     assert {"counter", "limit"} <= set(cert["reference"]["shared"])
-    assert "pair" not in cert["reference"]["shared"]     # it has padding
+    assert "pair" in cert["reference"]["shared"]         # by its members
     assert cert["claim"]["variables"]["counter"]["size"] == 4
 
 
@@ -298,3 +298,56 @@ def test_an_element_with_one_byte_that_moved_is_garbage_whole():
     assert _stable_elements(a, b, 4) == {4: 5, 5: 6, 6: 7, 7: 8}
     assert _stable_elements(a, b, 1) == {j: a[j] for j in range(1, 8)}
     assert _stable_elements(a, a, 0) == dict(enumerate(a))
+
+
+# EQ9: structures shared by their members.
+
+PAIR = SharedVariable("pair", 8, q=0x1000, k=0x2000, k_b=0x3000,
+                      leaves=((0, 1), (4, 4)))
+
+
+def test_a_structure_s_padding_is_never_compared():
+    """Bytes 1-3 of `struct { char c; int i; }` belong to no member: one
+    build may copy them, another not, and both are right (F31)."""
+    q = outcome(bytes([7, 1, 2, 3, 9, 0, 0, 0]))
+    k = outcome(bytes([7, 4, 5, 6, 9, 0, 0, 0]))
+    seen, differing = _variables_difference(q, q, k, k, (PAIR,), 0, 0, ())
+    assert differing == [] and 0 < seen <= 5     # members only
+
+
+def test_a_structure_s_member_that_differs_is_named():
+    q = outcome(bytes([7, 0, 0, 0, 9, 0, 0, 0]))
+    k = outcome(bytes([7, 0, 0, 0, 8, 0, 0, 0]))
+    _, differing = _variables_difference(q, q, k, k, (PAIR,), 0, 0, ())
+    assert differing == ["pair"]
+
+
+def test_a_structure_takes_small_values_member_by_member():
+    index = VARIABLE_VALUES.index((8, 0))
+    filled = variable_fill(PAIR, 0, index)
+    assert filled[0] == 8 and filled[4:8] == (8).to_bytes(4, "little")
+    assert filled[1:4] == variable_fill(PAIR, 0, 0)[1:4]     # padding: fill
+
+
+STRUCT_SOURCE = ("struct state { char mode; int count; } state;\n"
+                 "void tick(int by) { if (state.mode) state.count += by; }\n")
+
+
+def test_a_wrong_claim_on_a_structure_is_refuted(tmp_path):
+    pytest.importorskip("unicorn")
+    if shutil.which(COMPILER) is None:
+        pytest.skip(f"{COMPILER} is not installed")
+    from elenchus.claims.v0e import build_q, variables_by_name
+    from elenchus.claims.verify import verify_equivalence
+    q = build_q(STRUCT_SOURCE, "tick", tmp_path)
+    path, address, _, _ = q["O3"]
+    variables = variables_by_name(path)
+    true = verify_equivalence(path, address, STRUCT_SOURCE, "tick",
+                              cache=tmp_path, variables=variables)
+    assert true["verdict"] == "survived"
+    assert "state" in true["reference"]["shared"]
+    wrong = STRUCT_SOURCE.replace("count += by", "count -= by")
+    cert = verify_equivalence(path, address, wrong, "tick", cache=tmp_path,
+                              variables=variables)
+    assert cert["verdict"] == "refuted"
+    assert cert["refutation"]["detail"] == {"variables": ["state"]}

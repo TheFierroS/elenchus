@@ -146,12 +146,14 @@ def shared_variables(variables, k_path, k_b_path,
     shared = []
     for name, target in sorted(variables.items()):
         k, k_b = mine.get(name), mine_b.get(name)
-        if k is None or k_b is None or not k.plain or k.size != k_b.size:
+        if (k is None or k_b is None or not k.plain or k.size != k_b.size
+                or k.leaves != k_b.leaves):
             continue
         if isinstance(target, tuple) and target[1] != k.size:
             continue
         shared.append(SharedVariable(name, k.size, _address_of(target),
-                                     k.address, k_b.address, k.element))
+                                     k.address, k_b.address, k.element,
+                                     k.leaves))
     return tuple(shared)
 
 

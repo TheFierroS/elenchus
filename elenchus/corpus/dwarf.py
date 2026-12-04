@@ -566,33 +566,51 @@ def _subprogram(die, offsets, file_table, cu_offset, dwarf=None, cu=None):
 class GlobalVariable:
     """A variable at file scope with a fixed address, as the compiler laid it.
 
-    plain is whether every byte of it belongs to a value - an integer, a
-    float, a pointer, an enumeration, or an array of those. A structure or
-    union may hold padding, bytes no member owns, which two correct builds
-    may leave different; such a variable is not plain.
+    plain is whether we know which of its bytes are values: an integer, a
+    float, a pointer, an enumeration, an array of those - every byte - or a
+    structure of such members, whose padding, bytes no member owns, two
+    correct builds may leave different (EQ9). A union, a bit-field, or a
+    structure too large to list is not plain.
+
+    element is a scalar's or a scalar array's element size, every byte a
+    value. leaves, for a structure or an array of them, are its values as
+    (offset, size), padding left out; empty for the uniform case.
     """
 
     name: str
     address: int
     size: int
     plain: bool
-    element: int = 0     # an array's element size, a scalar's own; 0 if not plain
+    element: int = 0
+    leaves: tuple = ()
 
 
 _DW_OP_ADDR = 0x03
 
+# A structure listed value by value is compared value by value; past this
+# many, it is left unshared rather than carried around as a huge list.
+MAX_LEAVES = 4096
+
+
+def _leaves_of(layout):
+    """A layout's values as (offset, size), for laying it inside another."""
+    size, plain, element, leaves = layout
+    if leaves:
+        return leaves
+    return tuple((i, element) for i in range(0, size, element))
+
 
 def _variable_layout(die, offsets, depth=0):
-    """(size, plain, element size) of a variable's type, or None if its
-    size is unknown."""
+    """(size, plain, element size, leaves) of a variable's type, or None if
+    its size is unknown. See GlobalVariable."""
     if die is None or depth > 16:
         return None
 
-    def inner():
-        ref = die.attributes.get("DW_AT_type")
+    def inner(of=die):
+        ref = of.attributes.get("DW_AT_type")
         if ref is None:
             return None
-        return offsets.get(ref.value + die.cu.cu_offset)
+        return offsets.get(ref.value + of.cu.cu_offset)
 
     def byte_size():
         attr = die.attributes.get("DW_AT_byte_size")
@@ -604,10 +622,33 @@ def _variable_layout(die, offsets, depth=0):
     if tag in ("DW_TAG_base_type", "DW_TAG_pointer_type",
                "DW_TAG_enumeration_type"):
         size = byte_size() or (8 if tag == "DW_TAG_pointer_type" else None)
-        return (size, True, size) if size else None
-    if tag in ("DW_TAG_structure_type", "DW_TAG_union_type"):
+        return (size, True, size, ()) if size else None
+    if tag == "DW_TAG_union_type":
         size = byte_size()
-        return (size, False, 0) if size else None
+        return (size, False, 0, ()) if size else None
+    if tag == "DW_TAG_structure_type":
+        size = byte_size()
+        if not size:
+            return None
+        leaves = []
+        for member in die.iter_children():
+            if member.tag != "DW_TAG_member":
+                continue
+            attrs = member.attributes
+            location = attrs.get("DW_AT_data_member_location")
+            if ("DW_AT_bit_size" in attrs or "DW_AT_data_bit_offset" in attrs
+                    or location is None or not isinstance(location.value, int)):
+                return (size, False, 0, ())
+            layout = _variable_layout(inner(member), offsets, depth + 1)
+            if layout is None or not layout[1] or not layout[0]:
+                return (size, False, 0, ())
+            count = len(layout[3]) or layout[0] // layout[2]
+            if len(leaves) + count > MAX_LEAVES:
+                return (size, False, 0, ())
+            leaves.extend((location.value + o, n) for o, n in _leaves_of(layout))
+        if not leaves or len(leaves) > MAX_LEAVES:
+            return (size, False, 0, ())
+        return (size, True, 0, tuple(leaves))
     if tag == "DW_TAG_array_type":
         element = _variable_layout(inner(), offsets, depth + 1)
         if element is None:
@@ -627,7 +668,15 @@ def _variable_layout(die, offsets, depth=0):
                 count *= bound + 1
             else:
                 return None              # `extern int a[];`: no size
-        return (element[0] * count, element[1], element[2]) if count else None
+        if not count:
+            return None
+        size, plain, width, leaves = element
+        if not leaves:
+            return (size * count, plain, width, ())
+        if not plain or len(leaves) * count > MAX_LEAVES:
+            return (size * count, False, 0, ())
+        return (size * count, True, 0, tuple(
+            (i * size + o, n) for i in range(count) for o, n in leaves))
     return None
 
 

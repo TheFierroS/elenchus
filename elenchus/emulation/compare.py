@@ -117,6 +117,7 @@ class SharedVariable:
     k: int
     k_b: int
     element: int = 0       # element size; every element is set alike
+    leaves: tuple = ()     # a structure's values, (offset, size), EQ9
 
 
 # What the shared variables hold, by input: None is the fill; (value, step)
@@ -145,7 +146,17 @@ def variable_fill(variable, variant: int, index: int = 0,
     key = zlib.crc32(variable.name.encode()) ^ variant ^ index
     words = ((i * GOLDEN + key) & FILL_MASK
              for i in range(variable.size // 8 + 1))
-    return b"".join(w.to_bytes(8, "little") for w in words)[:variable.size]
+    filled = b"".join(w.to_bytes(8, "little") for w in words)[:variable.size]
+    if chosen is not None and variable.leaves:
+        # A structure: each member takes the value, its padding the fill,
+        # which is the same in both versions and never compared (EQ9).
+        value, step = chosen
+        out = bytearray(filled)
+        for offset, width in variable.leaves:
+            number = (value + position * step) & ((1 << (8 * width)) - 1)
+            out[offset:offset + width] = number.to_bytes(width, "little")
+        return bytes(out)
+    return filled
 
 
 def _variables(shared, side: str, variant: int, index: int = 0) -> dict:
@@ -156,13 +167,16 @@ def _variables(shared, side: str, variant: int, index: int = 0) -> dict:
             "globals_out": tuple((getattr(v, side), v.size) for v in shared)}
 
 
-def _stable_elements(one, other, element) -> dict:
+def _stable_elements(one, other, element, leaves=()) -> dict:
     """The bytes of a variable two seeds agree on, offset -> byte, an element
     at a time: an element with one byte that moved is garbage whole, as a
-    store is (_garbage_bytes). A value is not half the function's answer."""
-    width = element or 1
+    store is (_garbage_bytes). A value is not half the function's answer.
+    A structure goes by its leaves, and its padding is never kept (EQ9)."""
+    chunks = (leaves if leaves else
+              [(start, element or 1)
+               for start in range(0, len(one), element or 1)])
     kept = {}
-    for start in range(0, len(one), width):
+    for start, width in chunks:
         chunk = range(start, min(start + width, len(one)))
         if all(one[j] == other[j] for j in chunk):
             kept.update((j, one[j]) for j in chunk)
@@ -182,8 +196,9 @@ def _variables_difference(q_a, q_b, k_a, k_b, shared, variant, index,
     for i, variable in enumerate(shared):
         before = variable_fill(variable, variant, index, i)
         q, q_other, k, k_other = (o.globals[i] for o in (q_a, q_b, k_a, k_b))
-        mine = _stable_elements(q, q_other, variable.element)
-        theirs = _stable_elements(k, k_other, variable.element)
+        mine = _stable_elements(q, q_other, variable.element, variable.leaves)
+        theirs = _stable_elements(k, k_other, variable.element,
+                                  variable.leaves)
         common = {j for j in set(mine) & set(theirs)
                   if mine[j] != before[j] or theirs[j] != before[j]}
         if foreign:
