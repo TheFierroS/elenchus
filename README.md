@@ -110,8 +110,9 @@ elenchus verify lib.dll 0x140001450 --source fun.c \
 A refutation then says the decompiler got this function wrong, with the
 input that shows it. Declare the globals it uses as it names them
 (`undefined4 DAT_140003010;`): a name that gives an address in the binary
-is that variable, with no `--variable` needed. Functions the pseudocode
-calls do not build yet (`docs/equivalence.md`, EQ15, EQ16).
+is that variable, with no `--variable` needed. A function the pseudocode
+calls by address (`FUN_140001450`, `sub_140001450`) and does not define
+is the binary's own, run where it is (`docs/equivalence.md`, EQ15-EQ19).
 
 ## Before a claim: running a function
 

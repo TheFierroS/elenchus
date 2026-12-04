@@ -339,7 +339,7 @@ def build_reference(source: str, function: str, level: str = DEFAULT_LEVEL,
     if fill not in FILLS:
         raise ValueError(f"unknown fill {fill!r}")
     path, key, tools = compile_source(
-        dialects.prepare(source, dialect), level, cache, compiler,
+        dialects.prepare(source, dialect, function), level, cache, compiler,
         flags=FLAGS + dialects.FLAGS[dialect]
         + (f"-ftrivial-auto-var-init={fill}",), claim=True)
     found = [f for f in functions_in(path) if f.name == function]

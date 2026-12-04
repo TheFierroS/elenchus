@@ -379,6 +379,66 @@ class Loader:
             uc.mem_write(slot, struct.pack("<Q", trap))
 
 
+class WithCallees:
+    """K's loader with the binary's image mapped beside its own (EQ18).
+
+    A decompiler's C calls the binary's other functions by their address
+    (FUN_140001450); the claim does not define them, and has no reason to:
+    what it claims is this function, calling those as they are. So K's
+    runs map the binary's image too, at its own base, and K calls into it
+    as the binary does. The binary's imports get trap addresses after K's,
+    so a stub serves a call from either image.
+
+    What the binary's code reads or writes of the binary's own data, in a
+    K run, is not what it reads in a Q run - there a shared variable was
+    set, or an earlier call wrote it; here the image is as loaded. So any
+    such touch makes the run's evidence weak (read_invented, F32): it may
+    agree, never refute. Its code and read-only data are the same in both.
+    """
+
+    def __init__(self, own, binary):
+        if (own.base < binary.base + binary.size
+                and binary.base < own.base + own.size):
+            raise ValueError("the claim's build and the binary overlap")
+        self._own = own
+        self.traps = dict(own.traps)
+        image = bytearray(binary.image())
+        after = max(own.traps, default=TRAP_BASE - TRAP_STRIDE) + TRAP_STRIDE
+        for index, (slot, (_dll, name, _trap)) in enumerate(
+                sorted(binary.slots.items())):
+            trap = after + index * TRAP_STRIDE
+            self.traps[trap] = name
+            image[slot - binary.base:slot - binary.base + 8] = \
+                struct.pack("<Q", trap)
+        slots = sorted(binary.slots)
+        self.extras = ((binary.base, bytes(image)),)
+        # The binary's data, as ranges: its image less read-only data and
+        # its import slots. Code is fetched, not read, so needs no exception.
+        self.guarded = _less(((binary.base, binary.base + binary.size),),
+                             tuple(binary.rdata_ranges)
+                             + tuple((s, s + 8) for s in slots))
+
+    def __getattr__(self, name):
+        return getattr(self._own, name)
+
+
+def _less(ranges, holes) -> tuple:
+    """ranges with every hole cut out, as (start, end) pairs."""
+    out = list(ranges)
+    for low, high in sorted(holes):
+        cut = []
+        for start, end in out:
+            if high <= start or end <= low:
+                cut.append((start, end))
+                continue
+            if start < low:
+                cut.append((start, low))
+            if high < end:
+                cut.append((high, end))
+        out = cut
+    return tuple(out)
+
+
 def _load_arguments(uc, placement: Placement, args, rsp: int) -> None:
     """Place arguments in registers and the stack per the Win64 placement.
 
@@ -1038,6 +1098,9 @@ def _run_in(uc, loader, address, placement, args, seed, budget, stub_resolver,
     # into: the same bytes, without Unicorn zeroing a megabyte and then
     # copying another over it, for every run (19 s of 174 in a profile).
     _map_copy(uc, loader.base, loader.image())
+    extras = getattr(loader, "extras", ())
+    for extra_base, extra_image in extras:
+        _map_copy(uc, extra_base, extra_image)
     for variable_address, content in globals_in:
         uc.mem_write(variable_address, bytes(content))
 
@@ -1052,15 +1115,18 @@ def _run_in(uc, loader, address, placement, args, seed, budget, stub_resolver,
     # The trap page holds no code; a call to an import lands here and is caught
     # by the code hook before it can execute. Mapping it keeps that a caught
     # import rather than a fetch fault.
-    uc.mem_map(TRAP_BASE & ~(PAGE - 1), PAGE)
+    trap_pages = ((max(loader.traps, default=TRAP_BASE) - (TRAP_BASE & ~(PAGE - 1)))
+                  // PAGE + 1) * PAGE
+    uc.mem_map(TRAP_BASE & ~(PAGE - 1), trap_pages)
     # Everything mapped above is the run's own, set up before the call. A
     # stub's reads and writes must not try to map it again (F38).
     premapped = (
         (loader.base, loader.base + loader.size),
         (STACK_TOP - STACK_SIZE, STACK_TOP),
         (SENTINEL & ~(PAGE - 1), (SENTINEL & ~(PAGE - 1)) + PAGE),
-        (TRAP_BASE & ~(PAGE - 1), (TRAP_BASE & ~(PAGE - 1)) + PAGE),
-    )
+        (TRAP_BASE & ~(PAGE - 1), (TRAP_BASE & ~(PAGE - 1)) + trap_pages),
+    ) + tuple((extra_base, extra_base + len(extra_image))
+              for extra_base, extra_image in extras)
 
     def frame(call_placement, call_args):
         """Lay a fresh call frame: a 16-byte-aligned stack with the sentinel
@@ -1278,6 +1344,14 @@ def _run_in(uc, loader, address, placement, args, seed, budget, stub_resolver,
     for start, end in watch_reads:
         # Unicorn's range is inclusive at both ends.
         uc.hook_add(UC_HOOK_MEM_READ, watched_read, None, start, end - 1)
+
+    def binary_data(uc, access, address, size, value, user_data):
+        # The binary's own data, touched from a K run: weak (WithCallees).
+        state["read_invented"] = True
+
+    for start, end in getattr(loader, "guarded", ()):
+        uc.hook_add(UC_HOOK_MEM_READ | UC_HOOK_MEM_WRITE, binary_data, None,
+                    start, end - 1)
 
     def execute(call_address, call_placement, call_args):
         """Run one call to its return, and say how it ended.

@@ -356,3 +356,121 @@ def test_a_library_call_is_the_librarys_as_in_the_binary(tmp_path, name):
                         cache=tmp_path, dialect=name)
     imported = {fn for _dll, fn, _trap in Loader(k.path).slots.values()}
     assert {"printf", "puts", "putchar"} <= imported
+
+
+# ------------------------------------------------------- the binary's own callees
+
+CALLER = ("static int sq(int x) { return x * x + 1; }\n"
+          "int helper_total;\n"
+          "static int add_to_total(int x) { helper_total += x; return helper_total; }\n"
+          "int top(int a, int b) { return sq(a) - sq(b) + 3; }\n"
+          "int top2(int a) { return add_to_total(a) * 2; }\n")
+
+
+def test_the_callees_are_those_called_and_not_defined_or_declared():
+    source = ("undefined8 FUN_140001000(int param_1)\n{\n"
+              "  int x = FUN_140001200(param_1);\n  FUN_140001300();\n"
+              "  if (FUN_140001400(1) == 0) return FUN_140001500(x);\n"
+              "  return (int)FUN_140001600(2);\n}\n"
+              "int FUN_140001700(int a);\nint y = FUN_140001700(1);\n")
+    assert sorted(dialects.callees(source, "ghidra", "FUN_140001000")) == [
+        "FUN_140001200", "FUN_140001300", "FUN_140001400", "FUN_140001500",
+        "FUN_140001600"]
+    assert dialects.callees("int sub_14000AB00(int a1)\n{ return "
+                            "sub_14000AC00(a1); }\n", "hexrays",
+                            "sub_14000AB00") == {"sub_14000AC00": 0x14000AC00}
+    assert dialects.callees(source, "c") == {}
+
+
+@pytest.fixture
+def caller(tmp_path):
+    pytest.importorskip("unicorn")
+    if shutil.which(COMPILER) is None:
+        pytest.skip(f"{COMPILER} is not installed")
+    from elenchus.claims.reference import functions_in
+    from elenchus.claims.v0e import build_q
+    path = build_q(CALLER, "top", tmp_path)["O0"][0]
+    return path, {f.name: f.address for f in functions_in(path)}
+
+
+def _top(at, constant=3):
+    a, s = at["top"], at["sq"]
+    return (f"int FUN_{a:x}(int param_1,int param_2)\n{{\n"
+            f"  int iVar1 = FUN_{s:x}(param_1);\n"
+            f"  int iVar2 = FUN_{s:x}(param_2);\n"
+            f"  return (iVar1 - iVar2) + {constant};\n}}\n")
+
+
+def test_a_claim_calls_the_binarys_own_function_at_its_address(caller):
+    """EQ18: Ghidra's C calls FUN_<address>, which the claim does not
+    define; K's runs map the binary beside K and call it there."""
+    from elenchus.claims.verify import verify_equivalence
+    path, at = caller
+    cert = verify_equivalence(path, at["top"], _top(at), f"FUN_{at['top']:x}",
+                              cache=path.parent, dialect="ghidra")
+    assert cert["verdict"] == "survived", cert["reason"]
+    assert "invented_only" not in cert["survival"]     # full evidence
+    assert cert["reference"]["callees"] == {f"FUN_{at['sq']:x}": f"{at['sq']:#x}"}
+
+
+def test_a_wrong_claim_around_the_binarys_callee_is_refuted(caller):
+    from elenchus.claims.replay import replay
+    from elenchus.claims.verify import verify_equivalence
+    path, at = caller
+    cert = verify_equivalence(path, at["top"], _top(at, 4), f"FUN_{at['top']:x}",
+                              cache=path.parent, dialect="ghidra")
+    assert cert["verdict"] == "refuted"
+    _, differences = replay(cert, path, cache=path.parent)
+    assert differences == []
+
+
+def test_a_callee_touching_the_binarys_data_can_agree_but_never_refute(caller):
+    """In K's run the binary's globals are as loaded, not as Q's run left
+    them: such a run's evidence is weak (F32)."""
+    from elenchus.claims.verify import verify_equivalence
+    path, at = caller
+    a, t = at["top2"], at["add_to_total"]
+    right = (f"int FUN_{a:x}(int param_1)\n{{\n  int i = FUN_{t:x}(param_1);\n"
+             "  return i * 2;\n}\n")
+    for claim in (right, right.replace("* 2", "* 3")):
+        cert = verify_equivalence(path, a, claim, f"FUN_{a:x}",
+                                  cache=path.parent, dialect="ghidra")
+        assert cert["verdict"] != "refuted"
+
+
+def test_a_callee_outside_the_binary_is_inconclusive(caller):
+    from elenchus.claims.verify import verify_equivalence
+    path, at = caller
+    claim = _top(at).replace(f"FUN_{at['sq']:x}", "FUN_00001000")
+    cert = verify_equivalence(path, at["top"], claim, f"FUN_{at['top']:x}",
+                              cache=path.parent, dialect="ghidra")
+    assert cert["verdict"] == "inconclusive"
+    assert "outside the binary" in cert["reason"]
+
+
+# ------------------------------------------------------- _DAT_, read as another type
+
+WIDE = "long long wide;\nint low(void) { return (int)wide; }\n"
+
+
+def test_an_alias_reads_the_same_global_as_another_type(tmp_path):
+    """EQ19: `_DAT_x` is DAT_x read as another type; as an alias over the
+    same bytes it shares DAT_x's map entry and its values."""
+    pytest.importorskip("unicorn")
+    if shutil.which(COMPILER) is None:
+        pytest.skip(f"{COMPILER} is not installed")
+    from elenchus.claims.v0e import build_q, variables_by_name
+    from elenchus.claims.verify import verify_equivalence
+    path, address, _, _ = build_q(WIDE, "low", tmp_path)["O2"]
+    wide = variables_by_name(path)["wide"][0]
+    claim = (f"undefined8 DAT_{wide:x};\n"
+             f"#define _DAT_{wide:x} (*(uint *)&DAT_{wide:x})\n\n"
+             f"uint FUN_{address:x}(void)\n{{\n  return _DAT_{wide:x};\n}}\n")
+    cert = verify_equivalence(path, address, claim, f"FUN_{address:x}",
+                              cache=tmp_path, dialect="ghidra")
+    assert cert["verdict"] == "survived", cert["reason"]
+    assert cert["reference"]["shared"] == [f"DAT_{wide:x}"]
+    wrong = claim.replace("(*(uint *)&", "(*(ushort *)&")
+    cert = verify_equivalence(path, address, wrong, f"FUN_{address:x}",
+                              cache=tmp_path, dialect="ghidra")
+    assert cert["verdict"] == "refuted"

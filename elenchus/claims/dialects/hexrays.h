@@ -10,6 +10,14 @@
 #ifndef ELENCHUS_HEXRAYS_H
 #define ELENCHUS_HEXRAYS_H
 
+/* A function of the binary, called at its address (EQ18): any arguments,
+ * its value what RAX holds. */
+#if defined(__STDC_VERSION__) && __STDC_VERSION__ > 201710L
+typedef unsigned long long elenchus_code(...);
+#else
+typedef unsigned long long elenchus_code();
+#endif
+
 /* The C library's types a decompiler's output names. Only types: with
  * <stdio.h> included, MinGW's own inline printf, putchar and the like
  * were built into K and ran there - taking locks, reading the runtime's

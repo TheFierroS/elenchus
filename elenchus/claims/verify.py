@@ -255,6 +255,7 @@ def verify_equivalence(binary, address: int, source: str, function: str, *,
 
     from elenchus.emulation.abi import Undecidable
     from elenchus.emulation.compare import compare
+    from elenchus.emulation.harness import WithCallees
     from elenchus.emulation.inputs import input_vectors
 
     binary = Path(binary)
@@ -340,6 +341,24 @@ def verify_equivalence(binary, address: int, source: str, function: str, *,
     if named:
         variables = {**named, **(variables or {})}
         _record_variables(certificate, variables)
+    # The binary's functions the claim calls by address (EQ18): K's runs
+    # map the binary beside K, so K calls them as the binary does.
+    called = dialects.callees(source, dialect, function)
+    k_loader, k_b_loader = loader(k.path, kind.name), loader(k_b.path, kind.name)
+    if called:
+        outside = sorted(n for n, a in called.items()
+                         if not q_loader.base <= a < q_loader.base + q_loader.size)
+        if outside:
+            return inconclusive(f"the claim calls {', '.join(outside)}, "
+                                "which is outside the binary")
+        try:
+            k_loader = WithCallees(k_loader, q_loader)
+            k_b_loader = WithCallees(k_b_loader, q_loader)
+        except ValueError as e:
+            return inconclusive(str(e))
+        certificate["reference"]["callees"] = {
+            n: f"{a:#x}" for n, a in sorted(called.items())}
+
     shared = shared_variables(variables, k.path, k_b.path, kind.name)
     if shared:
         certificate["reference"]["shared"] = [v.name for v in shared]
@@ -358,9 +377,9 @@ def verify_equivalence(binary, address: int, source: str, function: str, *,
             k.abi, count=inputs, seed=seed, small=SMALL_INTS, mixed=mixed,
             nulls=True) if v not in vectors]
         vectors = vectors + null_vectors
-    result = compare(q_loader, address, loader(k.path, kind.name), k.address,
+    result = compare(q_loader, address, k_loader, k.address,
                      place, vectors, budget=budget, stub_resolver=kind.stubs,
-                     k_at_seed_b=(loader(k_b.path, kind.name), k_b.address),
+                     k_at_seed_b=(k_b_loader, k_b.address),
                      k_own_data=True, shared=shared,
                      weak=frozenset(i for i, v in enumerate(vectors)
                                     if v in null_vectors))
