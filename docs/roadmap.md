@@ -240,6 +240,15 @@ it would add against what it could break:
    behind the target interface of stage 1; its own V0-E and R0-E, from
    AnghaBench built with the 32-bit MinGW compiler. The harness's register
    setup moves behind the seam here.
+   In three steps, each its own patch with V0-E as the guard:
+   (8.1) every address the harness lays out - stack, sentinel, traps,
+   null guard, buffers, arena, the fill's width - gathered in one `Arch`
+   per architecture, x86-64's values unchanged; (8.2) the 32-bit run: a
+   PE32 loader, a layout below 2 GiB, arguments on the stack, EAX,
+   EDX:EAX and x87 returns, stubs reading their arguments from the stack;
+   (8.3) the target itself, its toolchain (`i686-w64-mingw32-gcc`) and
+   DWARF, and V0-E on it. *8.1 done 4 December: `elenchus/emulation/
+   arch.py`; the smoke test's counts identical.*
 9. A Windows API layer: the most-used kernel32, advapi32 and user32
    functions, chosen by counting imports over real binaries; faithful
    stubs for evidence mode and recorded fakes for exploration, each under

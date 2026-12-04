@@ -1037,7 +1037,15 @@ crashes in both.
    asked for. *Done; recorded under EQ15 and EQ16.* D0 again: 147 of 178
    claims built, 2 true ones refuted - EQ17.
 6j. EQ18 and EQ19: the binary's callees, and `_DAT_` aliases. *Done;
-   recorded under each.* D0 again, to see them.
+   recorded under each.* D0 again (56ec307, the same 500 files, 4.6
+   minutes): **0 refuted**, 0 errors; **176 of 178 claims built** (against
+   157), 133 survived (11 on invented memory alone), 43 inconclusive. The
+   two that did not build name `_union_552`, a type of Ghidra's program
+   alone. The imports no stub served, two claims each: `tolower`, `rand`,
+   `fopen`, `ftell`, `feof`, `_close`, `_vsnprintf`, `_vscprintf` - the
+   start of C9's list. Q's faults were a NULL argument (97 inputs) or a
+   pointer above user space (21): the binary's own behaviour on the
+   inputs, not the decompiler's.
 6i. EQ17, the library's calls kept as the binary's. *Done; recorded under
    EQ17.* D0 again (e53deec, the same 500 files, 4.6 minutes): **0
    refuted**, 0 errors; 157 of 178 claims built, 122 survived (9 on
