@@ -238,10 +238,29 @@ def _check_claim(tools: Toolchain, src: Path, work: Path, messages: str) -> None
             raise ClaimDoesNotBuild(
                 f"the claim declares the floating-point library function "
                 f"{name!r} with another type than {expected!r}", messages)
-    lint = _compile(tools, [*LINT, "-o", str(work / "lint.o"), str(src)])
-    if lint.returncode != 0:
+    passed, stderr = _lint(tools, src.read_text(), work)
+    if not passed:
         raise ClaimDoesNotBuild(
-            "the claim may read a variable before writing it", lint.stderr)
+            "the claim may read a variable before writing it", stderr)
+
+
+# E9's lint depends on the source and the compiler alone - its flags and
+# level are fixed - but ran for every build of K: four per claim in
+# V0-E, three of them repeating the first. Kept per process.
+_LINT_SEEN: dict = {}
+
+
+def _lint(tools: Toolchain, source: str, work: Path) -> tuple[bool, str]:
+    key = (tools.compiler, tools.version,
+           hashlib.sha256(source.encode()).hexdigest())
+    if key not in _LINT_SEEN:
+        src = work / "lint.c"
+        src.write_text(source)
+        lint = _compile(tools, [*LINT, "-o", str(work / "lint.o"), str(src)])
+        if len(_LINT_SEEN) > 4096:
+            _LINT_SEEN.clear()
+        _LINT_SEEN[key] = (lint.returncode == 0, lint.stderr)
+    return _LINT_SEEN[key]
 
 
 def compile_source(source: str, level: str = DEFAULT_LEVEL,
