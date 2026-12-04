@@ -277,7 +277,10 @@ class Loader:
         # exception directory. On all 543 stripped corpus binaries this gives
         # the same base, size, import slots and traps, header and section
         # bytes as a full parse, in 3.0 s against 20.6 s (F47).
-        pe = pefile.PE(str(path), fast_load=True)
+        # Read from bytes, not from the file: pefile maps a file it opens and
+        # closing it runs a full garbage collection, every time - 9.5 s of
+        # 270 in a profile of 600 V0-E files, for nothing a run reads.
+        pe = pefile.PE(data=Path(path).read_bytes(), fast_load=True)
         pe.parse_data_directories(
             directories=[pefile.DIRECTORY_ENTRY["IMAGE_DIRECTORY_ENTRY_IMPORT"]])
         self.base = pe.OPTIONAL_HEADER.ImageBase
@@ -314,7 +317,6 @@ class Loader:
             for section in pe.sections
             if section.Name.rstrip(b"\0") == b".rdata"
             and section.Misc_VirtualSize)
-        pe.close()
         del pe
 
     def _import_traps(self, pe) -> tuple[dict, dict]:
