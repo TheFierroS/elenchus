@@ -62,6 +62,8 @@ class Bucket:
     TIMED_OUT = "timed out"
     TOO_MUCH_MEMORY = "mapped too much memory"
     FAULT = "fault (bad memory access)"
+    EXCEPTION = "raised an exception for a handler"
+    SYSTEM_CALL = "direct system call"
     SIGNATURE_DECLINED = "signature declined"
     LOAD_FAILED = "load failed"
     UNJUDGED = "ran but nothing to compare"
@@ -81,6 +83,8 @@ _STATUS_BUCKET = {
     Status.TIMED_OUT: Bucket.TIMED_OUT,
     Status.TOO_MUCH_MEMORY: Bucket.TOO_MUCH_MEMORY,
     Status.FAULT: Bucket.FAULT,
+    Status.EXCEPTION: Bucket.EXCEPTION,
+    Status.SYSTEM_CALL: Bucket.SYSTEM_CALL,
 }
 
 

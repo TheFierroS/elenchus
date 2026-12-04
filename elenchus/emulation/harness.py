@@ -153,6 +153,13 @@ class Status(Enum):
     TIMED_OUT = "timed out"
     TOO_MUCH_MEMORY = "mapped too much memory"
     FAULT = "fault"
+    # The function raised a CPU exception on purpose - int3, int 2d, icebp
+    # - and a handler would have to catch it; exception handling is not
+    # modelled yet (docs/roadmap.md, M). Named, so a silence says why.
+    EXCEPTION = "raised an exception for a handler"
+    # A system call made directly, past the API (syscall, sysenter, int 2e,
+    # a far jump into 64-bit code from 32-bit): the kernel is not modelled.
+    SYSTEM_CALL = "direct system call"
 
 
 @dataclass
@@ -207,6 +214,11 @@ class Outcome:
     # Whether the run stored anything outside its stack - its image, a
     # buffer, the arena, anywhere - compared or not (EQ8).
     stored: bool = False
+    # What the function did to look at its process and machine - the PEB,
+    # the clock, cpuid, exceptions, system calls, imports found by name,
+    # writes into its own code - with where it did it (world.Observation).
+    # Reported, never compared.
+    observations: tuple = ()
 
 
 # The content a page gets is a window into one bounded random block, indexed
@@ -335,6 +347,14 @@ class Loader:
              self.base + section.VirtualAddress + section.Misc_VirtualSize)
             for section in pe.sections
             if section.Name.rstrip(b"\0") == b".rdata"
+            and section.Misc_VirtualSize)
+        # Its executable sections: a store into one is code rewriting
+        # itself (world.SELF_MODIFYING).
+        self.code_ranges = tuple(
+            (self.base + section.VirtualAddress,
+             self.base + section.VirtualAddress + section.Misc_VirtualSize)
+            for section in pe.sections
+            if section.Characteristics & 0x2000_0000
             and section.Misc_VirtualSize)
         del pe
 
@@ -906,6 +926,25 @@ class Machine:
         if self._log is not None and data:
             self._log.append((address, len(data), None))
 
+    def system_read(self, address: int, size: int) -> bytes:
+        """Read the process's own structures (the TEB, the PEB), mapped at
+        the start of every run: the system's bookkeeping, not an input."""
+        return bytes(self._uc.mem_read(address, size))
+
+    def system_write(self, address: int, data: bytes) -> None:
+        """Write the system's bookkeeping - the TEB's last error - which is
+        not the function's effect and is not recorded as one."""
+        self._uc.mem_write(address, data)
+
+    @property
+    def call_site(self) -> int:
+        """Where the call this stub serves was made."""
+        from elenchus.emulation.world import call_site
+        arch = _arch_of(self._uc)
+        sp = self._uc.reg_read(_registers(arch)[0])
+        ret = int.from_bytes(self._uc.mem_read(sp, arch.word), "little")
+        return call_site(lambda a, n: bytes(self._uc.mem_read(a, n)), ret)
+
     def set_return(self, value: int) -> None:
         arch = _arch_of(self._uc)
         self._uc.reg_write(_registers(arch)[2], value & arch.word_mask)
@@ -1090,6 +1129,9 @@ def run(loader: Loader, address: int, placement: Placement, args,
                                                 state["arena_from"])
         outcome.read_watched = state["read_watched"]
         outcome.stored = state["stored"]
+        if state["arena"] is not None:
+            from elenchus.emulation.world import observations
+            outcome.observations = observations(state["arena"]).result()
         return outcome
     finally:
         # Unicorn holds C-side memory (every mapped page, the hooks) that is
@@ -1191,6 +1233,213 @@ def _watch_branch(uc, addr, size, state, decoder, force,
                                               input_variant))
 
 
+_CPUID_DEFAULTS: dict = {}
+
+
+def _cpuid_default(bits: int, leaf: int, subleaf: int) -> tuple:
+    """Unicorn's own answer to cpuid, asked once of a scratch emulator: the
+    hook answers before the instruction runs, so it cannot read the answer
+    and then edit it."""
+    key = (bits, leaf, subleaf)
+    if key not in _CPUID_DEFAULTS:
+        from unicorn import UC_ARCH_X86, UC_MODE_32, UC_MODE_64, Uc
+        from unicorn.x86_const import (
+            UC_X86_REG_EAX,
+            UC_X86_REG_EBX,
+            UC_X86_REG_ECX,
+            UC_X86_REG_EDX,
+        )
+        scratch = Uc(UC_ARCH_X86, UC_MODE_64 if bits == 64 else UC_MODE_32)
+        try:
+            scratch.mem_map(0x1_0000, PAGE)
+            scratch.mem_write(0x1_0000, b"\x0f\xa2")
+            scratch.reg_write(UC_X86_REG_EAX, leaf)
+            scratch.reg_write(UC_X86_REG_ECX, subleaf)
+            scratch.emu_start(0x1_0000, 0x1_0002)
+            _CPUID_DEFAULTS[key] = tuple(
+                scratch.reg_read(r) & 0xFFFF_FFFF
+                for r in (UC_X86_REG_EAX, UC_X86_REG_EBX,
+                          UC_X86_REG_ECX, UC_X86_REG_EDX))
+        finally:
+            _close(scratch)
+    return _CPUID_DEFAULTS[key]
+
+
+def _hook_value_instruction(uc, instruction, callback) -> bool:
+    """Hook rdtsc or rdtscp. Unicorn's core hooks them with cpuid's
+    callback (return 1: the hook answered); its Python binding only lacks
+    the table entry, so the hook is added through the binding's own
+    adder. False if this Unicorn cannot."""
+    from unicorn import UC_HOOK_INSN
+    try:
+        from unicorn.unicorn_py3.arch import intel
+        from unicorn.unicorn_py3.unicorn import uccallback
+
+        @uccallback(uc, intel.HOOK_INSN_CPUID_CFUNC)
+        def hook(handle, key):
+            return callback(uc)
+        uc._Uc__do_hook_add(UC_HOOK_INSN, hook, 1, 0, instruction)
+        return True
+    except Exception:                           # noqa: BLE001 - not supported
+        return False
+
+
+def _instruction_before(uc, pc: int, encodings) -> int:
+    """The start of the instruction ending at pc, if one of `encodings`
+    (byte strings, a trailing None matching any byte) ends there."""
+    for encoding in encodings:
+        start = pc - len(encoding)
+        try:
+            found = bytes(uc.mem_read(start, len(encoding)))
+        except Exception:                       # noqa: BLE001 - unmapped
+            continue
+        if all(e is None or e == f for e, f in zip(encoding, found)):
+            return start
+    return pc
+
+
+def _heavens_gate(uc, arch, pc: int) -> bool:
+    """A 32-bit far transfer into the 64-bit code segment (0x33): a jmp
+    or call far with that selector, or a retf with it on the stack."""
+    if arch.bits != 32:
+        return False
+    try:
+        code = bytes(uc.mem_read(pc, 7))
+    except Exception:                           # noqa: BLE001 - unmapped
+        return False
+    if code[0] in (0xEA, 0x9A) and code[5:7] == b"\x33\x00":
+        return True
+    if code[0] == 0xCB:
+        sp = uc.reg_read(_registers(arch)[0])
+        try:
+            return int.from_bytes(uc.mem_read(sp + 4, 4), "little") == 0x33
+        except Exception:                       # noqa: BLE001 - unmapped
+            return False
+    return False
+
+
+# CPU exceptions a fault raises, by vector, for a run's detail.
+_VECTORS = {0: "divide error", 4: "overflow", 5: "bound range exceeded",
+            6: "invalid opcode", 13: "general protection",
+            14: "page fault", 16: "x87 floating-point error",
+            17: "alignment check", 19: "SIMD floating-point exception"}
+
+
+def _hook_world(uc, arch, lay, state, seen, clock) -> None:
+    """What the function does to look at its world: reads of the process
+    block, cpuid, rdtsc, exceptions and system calls (world.py)."""
+    from unicorn import UC_HOOK_INSN, UC_HOOK_INTR, UC_HOOK_MEM_READ
+    from unicorn.x86_const import (
+        UC_X86_INS_CPUID,
+        UC_X86_INS_RDTSC,
+        UC_X86_INS_RDTSCP,
+        UC_X86_INS_SYSCALL,
+        UC_X86_INS_SYSENTER,
+        UC_X86_REG_EAX,
+        UC_X86_REG_EBX,
+        UC_X86_REG_ECX,
+        UC_X86_REG_EDX,
+        UC_X86_REG_RAX,
+        UC_X86_REG_RBX,
+        UC_X86_REG_RCX,
+        UC_X86_REG_RDX,
+    )
+    from elenchus.emulation import world
+
+    ip = _registers(arch)[1]
+    wide = arch.bits == 64
+    a, b, c, d = ((UC_X86_REG_RAX, UC_X86_REG_RBX, UC_X86_REG_RCX,
+                   UC_X86_REG_RDX) if wide else
+                  (UC_X86_REG_EAX, UC_X86_REG_EBX, UC_X86_REG_ECX,
+                   UC_X86_REG_EDX))
+
+    def world_read(uc_, access, address, size, value, _):
+        field = world.field_at(arch, address)
+        if field is not None:
+            seen.add(uc.reg_read(ip), world.field_kind(field), f"reads {field}")
+
+    uc.hook_add(UC_HOOK_MEM_READ, world_read, None, lay.teb, lay.end - 1)
+
+    def cpuid(uc_):
+        pc = uc.reg_read(ip)
+        leaf = uc.reg_read(UC_X86_REG_EAX) & 0xFFFF_FFFF
+        subleaf = uc.reg_read(UC_X86_REG_ECX) & 0xFFFF_FFFF
+        seen.add(pc, world.VM if 0x4000_0000 <= leaf <= 0x4000_00FF
+                 else world.CPU, world.cpuid_what(leaf))
+        answer = world.cpuid_override(
+            leaf, _cpuid_default(arch.bits, leaf, subleaf))
+        if answer is None:
+            return 0
+        for register, value in zip((a, b, c, d), answer):
+            uc.reg_write(register, value)
+        return 1
+
+    def rdtsc(uc_):
+        pc = uc.reg_read(ip)
+        tsc = clock.tsc()
+        seen.add(pc, world.TIMING, "rdtsc")
+        uc.reg_write(a, tsc & 0xFFFF_FFFF)
+        uc.reg_write(d, (tsc >> 32) & 0xFFFF_FFFF)
+        return 1
+
+    def rdtscp(uc_):
+        pc = uc.reg_read(ip)
+        tsc = clock.tsc()
+        seen.add(pc, world.TIMING, "rdtscp")
+        uc.reg_write(a, tsc & 0xFFFF_FFFF)
+        uc.reg_write(d, (tsc >> 32) & 0xFFFF_FFFF)
+        uc.reg_write(c, 0)                  # IA32_TSC_AUX: processor 0
+        return 1
+
+    uc.hook_add(UC_HOOK_INSN, lambda uc_, _: cpuid(uc_), None, 1, 0,
+                UC_X86_INS_CPUID)
+    _hook_value_instruction(uc, UC_X86_INS_RDTSC, rdtsc)
+    _hook_value_instruction(uc, UC_X86_INS_RDTSCP, rdtscp)
+
+    def stop(status, detail):
+        if state["status"] is None:
+            state["status"] = status
+            state["detail"] = detail
+        uc.emu_stop()
+
+    def system_call(uc_, _):
+        pc = _instruction_before(uc, uc.reg_read(ip),
+                                 (b"\x0f\x05", b"\x0f\x34"))
+        number = uc.reg_read(UC_X86_REG_EAX) & 0xFFFF_FFFF
+        seen.add(pc, world.SYSCALL, f"system call {number:#x}")
+        stop(Status.SYSTEM_CALL, f"system call {number:#x} at {pc:#x}")
+
+    uc.hook_add(UC_HOOK_INSN, system_call, None, 1, 0, UC_X86_INS_SYSCALL)
+    uc.hook_add(UC_HOOK_INSN, system_call, None, 1, 0, UC_X86_INS_SYSENTER)
+
+    def interrupt(uc_, vector, _):
+        pc = uc.reg_read(ip)
+        if vector in world.INTERRUPTS:
+            what, kind = world.INTERRUPTS[vector]
+            start = _instruction_before(
+                uc, pc, (bytes((0xCD, vector)),) +
+                ((b"\xcc",) if vector == 3 else ()) +
+                ((b"\xf1",) if vector == 1 else ()))
+            seen.add(start, kind, what)
+            if kind == world.SYSCALL:
+                number = uc.reg_read(UC_X86_REG_EAX) & 0xFFFF_FFFF
+                stop(Status.SYSTEM_CALL,
+                     f"{what} {number:#x} at {start:#x}")
+            else:
+                stop(Status.EXCEPTION, f"{what} at {start:#x}")
+            return
+        if vector == 13 and _heavens_gate(uc, arch, pc):
+            seen.add(pc, world.SYSCALL,
+                     "heaven's gate: a far jump into 64-bit code")
+            stop(Status.SYSTEM_CALL,
+                 f"heaven's gate at {pc:#x}: 64-bit code from 32-bit")
+            return
+        stop(Status.FAULT, f"{_VECTORS.get(vector, f'CPU exception {vector}')}"
+                           f" at {pc:#x}")
+
+    uc.hook_add(UC_HOOK_INTR, interrupt)
+
+
 def _run_in(uc, loader, address, placement, args, seed, budget, stub_resolver,
             timeout_us, input_variant=0, prepare=None, state=None,
             record_predicates=False, force=None, record_writes=False,
@@ -1250,9 +1499,16 @@ def _run_in(uc, loader, address, placement, args, seed, budget, stub_resolver,
     from elenchus.emulation.winapi import dynamic_name, dynamic_names
     dynamic_pages = (16 * len(dynamic_names()) // PAGE + 1) * PAGE
     uc.mem_map(arch.dynamic_trap_base, dynamic_pages)
+    # The process's own structures - TEB, PEB, the heap's header - and the
+    # segment register that finds them (elenchus/emulation/world.py).
+    from elenchus.emulation import world
+    lay = world.layout(arch)
+    _map_copy(uc, lay.base, world.image(arch, loader.base))
+    world.install(uc, arch)
     # Everything mapped above is the run's own, set up before the call. A
     # stub's reads and writes must not try to map it again (F38).
     premapped = (
+        (lay.base, lay.end),
         (loader.base, loader.base + loader.size),
         (arch.stack_top - arch.stack_size, arch.stack_top),
         (arch.sentinel & ~(PAGE - 1), (arch.sentinel & ~(PAGE - 1)) + PAGE),
@@ -1282,6 +1538,9 @@ def _run_in(uc, loader, address, placement, args, seed, budget, stub_resolver,
     written: set = set()
     arena = Arena(arch)          # fresh per run: both versions allocate alike
     state["arena"] = arena       # the census reads its block sizes
+    clock = world.clock(arena, seed, input_variant)
+    seen = world.observations(arena)
+    code_ranges = getattr(loader, "code_ranges", ())
     for start, content in memory_in:
         _ensure_mapped(uc, mapped, start, len(content), seed, input_variant,
                        premapped, arch)
@@ -1393,6 +1652,11 @@ def _run_in(uc, loader, address, placement, args, seed, budget, stub_resolver,
         if record_writes:
             state["write_log"].append((addr, size, value))
         record_write(addr, size)
+        for low, high in code_ranges:
+            if low <= addr < high:
+                seen.add(uc.reg_read(UC_X86_REG_RIP), world.SELF_MODIFYING,
+                         f"writes into its own code at {addr:#x}")
+                break
 
     def on_code(uc, addr, size, _):
         # Runs once per instruction (the hook is already here for imports), so
@@ -1419,6 +1683,12 @@ def _run_in(uc, loader, address, placement, args, seed, budget, stub_resolver,
             name = dynamic_name(arch, addr)
         if name is None:
             return
+        kind = world.API_KINDS.get(name)
+        if kind is not None:
+            sp = uc.reg_read(UC_X86_REG_RSP)
+            ret = int.from_bytes(uc.mem_read(sp, arch.word), "little")
+            seen.add(world.call_site(lambda a, n: bytes(uc.mem_read(a, n)),
+                                     ret), kind, f"calls {name}")
         stub = stub_resolver(name) if stub_resolver else None
         if stub is None:
             state["status"] = Status.IMPORT_WITHOUT_STUB
@@ -1474,6 +1744,7 @@ def _run_in(uc, loader, address, placement, args, seed, budget, stub_resolver,
 
     uc.hook_add(UC_HOOK_INSN, privileged, None, 1, 0, UC_X86_INS_IN)
     uc.hook_add(UC_HOOK_INSN, privileged, None, 1, 0, UC_X86_INS_OUT)
+    _hook_world(uc, arch, lay, state, seen, clock)
 
     def watched_read(uc, access, address, size, value, user_data):
         if state["read_watched"] is None:

@@ -16,7 +16,7 @@ from elenchus.emulation.winapi import (
     ERROR_FILE_NOT_FOUND,
     ERROR_INSUFFICIENT_BUFFER,
     ERROR_MOD_NOT_FOUND,
-    PROCESS_HEAP,
+    process_heap,
     dynamic_name,
     dynamic_trap,
     module_handle,
@@ -100,7 +100,7 @@ def test_not_being_debugged_and_ids_fixed():
 def test_heap_alloc_zeroes_on_request_and_frees_and_resizes():
     m = Machine()
     heap = m.call("GetProcessHeap")
-    assert heap == PROCESS_HEAP
+    assert heap == process_heap(X64)
     p = m.call("HeapAlloc", heap, 0x8, 12)
     assert m.read(p, 12) == bytes(12) and m.call("HeapSize", heap, 0, p) == 12
     m.write(p, b"abc")

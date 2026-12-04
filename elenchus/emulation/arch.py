@@ -17,6 +17,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+WORLD_SIZE = 0x1_0000     # world.WORLD_SIZE; here so arch imports nothing
+
 
 @dataclass(frozen=True)
 class Arch:
@@ -37,6 +39,9 @@ class Arch:
     # Where the system DLLs a program asks for by name are said to be
     # loaded (GetModuleHandle, LoadLibrary; elenchus/emulation/winapi.py).
     module_base: int = 0
+    # The thread's TEB, its process's PEB and heap header, and on 32-bit
+    # the GDT fs is read through (elenchus/emulation/world.py).
+    world_base: int = 0
 
     @property
     def dynamic_trap_base(self) -> int:
@@ -68,7 +73,8 @@ class Arch:
         return ((0, self.null_guard),
                 (self.input_base, self.input_end),
                 (self.arena_base, self.arena_end),
-                (self.stack_top - self.stack_size, self.stack_top))
+                (self.stack_top - self.stack_size, self.stack_top),
+                (self.world_base, self.world_base + WORLD_SIZE))
 
     def clashes(self, base: int, size: int) -> bool:
         """Whether an image at base would overlap a region of the run's, or
@@ -96,6 +102,7 @@ X64 = Arch(
     # a process could map (EQ5, F48).
     fill_bits=47,
     module_base=0x0000_7FF8_0000_0000,   # above the stack, below 2**47
+    world_base=0x0000_7FF7_0000_0000,    # between the stack and the DLLs
 )
 
 
@@ -122,6 +129,8 @@ X86 = Arch(
     # could map, as X64's leads below 2**47.
     fill_bits=31,
     module_base=0x7700_0000,             # where Windows puts system DLLs
+    # Where 32-bit Windows put the PEB and TEBs before randomising them.
+    world_base=0x7FFD_0000,
 )
 
 # By the PE header's Machine field.

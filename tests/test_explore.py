@@ -16,7 +16,7 @@ SOURCE = r"""
 void *malloc(unsigned long long);
 unsigned long long strlen(const char *);
 char *strcpy(char *, const char *);
-unsigned long __stdcall GetTickCount(void);
+unsigned long __stdcall GetActiveProcessorCount(unsigned short);
 int counter;
 int add3(int a, int b, int c) { counter += 1; return 3 * a + b - c; }
 void upper(char *s) { for (; *s; s++) if (*s >= 'a' && *s <= 'z') *s -= 32; }
@@ -25,7 +25,7 @@ double half(double x) { return x / 2; }
 char *dup(const char *s) { char *p = malloc(strlen(s) + 1); strcpy(p, s); return p; }
 int garbage(int x) { int y; if (x) y = 1; return y; }
 int bump(void) { return ++counter; }
-unsigned long ticks(void) { return GetTickCount(); }
+unsigned long ticks(void) { return GetActiveProcessorCount(0xFFFF); }
 void past(char *s) { s[4] = 'x'; }
 """
 
@@ -138,7 +138,7 @@ def test_a_fault_and_an_import_without_a_stub_are_said(demo):
     assert r["status"] == "fault" and "null" in r["detail"]
     r = run(demo, "ticks")["result"]
     assert r["status"] == "import without a stub"
-    assert "GetTickCount" in r["detail"]
+    assert "GetActiveProcessorCount" in r["detail"]
 
 
 def test_the_command_line(demo, capsys, tmp_path):

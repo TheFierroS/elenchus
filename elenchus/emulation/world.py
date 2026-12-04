@@ -1,0 +1,444 @@
+"""The machine a run's process lives on, and what the function did to see it.
+
+A Windows program can ask about its own process and machine without calling
+anything: the thread's TEB and the process's PEB sit at a segment register
+(gs on x86-64, fs on x86), the CPU answers cpuid and rdtsc, and the heap's
+header holds its flags. Protected code - and every anti-analysis check -
+reads exactly these. Before M1 a run had none of them: a read through gs
+landed near zero and faulted, cpuid answered with QEMU's own model (its
+hypervisor bit set, so every VM check said "virtual machine"), and the
+clock did not exist.
+
+The world here is one machine, the same in every run and both versions of a
+claim (docs/verifier.md, the world model):
+
+  - a Windows 10 22H2 process (build 19045), not being debugged, 4 CPUs;
+  - its TEB and PEB with the fields their documented and widely published
+    layouts give, every one the value an undebugged process has - the
+    offsets are those of the Windows SDK (winternl.h) and of the
+    anti-debugging references (Check Point's, al-khaser) that list each
+    check by them;
+  - the process heap's header with an undebugged heap's flags;
+  - a clock that advances when it is read (one microsecond a read) and when
+    the program sleeps, and starts from a point the input decides - so a
+    result that depends on what time it is differs between inputs, while two
+    equivalent versions, reading it in the same order, read the same times;
+  - Unicorn's CPU, minus the hypervisor: its hypervisor bit cleared and the
+    hypervisor leaves empty, as on bare metal.
+
+What the function does to see any of this is an Observation: a fact of the
+run with its address, never a guess (docs/roadmap.md, M1). Observations are
+reported; none of them changes a verdict.
+"""
+
+from __future__ import annotations
+
+import struct
+from dataclasses import dataclass
+
+from elenchus.emulation.arch import WORLD_SIZE, Arch
+
+PAGE = 0x1000
+
+# Where each structure sits in the world region (Arch.world_base).
+GDT_OFFSET = 0x0000        # 32-bit only: the descriptor fs selects
+TEB_OFFSET = 0x1000        # two pages: the x64 TEB is 0x1838 bytes
+PEB_OFFSET = 0x4000
+HEAP_OFFSET = 0x5000       # the process heap's header
+FS_INDEX = 7               # the GDT slot of the fs descriptor (selector 0x3B)
+SS_INDEX = 2               # a flat 32-bit stack segment (selector 0x10)
+
+PROCESS_ID = 0x1000        # winapi's GetCurrentProcessId
+THREAD_ID = 0x1004
+PARENT_PROCESS_ID = 0x0F00
+PROCESSORS = 4
+OS_MAJOR, OS_MINOR, OS_BUILD, OS_PLATFORM = 10, 0, 19045, 2
+HEAP_GROWABLE = 0x2        # an undebugged process heap's Flags
+
+# TEB and PEB fields by offset, (name, size), for each pointer width. Those
+# marked as a debugger check are the ones the references list as one.
+TEB_FIELDS = {
+    64: {0x00: ("ExceptionList", 8), 0x08: ("StackBase", 8),
+         0x10: ("StackLimit", 8), 0x30: ("Self", 8),
+         0x40: ("ClientId.UniqueProcess", 8), 0x48: ("ClientId.UniqueThread", 8),
+         0x60: ("ProcessEnvironmentBlock", 8), 0x68: ("LastErrorValue", 4)},
+    32: {0x00: ("ExceptionList", 4), 0x04: ("StackBase", 4),
+         0x08: ("StackLimit", 4), 0x18: ("Self", 4),
+         0x20: ("ClientId.UniqueProcess", 4), 0x24: ("ClientId.UniqueThread", 4),
+         0x30: ("ProcessEnvironmentBlock", 4), 0x34: ("LastErrorValue", 4)},
+}
+PEB_FIELDS = {
+    64: {0x02: ("BeingDebugged", 1), 0x10: ("ImageBaseAddress", 8),
+         0x18: ("Ldr", 8), 0x20: ("ProcessParameters", 8),
+         0x30: ("ProcessHeap", 8), 0xB8: ("NumberOfProcessors", 4),
+         0xBC: ("NtGlobalFlag", 4), 0x118: ("OSMajorVersion", 4),
+         0x11C: ("OSMinorVersion", 4), 0x120: ("OSBuildNumber", 2),
+         0x124: ("OSPlatformId", 4)},
+    32: {0x02: ("BeingDebugged", 1), 0x08: ("ImageBaseAddress", 4),
+         0x0C: ("Ldr", 4), 0x10: ("ProcessParameters", 4),
+         0x18: ("ProcessHeap", 4), 0x64: ("NumberOfProcessors", 4),
+         0x68: ("NtGlobalFlag", 4), 0xA4: ("OSMajorVersion", 4),
+         0xA8: ("OSMinorVersion", 4), 0xAC: ("OSBuildNumber", 2),
+         0xB0: ("OSPlatformId", 4)},
+}
+HEAP_FIELDS = {
+    64: {0x70: ("Flags", 4), 0x74: ("ForceFlags", 4)},
+    32: {0x40: ("Flags", 4), 0x44: ("ForceFlags", 4)},
+}
+DEBUGGER_FIELDS = {"PEB.BeingDebugged", "PEB.NtGlobalFlag",
+                   "heap.Flags", "heap.ForceFlags"}
+
+
+@dataclass(frozen=True)
+class Layout:
+    base: int
+    gdt: int
+    teb: int
+    peb: int
+    heap: int
+
+    @property
+    def end(self) -> int:
+        return self.base + WORLD_SIZE
+
+
+def layout(arch: Arch) -> Layout:
+    base = arch.world_base
+    return Layout(base, base + GDT_OFFSET, base + TEB_OFFSET,
+                  base + PEB_OFFSET, base + HEAP_OFFSET)
+
+
+def process_heap(arch: Arch) -> int:
+    """The process heap's handle: its header's address, as on Windows."""
+    return layout(arch).heap
+
+
+def last_error_address(arch: Arch) -> int:
+    offset = 0x68 if arch.bits == 64 else 0x34
+    return layout(arch).teb + offset
+
+
+def _put(block: bytearray, offset: int, value: int, size: int) -> None:
+    block[offset:offset + size] = (value & ((1 << 8 * size) - 1)).to_bytes(
+        size, "little")
+
+
+def _descriptor(base: int, limit: int, access: int, flags: int) -> bytes:
+    """A GDT segment descriptor (Intel SDM vol. 3, 3.4.5)."""
+    d = limit & 0xFFFF
+    d |= (base & 0xFF_FFFF) << 16
+    d |= access << 40
+    d |= ((limit >> 16) & 0xF) << 48
+    d |= flags << 52
+    d |= ((base >> 24) & 0xFF) << 56
+    return struct.pack("<Q", d)
+
+
+def image(arch: Arch, image_base: int) -> bytes:
+    """The world region's bytes: GDT, TEB, PEB, heap header."""
+    lay = layout(arch)
+    bits = arch.bits
+    block = bytearray(WORLD_SIZE)
+    def teb(name, value):
+        offset = next(o for o, (n, _) in TEB_FIELDS[bits].items() if n == name)
+        _put(block, TEB_OFFSET + offset, value, TEB_FIELDS[bits][offset][1])
+
+    def peb(name, value):
+        offset = next(o for o, (n, _) in PEB_FIELDS[bits].items() if n == name)
+        _put(block, PEB_OFFSET + offset, value, PEB_FIELDS[bits][offset][1])
+
+    # The end of the SEH chain on x86; unused (0) on x64.
+    teb("ExceptionList", 0xFFFF_FFFF if bits == 32 else 0)
+    teb("StackBase", arch.stack_top)
+    teb("StackLimit", arch.stack_top - arch.stack_size)
+    teb("Self", lay.teb)
+    teb("ClientId.UniqueProcess", PROCESS_ID)
+    teb("ClientId.UniqueThread", THREAD_ID)
+    teb("ProcessEnvironmentBlock", lay.peb)
+    teb("LastErrorValue", 0)
+    peb("BeingDebugged", 0)
+    peb("ImageBaseAddress", image_base)
+    # The loader's module list is M2's: 0 until it is modelled, so a walk
+    # of it faults at a null read, and its observation names why.
+    peb("Ldr", 0)
+    peb("ProcessParameters", 0)
+    peb("ProcessHeap", lay.heap)
+    peb("NumberOfProcessors", PROCESSORS)
+    peb("NtGlobalFlag", 0)
+    peb("OSMajorVersion", OS_MAJOR)
+    peb("OSMinorVersion", OS_MINOR)
+    peb("OSBuildNumber", OS_BUILD)
+    peb("OSPlatformId", OS_PLATFORM)
+    for offset, (name, size) in HEAP_FIELDS[bits].items():
+        _put(block, HEAP_OFFSET + offset,
+             HEAP_GROWABLE if name == "Flags" else 0, size)
+    if bits == 32:
+        # fs selects a data segment based at the TEB, as Windows sets it.
+        # Present, DPL 3, read/write, accessed; 32-bit, byte granular.
+        block[GDT_OFFSET + 8 * FS_INDEX:GDT_OFFSET + 8 * FS_INDEX + 8] = \
+            _descriptor(lay.teb, 0xFFF, 0xF3, 0x4)
+        # And ss a flat 4 GiB data segment whose B flag says 32-bit: once
+        # a GDT is loaded, Unicorn takes the stack's width from ss's
+        # descriptor, and without one a push wrote through sp, 16 bits.
+        # Ring 0, as Unicorn runs the code.
+        block[GDT_OFFSET + 8 * SS_INDEX:GDT_OFFSET + 8 * SS_INDEX + 8] = \
+            _descriptor(0, 0xF_FFFF, 0x93, 0xC)
+    return bytes(block)
+
+
+def install(uc, arch: Arch) -> None:
+    """Point the thread's segment register at its TEB."""
+    from unicorn.x86_const import (
+        UC_X86_REG_FS,
+        UC_X86_REG_GDTR,
+        UC_X86_REG_GS_BASE,
+        UC_X86_REG_SS,
+    )
+    lay = layout(arch)
+    if arch.bits == 64:
+        uc.reg_write(UC_X86_REG_GS_BASE, lay.teb)
+    else:
+        uc.reg_write(UC_X86_REG_GDTR, (0, lay.gdt, 8 * (FS_INDEX + 1) - 1, 0))
+        uc.reg_write(UC_X86_REG_SS, SS_INDEX << 3)
+        uc.reg_write(UC_X86_REG_FS, (FS_INDEX << 3) | 3)
+
+
+def field_at(arch: Arch, address: int) -> str | None:
+    """The TEB, PEB or heap-header field `address` falls in, or None."""
+    lay = layout(arch)
+    for start, prefix, fields in ((lay.teb, "TEB", TEB_FIELDS),
+                                  (lay.peb, "PEB", PEB_FIELDS),
+                                  (lay.heap, "heap", HEAP_FIELDS)):
+        for offset, (name, size) in fields[arch.bits].items():
+            if start + offset <= address < start + offset + size:
+                return f"{prefix}.{name}"
+    for start, prefix, length in ((lay.teb, "TEB", 2 * PAGE),
+                                  (lay.peb, "PEB", PAGE),
+                                  (lay.heap, "heap", PAGE)):
+        if start <= address < start + length:
+            return f"{prefix}+{address - start:#x}"
+    return None
+
+
+# --- the clock -------------------------------------------------------------
+
+TICK = 10                 # one read: a microsecond, in 100 ns units
+TSC_PER_100NS = 300       # a 3 GHz time-stamp counter
+QPC_FREQUENCY = 10_000_000
+# 1 January 2026, 00:00 UTC, as a FILETIME: when the machine was booted.
+BOOT_FILETIME = (1_767_225_600 + 11_644_473_600) * 10_000_000
+
+
+def _clock_start(seed: int, input_variant: int) -> int:
+    """Uptime at the first read, in 100 ns units: between one and about
+    nine hours, decided by the input (see the module's note)."""
+    mixed = (seed * 0x9E37_79B9 + input_variant * 0x85EB_CA6B + 1) & 0xFFFF_FFFF
+    return (36_000_000_000 + (mixed % 0x10000) * 4_400_000) & ~0xFFFF
+
+
+class Clock:
+    """One clock for every way of reading time, kept in Arena.state."""
+
+    def __init__(self, seed: int, input_variant: int = 0):
+        self.now = _clock_start(seed, input_variant)
+
+    def read(self) -> int:
+        """Uptime in 100 ns units; reading takes a microsecond."""
+        self.now += TICK
+        return self.now
+
+    def sleep(self, milliseconds: int) -> None:
+        self.now += milliseconds * 10_000
+
+    # Views of one reading.
+    def tsc(self) -> int:
+        return self.read() * TSC_PER_100NS
+
+    def milliseconds(self) -> int:
+        return self.read() // 10_000
+
+    def performance_counter(self) -> int:
+        return self.read()           # QPC_FREQUENCY is 10 MHz: 100 ns units
+
+    def filetime(self) -> int:
+        return BOOT_FILETIME + self.read()
+
+
+def clock(arena, seed: int = 1, input_variant: int = 0) -> Clock:
+    """The run's clock, made at its first read."""
+    existing = arena.state.get("clock")
+    if existing is None:
+        existing = arena.state["clock"] = Clock(seed, input_variant)
+    return existing
+
+
+# --- the CPU ---------------------------------------------------------------
+
+HYPERVISOR_BIT = 1 << 31   # cpuid leaf 1, ECX: set only under a hypervisor
+RDRAND_BIT = 1 << 30       # leaf 1, ECX: rdrand would be the host's entropy
+
+
+def cpuid_override(leaf: int, defaults: tuple) -> tuple | None:
+    """What cpuid answers in this world, if not Unicorn's own answer.
+
+    Leaf 1's ECX loses the hypervisor bit, and rdrand's: Unicorn draws
+    rdrand from the host, so two runs of one function would read different
+    numbers; a program that checks before using it uses something else. The
+    hypervisor leaves 0x40000000-0x400000FF answer zeros, as bare metal does.
+    """
+    if leaf == 1:
+        eax, ebx, ecx, edx = defaults
+        return eax, ebx, ecx & ~(HYPERVISOR_BIT | RDRAND_BIT), edx
+    if 0x4000_0000 <= leaf <= 0x4000_00FF:
+        return (0, 0, 0, 0)
+    return None
+
+
+# --- observations ------------------------------------------------------------
+
+DEBUGGER = "debugger check"
+TIMING = "timing"
+CPU = "cpu probe"
+VM = "virtual machine check"
+EXCEPTION = "exception trick"
+SYSCALL = "system call"
+IMPORT = "dynamic import"
+SELF_MODIFYING = "self-modifying code"
+PROCESS_BLOCK = "process block"
+
+# Imports that are themselves an observation, by name.
+API_KINDS = {
+    "IsDebuggerPresent": DEBUGGER,
+    "CheckRemoteDebuggerPresent": DEBUGGER,
+    "NtQueryInformationProcess": DEBUGGER,
+    "ZwQueryInformationProcess": DEBUGGER,
+    "NtSetInformationThread": DEBUGGER,
+    "NtQuerySystemInformation": DEBUGGER,
+    "OutputDebugStringA": DEBUGGER,
+    "OutputDebugStringW": DEBUGGER,
+    "GetThreadContext": DEBUGGER,
+    "NtGetContextThread": DEBUGGER,
+    "GetTickCount": TIMING,
+    "GetTickCount64": TIMING,
+    "QueryPerformanceCounter": TIMING,
+    "QueryPerformanceFrequency": TIMING,
+    "GetSystemTimeAsFileTime": TIMING,
+    "GetSystemTimePreciseAsFileTime": TIMING,
+    "timeGetTime": TIMING,
+    "NtQuerySystemTime": TIMING,
+    "Sleep": TIMING,
+    "SleepEx": TIMING,
+    "NtDelayExecution": TIMING,
+    "GetProcAddress": IMPORT,
+    "LdrGetProcedureAddress": IMPORT,
+    "LoadLibraryA": IMPORT,
+    "LoadLibraryW": IMPORT,
+    "LoadLibraryExA": IMPORT,
+    "LoadLibraryExW": IMPORT,
+    "LdrLoadDll": IMPORT,
+    "VirtualProtect": SELF_MODIFYING,
+    "NtProtectVirtualMemory": SELF_MODIFYING,
+    "SetUnhandledExceptionFilter": EXCEPTION,
+    "AddVectoredExceptionHandler": EXCEPTION,
+    "RaiseException": EXCEPTION,
+}
+
+# What a cpuid leaf tells, for an analyst reading the observation.
+CPUID_LEAVES = {
+    0: "the vendor",
+    1: "features, and the hypervisor bit",
+    7: "extended features",
+    0x4000_0000: "the hypervisor's name",
+    0x8000_0002: "the brand string",
+    0x8000_0003: "the brand string",
+    0x8000_0004: "the brand string",
+}
+
+
+def cpuid_what(leaf: int) -> str:
+    told = CPUID_LEAVES.get(leaf)
+    return f"cpuid leaf {leaf:#x}" + (f" ({told})" if told else "")
+
+
+# The interrupts code raises on purpose, by vector.
+INTERRUPTS = {
+    1: ("icebp (int1)", EXCEPTION),
+    3: ("int3: a breakpoint exception", EXCEPTION),
+    0x2D: ("int 2d: the kernel debugger service", EXCEPTION),
+    0x2E: ("int 2e: a system call, the old way", SYSCALL),
+    0x29: ("int 29: __fastfail", EXCEPTION),
+}
+
+
+@dataclass(frozen=True)
+class Observation:
+    """One thing the function did to look at its world: where, what kind,
+    what exactly, and how many times it did it there."""
+    address: int
+    kind: str
+    what: str
+    count: int = 1
+
+    def line(self) -> str:
+        times = f" (x{self.count})" if self.count > 1 else ""
+        return f"{self.address:#x}  {self.kind}: {self.what}{times}"
+
+
+OBSERVATION_LIMIT = 256
+
+
+class Observations:
+    """The run's observations, one per (address, what), counted."""
+
+    def __init__(self):
+        self._seen: dict = {}
+        self.overflow = False
+
+    def add(self, address: int, kind: str, what: str) -> None:
+        key = (address, what)
+        entry = self._seen.get(key)
+        if entry is not None:
+            entry[2] += 1
+        elif len(self._seen) < OBSERVATION_LIMIT:
+            self._seen[key] = [address, kind, 1]
+        else:
+            self.overflow = True
+
+    def result(self) -> tuple:
+        return tuple(Observation(address, kind, what, count)
+                     for (_, what), (address, kind, count)
+                     in self._seen.items())
+
+
+def observations(arena) -> Observations:
+    existing = arena.state.get("observations")
+    if existing is None:
+        existing = arena.state["observations"] = Observations()
+    return existing
+
+
+def field_kind(field: str) -> str:
+    return DEBUGGER if field in DEBUGGER_FIELDS else PROCESS_BLOCK
+
+
+def call_site(read, return_address: int) -> int:
+    """The call instruction before `return_address`, by the encodings a
+    compiler emits for one; the return address itself if none fits."""
+    def at(offset, length):
+        try:
+            return read(return_address - offset, length)
+        except Exception:                       # noqa: BLE001 - unmapped
+            return b""
+    if at(5, 1) == b"\xE8":                     # call rel32
+        return return_address - 5
+    if at(6, 2) == b"\xFF\x15":                 # call [rip+disp32] / [abs32]
+        return return_address - 6
+    two = at(2, 2)
+    if len(two) == 2 and two[0] == 0xFF and 0xD0 <= two[1] <= 0xD7:
+        if at(3, 1) == b"\x41":                 # call r8-r15
+            return return_address - 3
+        return return_address - 2               # call reg
+    three = at(3, 2)
+    if len(three) == 2 and three[0] == 0xFF and 0x50 <= three[1] <= 0x57:
+        return return_address - 3               # call [reg+disp8]
+    return return_address

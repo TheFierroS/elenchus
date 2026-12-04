@@ -21,6 +21,7 @@ inconclusive, never refuted.
 
 from __future__ import annotations
 
+from elenchus.emulation import world
 from elenchus.emulation.harness import StubDeclined
 
 ERROR_SUCCESS = 0
@@ -65,13 +66,37 @@ def _signed32(value: int) -> int:
     return value - (1 << 32) if value >> 31 else value
 
 
-def _state(m) -> dict:
-    """The run's Windows state, beside the C runtime's (Arena.runtime_state)."""
-    return m.arena.state.setdefault("windows", {"last_error": 0})
+def _system_read(m, address: int, size: int) -> bytes:
+    """The process's own structures (world.py): read as the system reads
+    them, not as an input the function reached."""
+    reader = getattr(m, "system_read", None) or m.read
+    return reader(address, size)
+
+
+def _system_write(m, address: int, data: bytes) -> None:
+    writer = getattr(m, "system_write", None) or m.write
+    writer(address, data)
+
+
+def _last_error(m) -> int:
+    """The thread's last-error value, where Windows keeps it: the TEB's
+    LastErrorValue, so a function reading the TEB itself reads the same."""
+    return int.from_bytes(
+        _system_read(m, world.last_error_address(_arch(m)), 4), "little")
 
 
 def _set_last_error(m, value: int) -> None:
-    _state(m)["last_error"] = value & 0xFFFFFFFF
+    _system_write(m, world.last_error_address(_arch(m)),
+                  (value & 0xFFFFFFFF).to_bytes(4, "little"))
+
+
+def _observe(m, kind: str, what: str) -> None:
+    """Record what a stub saw the function ask for (world.Observation)."""
+    world.observations(m.arena).add(getattr(m, "call_site", 0), kind, what)
+
+
+def _clock(m) -> world.Clock:
+    return world.clock(m.arena)
 
 
 def _ansi(m, address: int, cap: int = 1 << 20) -> bytes:
@@ -109,7 +134,7 @@ THREAD_ID = 0x1004
 @windows(0)
 def get_last_error(m) -> None:
     """DWORD GetLastError(void). The run's last-error value, 0 at the start."""
-    m.set_return(_state(m)["last_error"])
+    m.set_return(_last_error(m))
 
 
 @windows(1)
@@ -160,7 +185,23 @@ def close_handle(m) -> None:
 
 @windows(1)
 def sleep(m) -> None:
-    """void Sleep(DWORD ms). Time is not modelled; nothing happens."""
+    """void Sleep(DWORD ms). The clock moves on by ms (world.Clock); nothing
+    else happens. INFINITE (0xFFFFFFFF) would never return: declined."""
+    milliseconds = m.arg(0) & 0xFFFFFFFF
+    if milliseconds == 0xFFFFFFFF:
+        raise StubDeclined("Sleep(INFINITE) never returns")
+    _clock(m).sleep(milliseconds)
+    m.set_return(0)
+
+
+@windows(2)
+def sleep_ex(m) -> None:
+    """DWORD SleepEx(DWORD ms, BOOL alertable). No APC is ever queued in
+    this world, so it sleeps the whole time and returns 0."""
+    milliseconds = m.arg(0) & 0xFFFFFFFF
+    if milliseconds == 0xFFFFFFFF:
+        raise StubDeclined("SleepEx(INFINITE) never returns")
+    _clock(m).sleep(milliseconds)
     m.set_return(0)
 
 
@@ -168,6 +209,67 @@ def sleep(m) -> None:
 def is_debugger_present(m) -> None:
     """BOOL IsDebuggerPresent(void). FALSE: a claim is about the program as
     it runs, which is undebugged (docs/roadmap.md, M1)."""
+    m.set_return(0)
+
+
+@windows(2)
+def check_remote_debugger_present(m) -> None:
+    """BOOL CheckRemoteDebuggerPresent(HANDLE process, PBOOL present). For
+    this process: *present = FALSE, TRUE. Another process's: declined."""
+    if m.arg(0) & _mask(m) != _mask(m):
+        raise StubDeclined("CheckRemoteDebuggerPresent of another process")
+    out = m.arg(1) & _mask(m)
+    if out == 0:
+        _set_last_error(m, ERROR_INVALID_PARAMETER)
+        m.set_return(0)
+        return
+    m.write(out, (0).to_bytes(4, "little"))
+    m.set_return(1)
+
+
+# NtQueryInformationProcess's documented classes (winternl.h).
+PROCESS_BASIC_INFORMATION, PROCESS_DEBUG_PORT = 0, 7
+STATUS_INFO_LENGTH_MISMATCH = 0xC000_0004
+STATUS_PENDING = 0x103                       # a running process's exit status
+
+
+@windows(5)
+def nt_query_information_process(m) -> None:
+    """NTSTATUS NtQueryInformationProcess(HANDLE, PROCESSINFOCLASS, PVOID,
+    ULONG, PULONG). For this process, the two classes Microsoft documents
+    the contents of: ProcessBasicInformation (the PEB's address, the ids)
+    and ProcessDebugPort (0: no debugger). Any other class, or another
+    process, is declined - the anti-debugging ones (ProcessDebugFlags,
+    ProcessDebugObjectHandle) are not documented, and their answers are
+    left to a later step that cites where they come from."""
+    arch = _arch(m)
+    if m.arg(0) & _mask(m) != _mask(m):
+        raise StubDeclined("NtQueryInformationProcess of another process")
+    klass = m.arg(1) & 0xFFFFFFFF
+    out, length = m.arg(2) & _mask(m), m.arg(3) & 0xFFFFFFFF
+    returned = m.arg(4) & _mask(m)
+    w = arch.word
+    if klass == PROCESS_DEBUG_PORT:
+        _observe(m, world.DEBUGGER, "asks ProcessDebugPort")
+        data = (0).to_bytes(w, "little")
+    elif klass == PROCESS_BASIC_INFORMATION:
+        # ExitStatus, PebBaseAddress, AffinityMask, BasePriority,
+        # UniqueProcessId, InheritedFromUniqueProcessId: each a word (the
+        # 4-byte fields padded to one on x64).
+        values = (STATUS_PENDING, world.layout(arch).peb,
+                  (1 << world.PROCESSORS) - 1, 8, world.PROCESS_ID,
+                  world.PARENT_PROCESS_ID)
+        data = b"".join(v.to_bytes(w, "little") for v in values)
+    else:
+        raise StubDeclined(f"NtQueryInformationProcess class {klass}")
+    if length != len(data):
+        if returned:
+            m.write(returned, len(data).to_bytes(4, "little"))
+        m.set_return(STATUS_INFO_LENGTH_MISMATCH)
+        return
+    m.write(out, data)
+    if returned:
+        m.write(returned, len(data).to_bytes(4, "little"))
     m.set_return(0)
 
 
@@ -180,7 +282,76 @@ PROCESS = {
     "GetCurrentThreadId": get_current_thread_id,
     "CloseHandle": close_handle,
     "Sleep": sleep,
+    "SleepEx": sleep_ex,
     "IsDebuggerPresent": is_debugger_present,
+    "CheckRemoteDebuggerPresent": check_remote_debugger_present,
+}
+
+NTDLL = {
+    "NtQueryInformationProcess": nt_query_information_process,
+    "ZwQueryInformationProcess": nt_query_information_process,
+}
+
+
+# --- time: one clock (world.Clock) ---------------------------------------------
+
+@windows(0)
+def get_tick_count(m) -> None:
+    """DWORD GetTickCount(void). Milliseconds since boot, wrapping at 2**32."""
+    m.set_return(_clock(m).milliseconds() & 0xFFFFFFFF)
+
+
+@windows(0)
+def get_tick_count64(m) -> None:
+    """ULONGLONG GetTickCount64(void). In EDX:EAX on 32-bit."""
+    value = _clock(m).milliseconds()
+    m.set_return(value)
+    _high_half(m, value)
+
+
+def _high_half(m, value: int) -> None:
+    """A 64-bit return's high half in EDX, on 32-bit only."""
+    setter = getattr(m, "set_return_high", None)
+    if _word(m) == 4 and setter is not None:
+        setter(value >> 32)
+
+
+@windows(1)
+def query_performance_counter(m) -> None:
+    """BOOL QueryPerformanceCounter(LARGE_INTEGER *count). TRUE."""
+    m.write(m.arg(0) & _mask(m),
+            _clock(m).performance_counter().to_bytes(8, "little"))
+    m.set_return(1)
+
+
+@windows(1)
+def query_performance_frequency(m) -> None:
+    """BOOL QueryPerformanceFrequency(LARGE_INTEGER *frequency). 10 MHz,
+    what Windows 10 reports on most machines. TRUE."""
+    m.write(m.arg(0) & _mask(m), world.QPC_FREQUENCY.to_bytes(8, "little"))
+    m.set_return(1)
+
+
+@windows(1)
+def get_system_time_as_file_time(m) -> None:
+    """void GetSystemTimeAsFileTime(FILETIME *t). 100 ns since 1601, UTC."""
+    m.write(m.arg(0) & _mask(m), _clock(m).filetime().to_bytes(8, "little"))
+    m.set_return(0)
+
+
+@windows(0)
+def time_get_time(m) -> None:
+    """DWORD timeGetTime(void) (winmm). Milliseconds since boot."""
+    m.set_return(_clock(m).milliseconds() & 0xFFFFFFFF)
+
+
+TIME = {
+    "GetTickCount": get_tick_count,
+    "GetTickCount64": get_tick_count64,
+    "QueryPerformanceCounter": query_performance_counter,
+    "QueryPerformanceFrequency": query_performance_frequency,
+    "GetSystemTimeAsFileTime": get_system_time_as_file_time,
+    "GetSystemTimePreciseAsFileTime": get_system_time_as_file_time,
 }
 
 
@@ -190,12 +361,15 @@ HEAP_ZERO_MEMORY = 0x08
 LMEM_MOVEABLE, LMEM_ZEROINIT = 0x02, 0x40
 MEM_COMMIT, MEM_RESERVE = 0x1000, 0x2000
 PAGE_READWRITE = 0x04
-PROCESS_HEAP = 0x00A0_0000            # a handle, never dereferenced here
+def process_heap(arch) -> int:
+    """The process heap's handle: its header's address (world.py), whose
+    Flags and ForceFlags read as an undebugged heap's."""
+    return world.process_heap(arch)
 
 
 def _heap(m) -> int:
     heap = m.arg(0) & _mask(m)
-    if heap != PROCESS_HEAP:
+    if heap != process_heap(_arch(m)):
         raise StubDeclined("a heap other than the process heap")
     return heap
 
@@ -211,7 +385,7 @@ def _allocate(m, size: int, zero: bool, align: int = 16) -> int:
 @windows(0)
 def get_process_heap(m) -> None:
     """HANDLE GetProcessHeap(void)."""
-    m.set_return(PROCESS_HEAP)
+    m.set_return(process_heap(_arch(m)))
 
 
 @windows(3)
@@ -446,7 +620,7 @@ MODULES = ("kernel32.dll", "kernelbase.dll", "ntdll.dll", "user32.dll",
            "advapi32.dll", "oleaut32.dll", "ole32.dll", "msvcrt.dll",
            "ws2_32.dll", "shell32.dll", "shlwapi.dll", "gdi32.dll",
            "crypt32.dll", "bcrypt.dll", "wininet.dll", "winhttp.dll",
-           "version.dll")
+           "version.dll", "winmm.dll")
 MODULE_STRIDE = {64: 0x0100_0000, 32: 0x0010_0000}
 
 # Which of these DLLs export each function a stub serves - only where it is
@@ -487,6 +661,7 @@ def _name_arg(m, index: int, wide: bool) -> str:
         raise StubDeclined("a module asked for by NULL: the program's own")
     raw = _wide(m, address).decode("utf-16-le", "replace") if wide else \
         _ansi(m, address).decode("latin-1")
+    _observe(m, world.IMPORT, f"asks for module {raw!r}")
     return raw
 
 
@@ -559,6 +734,7 @@ def get_proc_address(m) -> None:
     if pointer < 0x10000:
         raise StubDeclined("GetProcAddress by ordinal")
     name = _ansi(m, pointer, cap=256).decode("latin-1")
+    _observe(m, world.IMPORT, f"asks for {module}!{name}")
     if module not in EXPORTS.get(name, ()):
         raise StubDeclined(f"whether {module} exports {name} is not known here")
     m.set_return(dynamic_trap(_arch(m), name))
@@ -703,6 +879,9 @@ _exported(list(PROCESS) + list(MEMORY) + list(STRINGS) + list(MODULE_FUNCTIONS)
              "LeaveCriticalSection", "AcquireSRWLockShared",
              "AcquireSRWLockExclusive", "ReleaseSRWLockShared",
              "ReleaseSRWLockExclusive", "InitOnceExecuteOnce"], _KERNEL32)
+_exported(TIME, _KERNEL32)
+_exported(["timeGetTime"], ("winmm.dll",))
+_exported(NTDLL, ("ntdll.dll",))
 _exported(REGISTRY, ("advapi32.dll",))
 _exported(BSTR, ("oleaut32.dll",))
 _exported(["memcpy", "memmove", "memset", "memcmp", "strlen", "strcmp",
@@ -714,4 +893,5 @@ _exported(["memcpy", "memmove", "memset", "memcmp", "strlen", "strcmp",
            "strtol", "strtoul", "atoi", "atol", "rand", "srand", "wcslen",
            "fopen", "_open", "_close", "_write"], ("msvcrt.dll",))
 
-WINDOWS = {**PROCESS, **MEMORY, **STRINGS, **MODULE_FUNCTIONS, **REGISTRY, **BSTR}
+WINDOWS = {**PROCESS, **NTDLL, **TIME, "timeGetTime": time_get_time,
+           **MEMORY, **STRINGS, **MODULE_FUNCTIONS, **REGISTRY, **BSTR}
