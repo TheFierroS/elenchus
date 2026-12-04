@@ -20,6 +20,7 @@ gives the same certificate, byte for byte; that is what replay checks.
 import functools
 import hashlib
 import os
+import re
 from importlib.metadata import PackageNotFoundError
 from importlib.metadata import version as package_version
 from pathlib import Path
@@ -127,6 +128,36 @@ def _input_record(index, args, result) -> dict:
 
 def _address_of(target) -> int:
     return target[0] if isinstance(target, tuple) else int(target)
+
+
+def _record_variables(certificate, variables) -> None:
+    certificate["claim"]["variables"] = {
+        name: {"address": f"{_address_of(target):#x}",
+               "size": target[1] if isinstance(target, tuple) else None}
+        for name, target in sorted(variables.items())}
+
+
+# DAT_140003010 (Ghidra), _DAT_140003010 (Ghidra, read as another type),
+# g_140003010: the name says the address.
+_ADDRESS_NAME = re.compile(r"_?(?:DAT|g)_([0-9A-Fa-f]{6,16})")
+
+
+def variables_named_by_address(claim_variables, variables, q_loader) -> dict:
+    """The claim's variables whose names give an address in the binary's
+    image, and that the map does not already name: {name: address}.
+
+    The roadmap's item 6. An analyst pastes a decompiler's function with
+    its globals declared, and the names are the map; nothing to type."""
+    given = variables or {}
+    found = {}
+    for name in claim_variables:
+        m = _ADDRESS_NAME.fullmatch(name)
+        if m is None or name in given:
+            continue
+        address = int(m.group(1), 16)
+        if q_loader.base <= address < q_loader.base + q_loader.size:
+            found[name] = address
+    return found
 
 
 def shared_variables(variables, k_path, k_b_path,
@@ -274,10 +305,7 @@ def verify_equivalence(binary, address: int, source: str, function: str, *,
     if variables:
         # Written only when given, so a certificate without them replays
         # unchanged; the map is part of the claim, not of the experiment.
-        certificate["claim"]["variables"] = {
-            name: {"address": f"{_address_of(target):#x}",
-                   "size": target[1] if isinstance(target, tuple) else None}
-            for name, target in sorted(variables.items())}
+        _record_variables(certificate, variables)
 
     def inconclusive(reason, **extra):
         certificate.update(verdict="inconclusive", reason=reason, **extra)
@@ -304,6 +332,14 @@ def verify_equivalence(binary, address: int, source: str, function: str, *,
     except Undecidable as e:
         return inconclusive(f"the verifier declines this signature: {e}")
 
+    # A variable the claim names by the binary's address - DAT_140003010,
+    # as a decompiler names it - is that variable, unless the map says
+    # otherwise. Written into the map, so a replay takes it as given.
+    named = variables_named_by_address(kind.variables(k.path, UNIT),
+                                       variables, q_loader)
+    if named:
+        variables = {**named, **(variables or {})}
+        _record_variables(certificate, variables)
     shared = shared_variables(variables, k.path, k_b.path, kind.name)
     if shared:
         certificate["reference"]["shared"] = [v.name for v in shared]

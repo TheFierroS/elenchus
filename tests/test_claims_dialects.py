@@ -262,3 +262,75 @@ def test_the_command_line_takes_the_dialect(q, monkeypatch, capsys):
                  "--function", "sub_140001490", "--dialect", "hexrays"])
     assert code == EXIT_REFUTED
     assert "dialect    hexrays" in capsys.readouterr().out
+
+
+# ------------------------------------------------------- variables named by address
+
+COUNTER = "int counter;\nvoid bump(int x) { counter += x; }\n"
+GHIDRA_BUMP = ("undefined4 DAT_{t:x};\n\n"
+               "void FUN_{a:x}(int param_1)\n{{\n"
+               "  DAT_{t:x} = DAT_{t:x} + param_1;\n  return;\n}}\n")
+
+
+@pytest.fixture
+def bump(tmp_path):
+    pytest.importorskip("unicorn")
+    if shutil.which(COMPILER) is None:
+        pytest.skip(f"{COMPILER} is not installed")
+    from elenchus.claims.v0e import build_q, variables_by_name
+    path, address, _, _ = build_q(COUNTER, "bump", tmp_path)["O2"]
+    counter = variables_by_name(path)["counter"][0]
+    return path, address, counter
+
+
+def test_a_global_named_by_its_address_is_the_binarys_variable(bump):
+    """Item 6: DAT_<address> needs no --variable; without it the claim's
+    write to its own global would leave it silent (E2)."""
+    from elenchus.claims.verify import verify_equivalence
+    path, address, counter = bump
+    claim = GHIDRA_BUMP.format(t=counter, a=address)
+    cert = verify_equivalence(path, address, claim, f"FUN_{address:x}",
+                              cache=path.parent, dialect="ghidra")
+    name = f"DAT_{counter:x}"
+    assert cert["verdict"] == "survived", cert["reason"]
+    assert cert["reference"]["shared"] == [name]
+    assert cert["claim"]["variables"][name]["address"] == f"{counter:#x}"
+
+
+def test_a_wrong_claim_on_a_global_named_by_address_is_refuted(bump):
+    from elenchus.claims.replay import replay
+    from elenchus.claims.verify import verify_equivalence
+    path, address, counter = bump
+    claim = GHIDRA_BUMP.format(t=counter, a=address).replace(" + ", " - ")
+    cert = verify_equivalence(path, address, claim, f"FUN_{address:x}",
+                              cache=path.parent, dialect="ghidra")
+    assert cert["verdict"] == "refuted"
+    assert cert["refutation"]["detail"] == {"variables": [f"DAT_{counter:x}"]}
+    _, differences = replay(cert, path, cache=path.parent)
+    assert differences == []
+
+
+def test_a_name_outside_the_image_or_already_mapped_is_left_alone():
+    from types import SimpleNamespace
+
+    from elenchus.claims.verify import variables_named_by_address
+    q = SimpleNamespace(base=0x140000000, size=0x10000)
+    names = {"DAT_140003010": None, "_DAT_140003020": None,
+             "g_140003030": None, "DAT_150000000": None, "counter": None,
+             "DAT_140003040": None}
+    assert variables_named_by_address(names, {"DAT_140003040": 0x1}, q) == {
+        "DAT_140003010": 0x140003010, "_DAT_140003020": 0x140003020,
+        "g_140003030": 0x140003030}
+
+
+@pytest.mark.skipif(HOST_CC is None, reason="no host C compiler")
+def test_ghidras_calls_through_code_pointers_and_library_types_build(tmp_path):
+    src = tmp_path / "claim.c"
+    src.write_text(dialects.prepare(
+        "size_t FUN_1(FILE *param_1, DWORD param_2, sbyte param_3)\n{\n"
+        "  (*(code *)param_1)(param_2, param_3);\n"
+        "  return strlen((char *)param_1);\n}\n", "ghidra"))
+    build = subprocess.run([HOST_CC, "-Wall", "-Werror", "-c", "-o",
+                            str(tmp_path / "claim.o"), str(src)],
+                           capture_output=True, text=True)
+    assert build.returncode == 0, build.stderr

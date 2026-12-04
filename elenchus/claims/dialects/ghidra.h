@@ -11,6 +11,35 @@
 #ifndef ELENCHUS_GHIDRA_H
 #define ELENCHUS_GHIDRA_H
 
+/* The C library a decompiler's output calls and names (FILE, size_t,
+ * memcpy, strlen) as the binary's own C did. */
+#include <stddef.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+/* The Windows types a decompiler prints from the binary's imports, the
+ * sizes windows.h gives them; a claim may still include windows.h. */
+typedef unsigned char BYTE;
+typedef unsigned short WORD;
+typedef unsigned long DWORD;
+typedef unsigned long long QWORD;
+typedef int BOOL;
+typedef unsigned int UINT;
+typedef long LONG;
+typedef unsigned long ULONG;
+typedef long long LONGLONG;
+typedef unsigned long long ULONGLONG;
+typedef unsigned long long ULONG_PTR;
+typedef unsigned long long SIZE_T;
+typedef void *HANDLE;
+typedef void *PVOID;
+typedef void *LPVOID;
+typedef const char *LPCSTR;
+typedef char *LPSTR;
+typedef unsigned short WCHAR;
+
 typedef unsigned char undefined;
 typedef unsigned char undefined1;
 typedef unsigned short undefined2;
@@ -23,6 +52,10 @@ typedef unsigned long long undefined8;
 typedef unsigned __int128 undefined16;
 
 typedef unsigned char byte;
+typedef signed char sbyte;
+typedef short sword;
+typedef int sdword;
+typedef long long sqword;
 typedef unsigned char uchar;
 typedef unsigned short ushort;
 typedef unsigned short word;
@@ -47,7 +80,9 @@ typedef double float8;
 typedef long double float10;
 typedef unsigned short wchar16;
 typedef unsigned int wchar32;
-typedef void code;
+/* What a pointer to code points at: a function of any arguments,
+ * called as (*(code *)p)(a, b). */
+typedef void code();
 typedef void *pointer;
 typedef unsigned int ImageBaseOffset32;    /* an RVA: 4 bytes */
 /* bool is a keyword from C23, and <stdbool.h> may already define it. */

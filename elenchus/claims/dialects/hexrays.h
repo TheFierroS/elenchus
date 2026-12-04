@@ -10,6 +10,35 @@
 #ifndef ELENCHUS_HEXRAYS_H
 #define ELENCHUS_HEXRAYS_H
 
+/* The C library a decompiler's output calls and names (FILE, size_t,
+ * memcpy, strlen) as the binary's own C did. */
+#include <stddef.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+/* The Windows types a decompiler prints from the binary's imports, the
+ * sizes windows.h gives them; a claim may still include windows.h. */
+typedef unsigned char BYTE;
+typedef unsigned short WORD;
+typedef unsigned long DWORD;
+typedef unsigned long long QWORD;
+typedef int BOOL;
+typedef unsigned int UINT;
+typedef long LONG;
+typedef unsigned long ULONG;
+typedef long long LONGLONG;
+typedef unsigned long long ULONGLONG;
+typedef unsigned long long ULONG_PTR;
+typedef unsigned long long SIZE_T;
+typedef void *HANDLE;
+typedef void *PVOID;
+typedef void *LPVOID;
+typedef const char *LPCSTR;
+typedef char *LPSTR;
+typedef unsigned short WCHAR;
+
 #ifndef __int8
 #define __int8 char
 #endif
