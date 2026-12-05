@@ -291,7 +291,7 @@ def verify_equivalence(binary, address: int, source: str, function: str, *,
 
     from elenchus.emulation.abi import Undecidable
     from elenchus.emulation.compare import compare
-    from elenchus.emulation.harness import WithCallees
+    from elenchus.emulation.harness import Elsewhere, WithCallees
     from elenchus.emulation.inputs import input_vectors
 
     binary = Path(binary)
@@ -405,6 +405,18 @@ def verify_equivalence(binary, address: int, source: str, function: str, *,
             return inconclusive(str(e))
         certificate["reference"]["callees"] = {
             n: f"{a:#x}" for n, a in sorted(called.items())}
+    else:
+        # K's runs are the binary's process too (M2.1): its image beside
+        # K's, its base where the PEB and the module list say the program
+        # is - so a function that looks at where it was loaded, or at its
+        # own headers or code, is compared, not excused. Where the two
+        # images overlap, K's run is its own process, and such a look is
+        # weak instead.
+        try:
+            k_loader = WithCallees(k_loader, q_loader)
+            k_b_loader = WithCallees(k_b_loader, q_loader)
+        except ValueError:
+            k_loader, k_b_loader = Elsewhere(k_loader), Elsewhere(k_b_loader)
 
     shared = shared_variables(variables, k.path, k_b.path, kind.name)
     if shared:

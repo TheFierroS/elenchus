@@ -348,6 +348,8 @@ class Loader:
             for section in pe.sections
             if section.Name.rstrip(b"\0") == b".rdata"
             and section.Misc_VirtualSize)
+        # Its headers, the same bytes wherever they are read.
+        self.headers_end = self.base + pe.OPTIONAL_HEADER.SizeOfHeaders
         # Its executable sections: a store into one is code rewriting
         # itself (world.SELF_MODIFYING).
         self.code_ranges = tuple(
@@ -471,11 +473,37 @@ class WithCallees:
                 _word(binary.arch, trap)
         slots = sorted(binary.slots)
         self.extras = ((binary.base, bytes(image)),)
-        # The binary's data, as ranges: its image less read-only data and
-        # its import slots. Code is fetched, not read, so needs no exception.
+        # The program this run's process is: the binary, as in its own runs
+        # - its base in the PEB and the module list, its handle from
+        # GetModuleHandle(NULL) - so a function that looks at where it was
+        # loaded, or reads its own headers, sees in K's run what it sees in
+        # Q's (M2.1).
+        self.program = (binary.base, binary.size)
+        # The binary's data, as ranges: its image less its headers, its
+        # code and read-only data, and its import slots - bytes the same in
+        # both versions' runs unless the function writes them, which both
+        # versions' runs then do alike.
         self.guarded = _less(((binary.base, binary.base + binary.size),),
                              tuple(binary.rdata_ranges)
+                             + ((binary.base, getattr(binary, "headers_end",
+                                                      binary.base)),)
+                             + tuple(getattr(binary, "code_ranges", ()))
                              + tuple((s, s + binary.arch.word) for s in slots))
+
+    def __getattr__(self, name):
+        return getattr(self._own, name)
+
+
+class Elsewhere:
+    """A claim's build whose run cannot be the binary's process (their
+    images overlap): what a function reads of where it was loaded differs
+    from the binary's run for a reason that is ours, and is weak (M2.1).
+    A wrapper, not an attribute: loaders are shared (verify.loader)."""
+
+    program_elsewhere = True
+
+    def __init__(self, own):
+        self._own = own
 
     def __getattr__(self, name):
         return getattr(self._own, name)
@@ -1326,7 +1354,7 @@ _VECTORS = {0: "divide error", 4: "overflow", 5: "bound range exceeded",
 
 
 def _hook_world(uc, arch, lay, state, seen, clock, ldr_fields=None,
-                arena=None) -> None:
+                arena=None, program_elsewhere=False) -> None:
     """What the function does to look at its world: reads of the process
     block, cpuid, rdtsc, exceptions and system calls (world.py)."""
     from unicorn import UC_HOOK_INSN, UC_HOOK_INTR, UC_HOOK_MEM_READ
@@ -1359,7 +1387,7 @@ def _hook_world(uc, arch, lay, state, seen, clock, ldr_fields=None,
     def world_read(uc_, access, address, size, value, _):
         field = world.field_at(arch, address)
         if field is not None:
-            if field == "PEB.ImageBaseAddress":
+            if field == "PEB.ImageBaseAddress" and program_elsewhere:
                 # Where the binary was loaded: the claim's reference is
                 # loaded elsewhere, so what follows is ours (F32).
                 state["read_invented"] = True
@@ -1369,7 +1397,8 @@ def _hook_world(uc, arch, lay, state, seen, clock, ldr_fields=None,
         if found is None:
             return
         module, part = found
-        if module == "program" and part in modules.PLACED:
+        if module == "program" and part in modules.PLACED and \
+                program_elsewhere:
             state["read_invented"] = True
         if part == "base" and module not in ("program", "list"):
             # The module list handed out this DLL's base.
@@ -1531,9 +1560,16 @@ def _run_in(uc, loader, address, placement, args, seed, budget, stub_resolver,
     # (elenchus/emulation/world.py, modules.py).
     from elenchus.emulation import modules, world
     lay = world.layout(arch)
-    ldr_bytes, ldr_fields = modules.ldr(arch, loader.base, loader.size)
+    # The program the process is (WithCallees.program: the binary, in K's
+    # runs), and whether it is somewhere else than in the claim's reference
+    # - then what a function reads of where it was loaded differs between
+    # the versions for a reason that is ours, and is weak (F32).
+    program_base, program_size = getattr(loader, "program", None) or (
+        loader.base, loader.size)
+    program_elsewhere = getattr(loader, "program_elsewhere", False)
+    ldr_bytes, ldr_fields = modules.ldr(arch, program_base, program_size)
     _map_copy(uc, lay.base, world.image(
-        arch, loader.base, ldr=lay.base + modules.LDR_OFFSET,
+        arch, program_base, ldr=lay.base + modules.LDR_OFFSET,
         ldr_bytes=ldr_bytes, ldr_offset=modules.LDR_OFFSET))
     world.install(uc, arch)
     # The system DLLs' images are mapped when first touched (admit).
@@ -1572,6 +1608,7 @@ def _run_in(uc, loader, address, placement, args, seed, budget, stub_resolver,
     arena = Arena(arch)          # fresh per run: both versions allocate alike
     state["arena"] = arena       # the census reads its block sizes
     clock = world.clock(arena, seed, input_variant)
+    arena.state["program"] = (program_base, program_elsewhere)
     seen = world.observations(arena)
     code_ranges = getattr(loader, "code_ranges", ())
     for start, content in memory_in:
@@ -1740,12 +1777,15 @@ def _run_in(uc, loader, address, placement, args, seed, budget, stub_resolver,
         # here and either run a stub in the emulator's place, or end the run
         # naming the import.
         name = loader.traps.get(addr)
+        served = name
         if name is None and module_low <= addr < module_high:
             # A system DLL's export, found by GetProcAddress or by walking
-            # its export table (modules.py).
+            # its export table (modules.py); a stub serves it by its own
+            # name or by the export forwarded to it (modules.stub_name).
             found = modules.name_at(arch, addr)
             if found is not None:
                 name = found[1]
+                served = modules.stub_name(arch, name)
         if name is None:
             return
         kind = world.API_KINDS.get(name)
@@ -1754,7 +1794,7 @@ def _run_in(uc, loader, address, placement, args, seed, budget, stub_resolver,
             ret = int.from_bytes(uc.mem_read(sp, arch.word), "little")
             seen.add(world.call_site(lambda a, n: bytes(uc.mem_read(a, n)),
                                      ret), kind, f"calls {name}")
-        stub = stub_resolver(name) if stub_resolver else None
+        stub = stub_resolver(served) if stub_resolver else None
         if stub is None:
             state["status"] = Status.IMPORT_WITHOUT_STUB
             state["detail"] = name
@@ -1809,7 +1849,8 @@ def _run_in(uc, loader, address, placement, args, seed, budget, stub_resolver,
 
     uc.hook_add(UC_HOOK_INSN, privileged, None, 1, 0, UC_X86_INS_IN)
     uc.hook_add(UC_HOOK_INSN, privileged, None, 1, 0, UC_X86_INS_OUT)
-    _hook_world(uc, arch, lay, state, seen, clock, ldr_fields, arena)
+    _hook_world(uc, arch, lay, state, seen, clock, ldr_fields, arena,
+                program_elsewhere)
 
     def watched_read(uc, access, address, size, value, user_data):
         if state["read_watched"] is None:

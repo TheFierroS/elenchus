@@ -667,6 +667,15 @@ def _name_arg(m, index: int, wide: bool) -> str:
 
 def _get_module(wide: bool, load: bool):
     def stub(m) -> None:
+        if not load and m.arg(0) & _mask(m) == 0:
+            # GetModuleHandle(NULL): the program's own base - the binary's,
+            # in both versions' runs (harness, WithCallees.program).
+            base, elsewhere = m.arena.state.get("program", (0, True))
+            if elsewhere or not base:
+                raise StubDeclined("the program's own handle, which the "
+                                   "claim's reference does not share")
+            m.set_return(base)
+            return
         handle = module_handle(m, _name_arg(m, 0, wide))
         if handle is None:
             # Not one of the system DLLs here: not loaded, and not on disk -

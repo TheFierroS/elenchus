@@ -9,10 +9,17 @@ Windows it succeeds. Each name is read from the import library's
 the name exactly as the DLL exports it.
 
     python experiments/export_names.py
+    python experiments/export_names.py --windows /mnt/c/Windows
 
 writes elenchus/emulation/exports/{x64,x86}/<dll>.txt, one name a line,
-sorted as a PE export table is (by byte value), with a header naming the
-MinGW-w64 release they came from.
+sorted as a PE export table is (by byte value), with a header naming
+where they came from. With --windows, from a Windows installation's own
+DLLs instead (System32 for x64, SysWOW64 for x86): every name, KERNELBASE
+and ntdll's C runtime functions included, each forwarder as
+"Name<TAB>TARGET.Function", and exports/version.txt with ntdll's version,
+which the world's PEB then reports (world.OS_*), so the version a program
+reads and the functions it finds are one Windows's. MinGW-w64 knows
+neither KERNELBASE's names nor ntdll's C runtime, and no forwarders.
 """
 
 from __future__ import annotations
@@ -59,7 +66,60 @@ def release() -> str:
         return "mingw-w64"
 
 
+WINDOWS_DIRS = {"x64": "System32", "x86": "SysWOW64"}
+
+
+def windows_exports(path: Path) -> list[str]:
+    """A DLL's exported names, forwarders as 'Name\tTARGET.Function'."""
+    import pefile
+    pe = pefile.PE(str(path), fast_load=True)
+    pe.parse_data_directories(directories=[
+        pefile.DIRECTORY_ENTRY["IMAGE_DIRECTORY_ENTRY_EXPORT"]])
+    lines = {}
+    for symbol in getattr(pe, "DIRECTORY_ENTRY_EXPORT", None).symbols \
+            if hasattr(pe, "DIRECTORY_ENTRY_EXPORT") else ():
+        if not symbol.name:
+            continue                         # exported by ordinal only
+        name = symbol.name.decode("ascii")
+        lines[name] = (f"{name}\t{symbol.forwarder.decode('ascii')}"
+                       if symbol.forwarder else name)
+    pe.close()
+    return [lines[n] for n in sorted(lines, key=str.encode)]
+
+
+def windows_version(path: Path) -> str:
+    """ntdll's file version: major minor build."""
+    import pefile
+    pe = pefile.PE(str(path))
+    info = pe.VS_FIXEDFILEINFO[0]
+    pe.close()
+    return (f"{info.FileVersionMS >> 16} {info.FileVersionMS & 0xFFFF} "
+            f"{info.FileVersionLS >> 16}")
+
+
+def from_windows(root: Path) -> int:
+    version = windows_version(root / "System32" / "ntdll.dll")
+    for arch, folder in WINDOWS_DIRS.items():
+        (OUT / arch).mkdir(parents=True, exist_ok=True)
+        for dll in DLLS + ("kernelbase",):
+            path = root / folder / f"{dll}.dll"
+            if not path.is_file():
+                print(f"{arch} {dll}.dll: not found in {root / folder}")
+                continue
+            exported = windows_exports(path)
+            (OUT / arch / f"{dll}.dll.txt").write_text(
+                f"# {dll}.dll's exports, from Windows {version.replace(' ', '.')}"
+                f" ({folder})\n" + "\n".join(exported) + "\n")
+            forwarded = sum("\t" in line for line in exported)
+            print(f"{arch} {dll}.dll {len(exported)} ({forwarded} forwarded)")
+    (OUT / "version.txt").write_text(version + "\n")
+    print(f"Windows {version}")
+    return 0
+
+
 def main() -> int:
+    if "--windows" in sys.argv:
+        return from_windows(Path(sys.argv[sys.argv.index("--windows") + 1]))
     source = release()
     for arch, (directory, objdump) in LIBS.items():
         (OUT / arch).mkdir(parents=True, exist_ok=True)

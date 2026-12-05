@@ -37,7 +37,8 @@ def test_a_dlls_image_reads_as_a_pe_with_its_exports(arch):
     assert {"GetProcAddress", "LoadLibraryA", "CreateRemoteThread",
             "VirtualAlloc"} <= set(names)
     base = modules.base_of(arch, "kernel32.dll")
-    for symbol in exports.symbols[:50]:
+    plain = [s for s in exports.symbols if s.forwarder is None]
+    for symbol in plain[:50]:
         address = base + symbol.address
         assert modules.name_at(arch, address) == ("kernel32.dll",
                                                   symbol.name.decode())
@@ -51,8 +52,10 @@ def test_every_dll_fits_its_place_and_the_stubs_exports_are_in_it(arch):
     from elenchus.emulation.winapi import EXPORTS, MODULE_STRIDE, MODULES
     for module in MODULES:
         image = modules.image(arch, module)
-        if module == "kernelbase.dll":
-            assert image is None          # its names are not known here
+        listed = (modules.EXPORTS_DIR / ("x64" if arch.bits == 64 else "x86")
+                  / f"{module}.txt").is_file()
+        if not listed:                    # kernelbase.dll from MinGW-w64
+            assert image is None
             continue
         assert image is not None and len(image) <= MODULE_STRIDE[arch.bits]
     for name, dlls in EXPORTS.items():
@@ -79,6 +82,62 @@ def test_reads_of_an_image_are_named(arch):
         "finds ntdll.dll!NtClose in the export table"
     kind, what = modules.observation(arch, base + lay.thunk(index) + 3)
     assert kind == world.HOOK_CHECK and what == "reads the code of ntdll.dll!NtClose"
+
+
+# ------------------------------------------------------- forwarders
+
+
+@pytest.fixture
+def windows_lists(tmp_path, monkeypatch):
+    """Export lists as experiments/export_names.py --windows writes them."""
+    for arch in ("x64", "x86"):
+        (tmp_path / arch).mkdir()
+        (tmp_path / arch / "kernel32.dll.txt").write_text(
+            "# test\nGetCurrentProcessId\nHeapAlloc\tNTDLL.RtlAllocateHeap\n"
+            "Odd\tapi-ms-win-core-odd-l1-1-0.Odd\nByNumber\tNTDLL.#12\n")
+        (tmp_path / arch / "ntdll.dll.txt").write_text(
+            "# test\nRtlAllocateHeap\nmemcpy\n")
+    monkeypatch.setattr(modules, "EXPORTS_DIR", tmp_path)
+    caches = (modules._listed, modules.export_names, modules._layout,
+              modules._image, modules._index, modules._served_as)
+    for cache in caches:
+        cache.cache_clear()
+    yield
+    for cache in caches:
+        cache.cache_clear()
+
+
+@pytest.mark.parametrize("arch", ARCHES)
+def test_a_forwarded_export_leads_where_windows_says(arch, windows_lists):
+    target = modules.export_address(arch, "ntdll.dll", "RtlAllocateHeap")
+    assert target is not None
+    assert modules.export_address(arch, "kernel32.dll", "HeapAlloc") == target
+    # A forwarder to a DLL not loaded here, or to an ordinal: not known.
+    assert modules.export_address(arch, "kernel32.dll", "Odd") is None
+    assert modules.export_address(arch, "kernel32.dll", "ByNumber") is None
+    # In the image, the entry is the forwarder's text, inside the export
+    # directory, as a loader tells a forwarder by.
+    pe = pefile.PE(data=modules.image(arch, "kernel32.dll"))
+    by_name = {s.name: s for s in pe.DIRECTORY_ENTRY_EXPORT.symbols}
+    assert by_name[b"HeapAlloc"].forwarder == b"NTDLL.RtlAllocateHeap"
+    assert by_name[b"GetCurrentProcessId"].forwarder is None
+
+
+@pytest.mark.parametrize("arch", ARCHES)
+def test_the_stub_of_a_forwarded_export_serves_its_target(arch, windows_lists):
+    assert modules.stub_name(arch, "RtlAllocateHeap") == "HeapAlloc"
+    assert modules.stub_name(arch, "GetCurrentProcessId") == "GetCurrentProcessId"
+
+
+def test_the_worlds_version_is_the_export_lists_windows(tmp_path, monkeypatch):
+    from elenchus.emulation import world as w
+    # _os_version reads exports/version.txt beside world.py.
+    (tmp_path / "exports").mkdir()
+    (tmp_path / "exports" / "version.txt").write_text("10 0 26100\n")
+    monkeypatch.setattr(w, "__file__", str(tmp_path / "world.py"))
+    assert w._os_version() == (10, 0, 26100)
+    (tmp_path / "exports" / "version.txt").unlink()
+    assert w._os_version() == (10, 0, 19045)
 
 
 # ------------------------------------------------------- the module list
@@ -165,6 +224,23 @@ static void *by_hash(unsigned char *base, unsigned hash)
             return base + functions[ordinals[i]];
     return 0;
 }
+int own_header(int n)
+{
+    unsigned char *base = (unsigned char *)GetModuleHandleA(0);
+    IMAGE_NT_HEADERS *nt = (IMAGE_NT_HEADERS *)(base + ((IMAGE_DOS_HEADER *)base)->e_lfanew);
+    return nt->FileHeader.NumberOfSections * 10 + n;
+}
+int own_base(int n)
+{
+#ifdef _WIN64
+    unsigned char *peb = (unsigned char *)__readgsqword(0x60);
+    ULONG_PTR base = *(ULONG_PTR *)(peb + 0x10);
+#else
+    unsigned char *peb = (unsigned char *)__readfsdword(0x30);
+    ULONG_PTR base = *(ULONG_PTR *)(peb + 0x08);
+#endif
+    return (int)((base >> 16) & 0xFFFF) + (base == (ULONG_PTR)GetModuleHandleA(0)) + n;
+}
 typedef DWORD (WINAPI *Get)(void);
 int resolved(int n)
 {
@@ -210,6 +286,13 @@ TARGETS = [("pe-x86_64-win64", "x86_64-w64-mingw32-gcc"),
 
 def _built(tmp_path, target, compiler, function):
     pytest.importorskip("unicorn")
+    from elenchus.targets import get
+    arch = get(target).arch
+    for name in ("GetCurrentProcessId", "CreateRemoteThread"):
+        if name in modules.forwarders(arch, "kernel32.dll"):
+            # Export lists from a Windows that forwards it: the walk here
+            # does not follow forwarders, as on that Windows it would not.
+            pytest.skip(f"kernel32.dll forwards {name} in these lists")
     if shutil.which(compiler) is None:
         pytest.skip(f"{compiler} is not installed")
     from elenchus.claims.v0e import build_q
@@ -260,7 +343,12 @@ def test_get_proc_address_and_the_walk_agree_and_a_hook_check_is_seen(
 
 
 WRONG = {"resolved": ("(int)f() + n", "(int)f() - n"),
-         "hooked": ("(f == g) * 100", "(f != g) * 100")}
+         "hooked": ("(f == g) * 100", "(f != g) * 100"),
+         # M2.1: K's run is the binary's process, so what a function reads
+         # of where it was loaded, and of its own headers, is compared: a
+         # wrong claim on it falls instead of surviving as invented.
+         "own_header": ("NumberOfSections * 10", "NumberOfSections * 11"),
+         "own_base": ("& 0xFFFF) +", "& 0xFFF) +")}
 
 
 @pytest.mark.parametrize("target, compiler", TARGETS)
@@ -277,6 +365,8 @@ def test_a_claim_on_a_hash_resolver_is_judged(tmp_path, target, compiler,
                                   variables=variables_by_name(path, target))
     true = verify(source())
     assert true["verdict"] == "survived", true["reason"]
-    assert "observations" in true
+    assert true["survival"].get("inputs"), true["survival"]   # not excused
+    if function in ("resolved", "hooked"):
+        assert "observations" in true
     old, new = WRONG[function]
     assert verify(source().replace(old, new))["verdict"] == "refuted"

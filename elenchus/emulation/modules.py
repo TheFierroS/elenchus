@@ -42,7 +42,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from elenchus.emulation import world
-from elenchus.emulation.arch import Arch
+from elenchus.emulation.arch import X64, X86, Arch
 from elenchus.emulation.winapi import EXPORTS, MODULE_STRIDE, MODULES
 
 PAGE = 0x1000
@@ -73,17 +73,38 @@ def _arch_dir(arch: Arch) -> str:
 
 
 @lru_cache(maxsize=None)
-def export_names(arch_name: str, bits: int, module: str) -> tuple | None:
-    """The names `module` exports, sorted as a PE export table is (by byte
-    value), or None if they are not known here."""
+def _listed(bits: int, module: str) -> tuple | None:
+    """(names, {name: forwarder}) as the export list has them, or None."""
     path = EXPORTS_DIR / ("x64" if bits == 64 else "x86") / f"{module}.txt"
     if not path.is_file():
         return None
-    names = {line.strip() for line in path.read_text().splitlines()
-             if line.strip() and not line.startswith("#")}
+    names, forwarders = set(), {}
+    for line in path.read_text().splitlines():
+        if not line.strip() or line.startswith("#"):
+            continue
+        name, _, target = line.partition("\t")
+        names.add(name.strip())
+        if target.strip():
+            forwarders[name.strip()] = target.strip()
     # And every function a stub serves that this module is known to export.
     names |= {name for name, dlls in EXPORTS.items() if module in dlls}
-    return tuple(sorted(names, key=lambda n: n.encode()))
+    return tuple(sorted(names, key=lambda n: n.encode())), forwarders
+
+
+@lru_cache(maxsize=None)
+def export_names(arch_name: str, bits: int, module: str) -> tuple | None:
+    """The names `module` exports, sorted as a PE export table is (by byte
+    value), or None if they are not known here."""
+    listed = _listed(bits, module)
+    return None if listed is None else listed[0]
+
+
+def forwarders(arch: Arch, module: str) -> dict:
+    """{name: 'TARGET.Function'} for the exports `module` forwards: on
+    Windows the export table's entry is that text, and the loader and
+    GetProcAddress follow it to the function it names."""
+    listed = _listed(arch.bits, module)
+    return {} if listed is None else listed[1]
 
 
 def names_of(arch: Arch, module: str) -> tuple | None:
@@ -110,9 +131,10 @@ def module_at(arch: Arch, address: int) -> str | None:
 class Layout:
     """Where each part of one DLL's image sits, as RVAs."""
 
-    def __init__(self, module: str, names: tuple):
+    def __init__(self, module: str, names: tuple, forwarded: dict = None):
         self.module = module
         self.names = names
+        self.forwarded = forwarded or {}
         count = len(names)
         self.directory = EXPORT_RVA
         self.functions = self.directory + 40
@@ -126,6 +148,13 @@ class Layout:
             at += len(name) + 1
         self.dll_name = at
         at += len(BASE_NAMES.get(module, module)) + 1
+        # A forwarded export's entry is the text naming where it goes,
+        # inside the export directory's range - how a loader tells one.
+        self.forwarder_rva = {}
+        for name in names:
+            if name in self.forwarded:
+                self.forwarder_rva[name] = at
+                at += len(self.forwarded[name]) + 1
         self.thunks = (at + PAGE - 1) & ~(PAGE - 1)
         self.size = (self.thunks + THUNK_SIZE * count + PAGE - 1) & ~(PAGE - 1)
 
@@ -135,8 +164,8 @@ class Layout:
 
 @lru_cache(maxsize=None)
 def _layout(arch_name: str, bits: int, module: str) -> Layout | None:
-    names = export_names(arch_name, bits, module)
-    return None if names is None else Layout(module, names)
+    listed = _listed(bits, module)
+    return None if listed is None else Layout(module, *listed)
 
 
 def layout(arch: Arch, module: str) -> Layout | None:
@@ -188,8 +217,13 @@ def _image(arch: Arch, module: str) -> bytes:
                      lay.dll_name, 1, count, count, lay.functions,
                      lay.name_pointers, lay.ordinals)
     for index, name in enumerate(lay.names):
+        forwarder = lay.forwarder_rva.get(name)
         struct.pack_into("<I", block, lay.functions + 4 * index,
+                         forwarder if forwarder is not None else
                          lay.thunk(index))
+        if forwarder is not None:
+            text = lay.forwarded[name].encode("ascii")
+            block[forwarder:forwarder + len(text)] = text
         struct.pack_into("<I", block, lay.name_pointers + 4 * index,
                          lay.name_rva[index])
         struct.pack_into("<H", block, lay.ordinals + 2 * index, index)
@@ -209,15 +243,55 @@ def image(arch: Arch, module: str) -> bytes | None:
     return _image(arch, module)
 
 
-def export_address(arch: Arch, module: str, name: str) -> int | None:
-    """Where `name` is in `module`'s image - what the export table says and
-    GetProcAddress returns - or None if the module does not export it as
-    far as is known here."""
+def export_address(arch: Arch, module: str, name: str,
+                   depth: int = 0) -> int | None:
+    """Where `name` is - what GetProcAddress returns: its trap in
+    `module`'s image, or, for a forwarded export, where the forwarder leads
+    - or None if that is not known here (a module or name not known to be
+    exported, a forwarder to a DLL not loaded, or to an ordinal)."""
     lay = layout(arch, module)
-    if lay is None:
+    if lay is None or depth > 4:
         return None
     index = _index(arch.name, arch.bits, module).get(name)
-    return None if index is None else base_of(arch, module) + lay.thunk(index)
+    if index is None:
+        return None
+    target = lay.forwarded.get(name)
+    if target is not None:
+        follow = forwarded_to(target)
+        return None if follow is None else export_address(arch, *follow,
+                                                           depth + 1)
+    return base_of(arch, module) + lay.thunk(index)
+
+
+def forwarded_to(target: str) -> tuple | None:
+    """('ntdll.dll', 'RtlAllocateHeap') for 'NTDLL.RtlAllocateHeap', if the
+    DLL is one the world has loaded and the function is named."""
+    dll, _, function = target.rpartition(".")
+    module = dll.lower() + ".dll"
+    if module not in MODULES or not function or function.startswith("#"):
+        return None
+    return module, function
+
+
+@lru_cache(maxsize=None)
+def _served_as(bits: int) -> dict:
+    """{function: name} where a forwarded export reaches `function` and a
+    stub serves the export by `name`: forwarding makes them one function
+    (kernel32!HeapAlloc is ntdll!RtlAllocateHeap), so the stub serves both."""
+    from elenchus.emulation.stubs import STUBS
+    arch = X64 if bits == 64 else X86
+    served = {}
+    for module in MODULES:
+        for name, target in forwarders(arch, module).items():
+            follow = forwarded_to(target)
+            if follow and name in STUBS and follow[1] not in STUBS:
+                served.setdefault(follow[1], name)
+    return served
+
+
+def stub_name(arch: Arch, name: str) -> str:
+    """The name to find a stub by, for a function reached by `name`."""
+    return _served_as(arch.bits).get(name, name)
 
 
 @lru_cache(maxsize=None)
@@ -376,7 +450,7 @@ def ldr(arch: Arch, image_base: int, image_size: int) -> tuple:
     return bytes(block), fields
 
 
-# Fields of the program's own entry whose value is where the binary was
-# loaded: the claim's reference is loaded elsewhere, so a difference that
-# follows from reading one is ours, not the function's (harness, F32).
+# Fields of the program's own entry whose value is where it was loaded:
+# the same in both versions' runs when K's run is the binary's process too
+# (WithCallees.program); weak when it cannot be (harness, F32).
 PLACED = {"base", "entry", "size"}

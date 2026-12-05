@@ -52,7 +52,24 @@ PROCESS_ID = 0x1000        # winapi's GetCurrentProcessId
 THREAD_ID = 0x1004
 PARENT_PROCESS_ID = 0x0F00
 PROCESSORS = 4
-OS_MAJOR, OS_MINOR, OS_BUILD, OS_PLATFORM = 10, 0, 19045, 2
+
+
+def _os_version() -> tuple:
+    """The Windows the system DLLs' export lists came from
+    (exports/version.txt, experiments/export_names.py --windows), so the
+    version a program reads and the functions it finds are one Windows's;
+    Windows 10 22H2 when they came from MinGW-w64."""
+    from pathlib import Path
+    path = Path(__file__).resolve().parent / "exports" / "version.txt"
+    try:
+        major, minor, build = (int(v) for v in path.read_text().split()[:3])
+        return major, minor, build
+    except (OSError, ValueError):
+        return 10, 0, 19045
+
+
+OS_MAJOR, OS_MINOR, OS_BUILD = _os_version()
+OS_PLATFORM = 2
 HEAP_GROWABLE = 0x2        # an undebugged process heap's Flags
 
 # TEB and PEB fields by offset, (name, size), for each pointer width. Those
