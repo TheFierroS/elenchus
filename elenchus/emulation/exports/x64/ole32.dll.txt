@@ -1,550 +1,558 @@
 # ole32.dll's exports, from Windows 10.0.26100 (System32)
-BindMoniker
-CLIPFORMAT_UserFree	COMBASE.CLIPFORMAT_UserFree
-CLIPFORMAT_UserFree64	COMBASE.CLIPFORMAT_UserFree64
-CLIPFORMAT_UserFreeExt
-CLIPFORMAT_UserMarshal	COMBASE.CLIPFORMAT_UserMarshal
-CLIPFORMAT_UserMarshal64	COMBASE.CLIPFORMAT_UserMarshal64
-CLIPFORMAT_UserMarshalExt
-CLIPFORMAT_UserSize	COMBASE.CLIPFORMAT_UserSize
-CLIPFORMAT_UserSize64	COMBASE.CLIPFORMAT_UserSize64
-CLIPFORMAT_UserSizeExt
-CLIPFORMAT_UserUnmarshal	COMBASE.CLIPFORMAT_UserUnmarshal
-CLIPFORMAT_UserUnmarshal64	COMBASE.CLIPFORMAT_UserUnmarshal64
-CLIPFORMAT_UserUnmarshalExt
-CLSIDFromOle1Class	api-ms-win-core-com-private-l1-1-1.CLSIDFromOle1Class
-CLSIDFromProgID	api-ms-win-core-com-l1-1-0.CLSIDFromProgID
-CLSIDFromProgIDEx	api-ms-win-core-com-l1-1-2.CLSIDFromProgIDEx
-CLSIDFromString	api-ms-win-core-com-l1-1-0.CLSIDFromString
-CStdAsyncStubBuffer2_Connect	api-ms-win-core-com-midlproxystub-l1-1-0.CStdAsyncStubBuffer2_Connect
-CStdAsyncStubBuffer2_Disconnect	api-ms-win-core-com-midlproxystub-l1-1-0.CStdAsyncStubBuffer2_Disconnect
-CStdAsyncStubBuffer2_Release	api-ms-win-core-com-midlproxystub-l1-1-0.CStdAsyncStubBuffer2_Release
-CStdAsyncStubBuffer_AddRef	api-ms-win-core-com-midlproxystub-l1-1-0.CStdAsyncStubBuffer_AddRef
-CStdAsyncStubBuffer_Connect	api-ms-win-core-com-midlproxystub-l1-1-0.CStdAsyncStubBuffer_Connect
-CStdAsyncStubBuffer_Disconnect	api-ms-win-core-com-midlproxystub-l1-1-0.CStdAsyncStubBuffer_Disconnect
-CStdAsyncStubBuffer_Invoke	api-ms-win-core-com-midlproxystub-l1-1-0.CStdAsyncStubBuffer_Invoke
-CStdAsyncStubBuffer_QueryInterface	api-ms-win-core-com-midlproxystub-l1-1-0.CStdAsyncStubBuffer_QueryInterface
-CStdAsyncStubBuffer_Release	api-ms-win-core-com-midlproxystub-l1-1-0.CStdAsyncStubBuffer_Release
-CStdStubBuffer2_Connect	api-ms-win-core-com-midlproxystub-l1-1-0.CStdStubBuffer2_Connect
-CStdStubBuffer2_CountRefs	api-ms-win-core-com-midlproxystub-l1-1-0.CStdStubBuffer2_CountRefs
-CStdStubBuffer2_Disconnect	api-ms-win-core-com-midlproxystub-l1-1-0.CStdStubBuffer2_Disconnect
-CStdStubBuffer2_QueryInterface	api-ms-win-core-com-midlproxystub-l1-1-0.CStdStubBuffer2_QueryInterface
-CheckInitDde
-CleanROTForApartment
-ClipboardProcessUninitialize
-CoAddRefServerProcess	api-ms-win-core-com-l1-1-0.CoAddRefServerProcess
-CoAicGetTokenForCOM
-CoAllowSetForegroundWindow
-CoAllowUnmarshalerCLSID	api-ms-win-core-com-l1-1-0.CoAllowUnmarshalerCLSID
-CoBuildVersion
-CoCancelCall	api-ms-win-core-com-l1-1-0.CoCancelCall
-CoCheckElevationEnabled
-CoCopyProxy	api-ms-win-core-com-l1-1-0.CoCopyProxy
-CoCreateFreeThreadedMarshaler	api-ms-win-core-com-l1-1-0.CoCreateFreeThreadedMarshaler
-CoCreateGuid	api-ms-win-core-com-l1-1-0.CoCreateGuid
-CoCreateInstance	api-ms-win-core-com-l1-1-0.CoCreateInstance
-CoCreateInstanceEx	api-ms-win-core-com-l1-1-0.CoCreateInstanceEx
-CoCreateInstanceFromApp	api-ms-win-core-com-l1-1-0.CoCreateInstanceFromApp
-CoCreateObjectInContext	api-ms-win-core-com-private-l1-1-1.CoCreateObjectInContext
-CoDeactivateObject	api-ms-win-core-com-private-l1-1-1.CoDeactivateObject
-CoDecodeProxy	api-ms-win-core-com-l1-1-0.CoDecodeProxy
-CoDecrementMTAUsage	api-ms-win-core-com-l1-1-0.CoDecrementMTAUsage
-CoDisableCallCancellation	api-ms-win-core-com-l1-1-0.CoDisableCallCancellation
-CoDisconnectContext	api-ms-win-core-com-l1-1-0.CoDisconnectContext
-CoDisconnectObject	api-ms-win-core-com-l1-1-0.CoDisconnectObject
-CoDosDateTimeToFileTime
-CoEnableCallCancellation	api-ms-win-core-com-l1-1-0.CoEnableCallCancellation
-CoFileTimeNow	api-ms-win-core-com-l1-1-2.CoFileTimeNow
-CoFileTimeToDosDateTime
-CoFreeAllLibraries
-CoFreeLibrary
-CoFreeUnusedLibraries	api-ms-win-core-com-l1-1-0.CoFreeUnusedLibraries
-CoFreeUnusedLibrariesEx	api-ms-win-core-com-l1-1-0.CoFreeUnusedLibrariesEx
-CoGetActivationState	api-ms-win-core-com-private-l1-1-1.CoGetActivationState
-CoGetApartmentID	api-ms-win-core-com-private-l1-1-1.CoGetApartmentID
-CoGetApartmentType	api-ms-win-core-com-l1-1-0.CoGetApartmentType
-CoGetCallContext	api-ms-win-core-com-l1-1-0.CoGetCallContext
-CoGetCallState	api-ms-win-core-com-private-l1-1-1.CoGetCallState
-CoGetCallerTID	api-ms-win-core-com-l1-1-0.CoGetCallerTID
-CoGetCancelObject	api-ms-win-core-com-l1-1-0.CoGetCancelObject
-CoGetClassObject	api-ms-win-core-com-l1-1-0.CoGetClassObject
-CoGetClassVersion	api-ms-win-core-com-private-l1-1-1.CoGetClassVersion
-CoGetComCatalog	api-ms-win-core-com-private-l1-1-1.GetCatalogHelper
-CoGetContextToken	api-ms-win-core-com-l1-1-0.CoGetContextToken
-CoGetCurrentLogicalThreadId	api-ms-win-core-com-l1-1-0.CoGetCurrentLogicalThreadId
-CoGetCurrentProcess	api-ms-win-core-com-l1-1-0.CoGetCurrentProcess
-CoGetDefaultContext	api-ms-win-core-com-l1-1-0.CoGetDefaultContext
-CoGetInstanceFromFile	api-ms-win-core-com-private-l1-1-1.CoGetInstanceFromFile
-CoGetInstanceFromIStorage	api-ms-win-core-com-private-l1-1-1.CoGetInstanceFromIStorage
-CoGetInterceptor
-CoGetInterceptorForOle32
-CoGetInterceptorFromTypeInfo
-CoGetInterfaceAndReleaseStream	api-ms-win-core-com-l1-1-0.CoGetInterfaceAndReleaseStream
-CoGetMalloc	api-ms-win-core-com-l1-1-0.CoGetMalloc
-CoGetMarshalSizeMax	api-ms-win-core-com-l1-1-0.CoGetMarshalSizeMax
-CoGetModuleType	api-ms-win-core-com-private-l1-1-1.CoGetModuleType
-CoGetObject
-CoGetObjectContext	api-ms-win-core-com-l1-1-0.CoGetObjectContext
-CoGetPSClsid	api-ms-win-core-com-l1-1-0.CoGetPSClsid
-CoGetProcessIdentifier	api-ms-win-core-com-private-l1-1-1.CoGetProcessIdentifier
-CoGetStandardMarshal	api-ms-win-core-com-l1-1-0.CoGetStandardMarshal
-CoGetStdMarshalEx	api-ms-win-core-com-l1-1-0.CoGetStdMarshalEx
-CoGetSystemSecurityPermissions	api-ms-win-core-com-private-l1-1-1.CoGetSystemSecurityPermissions
-CoGetSystemWow64DirectoryW
-CoGetTreatAsClass	api-ms-win-core-com-l1-1-0.CoGetTreatAsClass
-CoHandlePriorityEventsFromMessagePump	COMBASE.#111
-CoImpersonateClient	api-ms-win-core-com-l1-1-0.CoImpersonateClient
-CoIncrementMTAUsage	api-ms-win-core-com-l1-1-0.CoIncrementMTAUsage
-CoInitialize
-CoInitializeEx	api-ms-win-core-com-l1-1-0.CoInitializeEx
-CoInitializeSecurity	api-ms-win-core-com-l1-1-0.CoInitializeSecurity
-CoInitializeWOW
-CoInstall
-CoInvalidateRemoteMachineBindings	api-ms-win-core-com-l1-1-0.CoInvalidateRemoteMachineBindings
-CoIsHandlerConnected	api-ms-win-core-com-l1-1-0.CoIsHandlerConnected
-CoIsOle1Class	api-ms-win-core-com-private-l1-3-1.CoIsOle1Class
-CoLoadLibrary
-CoLockObjectExternal	api-ms-win-core-com-l1-1-0.CoLockObjectExternal
-CoMarshalHresult	api-ms-win-core-com-l1-1-0.CoMarshalHresult
-CoMarshalInterThreadInterfaceInStream	api-ms-win-core-com-l1-1-0.CoMarshalInterThreadInterfaceInStream
-CoMarshalInterface	api-ms-win-core-com-l1-1-0.CoMarshalInterface
-CoPopServiceDomain	api-ms-win-core-com-private-l1-1-1.CoPopServiceDomain
-CoPushServiceDomain	api-ms-win-core-com-private-l1-1-1.CoPushServiceDomain
-CoQueryAuthenticationServices	api-ms-win-core-com-l1-1-0.CoQueryAuthenticationServices
-CoQueryClientBlanket	api-ms-win-core-com-l1-1-0.CoQueryClientBlanket
-CoQueryProxyBlanket	api-ms-win-core-com-l1-1-0.CoQueryProxyBlanket
-CoQueryReleaseObject
-CoReactivateObject	api-ms-win-core-com-private-l1-1-1.CoReactivateObject
-CoRegisterActivationFilter	api-ms-win-core-com-l1-1-0.CoRegisterActivationFilter
-CoRegisterChannelHook	COMBASE.#112
-CoRegisterClassObject	api-ms-win-core-com-l1-1-0.CoRegisterClassObject
-CoRegisterInitializeSpy	api-ms-win-core-com-private-l1-1-1.CoRegisterInitializeSpy
-CoRegisterMallocSpy	api-ms-win-core-com-private-l1-1-1.CoRegisterMallocSpy
-CoRegisterMessageFilter
-CoRegisterPSClsid	api-ms-win-core-com-l1-1-0.CoRegisterPSClsid
-CoRegisterSurrogate	api-ms-win-core-com-l1-1-0.CoRegisterSurrogate
-CoRegisterSurrogateEx
-CoReleaseMarshalData	api-ms-win-core-com-l1-1-0.CoReleaseMarshalData
-CoReleaseServerProcess	api-ms-win-core-com-l1-1-0.CoReleaseServerProcess
-CoResumeClassObjects	api-ms-win-core-com-l1-1-0.CoResumeClassObjects
-CoRetireServer	api-ms-win-core-com-private-l1-1-1.CoRetireServer
-CoRevertToSelf	api-ms-win-core-com-l1-1-0.CoRevertToSelf
-CoRevokeClassObject	api-ms-win-core-com-l1-1-0.CoRevokeClassObject
-CoRevokeInitializeSpy	api-ms-win-core-com-private-l1-1-1.CoRevokeInitializeSpy
-CoRevokeMallocSpy	api-ms-win-core-com-private-l1-1-1.CoRevokeMallocSpy
-CoSetCancelObject	api-ms-win-core-com-l1-1-0.CoSetCancelObject
-CoSetMessageDispatcher	COMBASE.#110
-CoSetProxyBlanket	api-ms-win-core-com-l1-1-0.CoSetProxyBlanket
-CoSetState
-CoSuspendClassObjects	api-ms-win-core-com-l1-1-0.CoSuspendClassObjects
-CoSwitchCallContext	api-ms-win-core-com-l1-1-0.CoSwitchCallContext
-CoTaskMemAlloc	api-ms-win-core-com-l1-1-0.CoTaskMemAlloc
-CoTaskMemFree	api-ms-win-core-com-l1-1-0.CoTaskMemFree
-CoTaskMemRealloc	api-ms-win-core-com-l1-1-0.CoTaskMemRealloc
-CoTestCancel	api-ms-win-core-com-l1-1-0.CoTestCancel
-CoTreatAsClass	api-ms-win-core-com-private-l1-3-1.CoTreatAsClass
-CoTryGetInterceptorForAppModelVirtualization
-CoUninitialize	api-ms-win-core-com-l1-1-0.CoUninitialize
-CoUnloadingWOW
-CoUnmarshalHresult	api-ms-win-core-com-l1-1-0.CoUnmarshalHresult
-CoUnmarshalInterface	api-ms-win-core-com-l1-1-0.CoUnmarshalInterface
-CoVrfCheckThreadState	api-ms-win-core-com-private-l1-1-1.CoVrfCheckThreadState
-CoVrfGetThreadState	api-ms-win-core-com-private-l1-1-1.CoVrfGetThreadState
-CoVrfReleaseThreadState	api-ms-win-core-com-private-l1-1-1.CoVrfReleaseThreadState
-CoWaitForMultipleHandles	api-ms-win-core-com-l1-1-0.CoWaitForMultipleHandles
-CoWaitForMultipleObjects	api-ms-win-core-com-l1-1-0.CoWaitForMultipleObjects
-ComPs_NdrDllCanUnloadNow
-ComPs_NdrDllGetClassObject
-ComPs_NdrDllRegisterProxy
-ComPs_NdrDllUnregisterProxy
-CreateAntiMoniker
-CreateBindCtx
-CreateClassMoniker
-CreateDataAdviseHolder
-CreateDataCache
-CreateErrorInfo	api-ms-win-core-com-private-l1-1-1.CoCreateErrorInfo
-CreateFileMoniker
-CreateGenericComposite
-CreateILockBytesOnHGlobal
-CreateItemMoniker
-CreateObjrefMoniker
-CreateOleAdviseHolder
-CreatePointerMoniker
-CreateStdProgressIndicator
-CreateStreamOnHGlobal	api-ms-win-core-com-l1-1-0.CreateStreamOnHGlobal
-DcomChannelSetHResult	COMBASE.DcomChannelSetHResult
-DdeBindToObject
-DeletePatternAndExtensionTables
-DestroyRunningObjectTable
-DllDebugObjectRPCHook	api-ms-win-core-com-private-l1-1-1.DllDebugObjectRPCHook
-DllGetClassObject
-DllGetClassObjectWOW
-DllRegisterServer
-DoDragDrop
-DragDropSetFDT
-EnableHookObject	api-ms-win-core-com-private-l1-1-1.EnableHookObject
-FindExt
-FmtIdToPropStgName
-FreePropVariantArray	api-ms-win-core-com-l1-1-0.FreePropVariantArray
-GetActiveObjectExt
-GetClassFile
-GetConvertStg
-GetDocumentBitStg
-GetErrorInfo	api-ms-win-core-com-private-l1-1-1.CoGetErrorInfo
-GetHGlobalFromILockBytes
-GetHGlobalFromStream	api-ms-win-core-com-l1-1-0.GetHGlobalFromStream
-GetHookInterface	api-ms-win-core-com-private-l1-1-1.GetHookInterface
-GetObjectFromRotByPath
-GetRunningObjectTable
-HACCEL_UserFree	COMBASE.HACCEL_UserFree
-HACCEL_UserFree64	COMBASE.HACCEL_UserFree64
-HACCEL_UserMarshal	COMBASE.HACCEL_UserMarshal
-HACCEL_UserMarshal64	COMBASE.HACCEL_UserMarshal64
-HACCEL_UserSize	COMBASE.HACCEL_UserSize
-HACCEL_UserSize64	COMBASE.HACCEL_UserSize64
-HACCEL_UserUnmarshal	COMBASE.HACCEL_UserUnmarshal
-HACCEL_UserUnmarshal64	COMBASE.HACCEL_UserUnmarshal64
-HBITMAP_UserFree	COMBASE.HBITMAP_UserFree
-HBITMAP_UserFree64	COMBASE.HBITMAP_UserFree64
-HBITMAP_UserMarshal	COMBASE.HBITMAP_UserMarshal
-HBITMAP_UserMarshal64	COMBASE.HBITMAP_UserMarshal64
-HBITMAP_UserSize	COMBASE.HBITMAP_UserSize
-HBITMAP_UserSize64	COMBASE.HBITMAP_UserSize64
-HBITMAP_UserUnmarshal	COMBASE.HBITMAP_UserUnmarshal
-HBITMAP_UserUnmarshal64	COMBASE.HBITMAP_UserUnmarshal64
-HBRUSH_UserFree	COMBASE.HBRUSH_UserFree
-HBRUSH_UserFree64	COMBASE.HBRUSH_UserFree64
-HBRUSH_UserMarshal	COMBASE.HBRUSH_UserMarshal
-HBRUSH_UserMarshal64	COMBASE.HBRUSH_UserMarshal64
-HBRUSH_UserSize	COMBASE.HBRUSH_UserSize
-HBRUSH_UserSize64	COMBASE.HBRUSH_UserSize64
-HBRUSH_UserUnmarshal	COMBASE.HBRUSH_UserUnmarshal
-HBRUSH_UserUnmarshal64	COMBASE.HBRUSH_UserUnmarshal64
-HDC_UserFree	COMBASE.HDC_UserFree
-HDC_UserFree64	COMBASE.HDC_UserFree64
-HDC_UserMarshal	COMBASE.HDC_UserMarshal
-HDC_UserMarshal64	COMBASE.HDC_UserMarshal64
-HDC_UserSize	COMBASE.HDC_UserSize
-HDC_UserSize64	COMBASE.HDC_UserSize64
-HDC_UserUnmarshal	COMBASE.HDC_UserUnmarshal
-HDC_UserUnmarshal64	COMBASE.HDC_UserUnmarshal64
-HENHMETAFILE_UserFree
-HENHMETAFILE_UserFree64
-HENHMETAFILE_UserMarshal
-HENHMETAFILE_UserMarshal64
-HENHMETAFILE_UserSize
-HENHMETAFILE_UserSize64
-HENHMETAFILE_UserUnmarshal
-HENHMETAFILE_UserUnmarshal64
-HGLOBAL_UserFree	COMBASE.HGLOBAL_UserFree
-HGLOBAL_UserFree64	COMBASE.HGLOBAL_UserFree64
-HGLOBAL_UserMarshal	COMBASE.HGLOBAL_UserMarshal
-HGLOBAL_UserMarshal64	COMBASE.HGLOBAL_UserMarshal64
-HGLOBAL_UserSize	COMBASE.HGLOBAL_UserSize
-HGLOBAL_UserSize64	COMBASE.HGLOBAL_UserSize64
-HGLOBAL_UserUnmarshal	COMBASE.HGLOBAL_UserUnmarshal
-HGLOBAL_UserUnmarshal64	COMBASE.HGLOBAL_UserUnmarshal64
-HICON_UserFree	COMBASE.HICON_UserFree
-HICON_UserFree64	COMBASE.HICON_UserFree64
-HICON_UserMarshal	COMBASE.HICON_UserMarshal
-HICON_UserMarshal64	COMBASE.HICON_UserMarshal64
-HICON_UserSize	COMBASE.HICON_UserSize
-HICON_UserSize64	COMBASE.HICON_UserSize64
-HICON_UserUnmarshal	COMBASE.HICON_UserUnmarshal
-HICON_UserUnmarshal64	COMBASE.HICON_UserUnmarshal64
-HMENU_UserFree	COMBASE.HMENU_UserFree
-HMENU_UserFree64	COMBASE.HMENU_UserFree64
-HMENU_UserMarshal	COMBASE.HMENU_UserMarshal
-HMENU_UserMarshal64	COMBASE.HMENU_UserMarshal64
-HMENU_UserSize	COMBASE.HMENU_UserSize
-HMENU_UserSize64	COMBASE.HMENU_UserSize64
-HMENU_UserUnmarshal	COMBASE.HMENU_UserUnmarshal
-HMENU_UserUnmarshal64	COMBASE.HMENU_UserUnmarshal64
-HMETAFILEPICT_UserFree
-HMETAFILEPICT_UserFree64
-HMETAFILEPICT_UserMarshal
-HMETAFILEPICT_UserMarshal64
-HMETAFILEPICT_UserSize
-HMETAFILEPICT_UserSize64
-HMETAFILEPICT_UserUnmarshal
-HMETAFILEPICT_UserUnmarshal64
-HMETAFILE_UserFree
-HMETAFILE_UserFree64
-HMETAFILE_UserMarshal
-HMETAFILE_UserMarshal64
-HMETAFILE_UserSize
-HMETAFILE_UserSize64
-HMETAFILE_UserUnmarshal
-HMETAFILE_UserUnmarshal64
-HMONITOR_UserFree	COMBASE.HMONITOR_UserFree
-HMONITOR_UserFree64	COMBASE.HMONITOR_UserFree64
-HMONITOR_UserMarshal	COMBASE.HMONITOR_UserMarshal
-HMONITOR_UserMarshal64	COMBASE.HMONITOR_UserMarshal64
-HMONITOR_UserSize	COMBASE.HMONITOR_UserSize
-HMONITOR_UserSize64	COMBASE.HMONITOR_UserSize64
-HMONITOR_UserUnmarshal	COMBASE.HMONITOR_UserUnmarshal
-HMONITOR_UserUnmarshal64	COMBASE.HMONITOR_UserUnmarshal64
-HPALETTE_UserFree	COMBASE.HPALETTE_UserFree
-HPALETTE_UserFree64	COMBASE.HPALETTE_UserFree64
-HPALETTE_UserFreeExt
-HPALETTE_UserMarshal	COMBASE.HPALETTE_UserMarshal
-HPALETTE_UserMarshal64	COMBASE.HPALETTE_UserMarshal64
-HPALETTE_UserMarshalExt
-HPALETTE_UserSize	COMBASE.HPALETTE_UserSize
-HPALETTE_UserSize64	COMBASE.HPALETTE_UserSize64
-HPALETTE_UserSizeExt
-HPALETTE_UserUnmarshal	COMBASE.HPALETTE_UserUnmarshal
-HPALETTE_UserUnmarshal64	COMBASE.HPALETTE_UserUnmarshal64
-HPALETTE_UserUnmarshalExt
-HRGN_UserFree	COMBASE.HRGN_UserFree
-HRGN_UserMarshal	COMBASE.HRGN_UserMarshal
-HRGN_UserSize	COMBASE.HRGN_UserSize
-HRGN_UserUnmarshal	COMBASE.HRGN_UserUnmarshal
-HWND_UserFree	COMBASE.HWND_UserFree
-HWND_UserFree64	COMBASE.HWND_UserFree64
-HWND_UserFree64Ext
-HWND_UserFreeExt
-HWND_UserMarshal	COMBASE.HWND_UserMarshal
-HWND_UserMarshal64	COMBASE.HWND_UserMarshal64
-HWND_UserMarshal64Ext
-HWND_UserMarshalExt
-HWND_UserSize	COMBASE.HWND_UserSize
-HWND_UserSize64	COMBASE.HWND_UserSize64
-HWND_UserSize64Ext
-HWND_UserSizeExt
-HWND_UserUnmarshal	COMBASE.HWND_UserUnmarshal
-HWND_UserUnmarshal64	COMBASE.HWND_UserUnmarshal64
-HWND_UserUnmarshal64Ext
-HWND_UserUnmarshalExt
-HkOleRegisterObject	api-ms-win-core-com-private-l1-1-1.HkOleRegisterObject
-IIDFromString	api-ms-win-core-com-l1-1-0.IIDFromString
-IsAccelerator
-IsEqualGUID
-IsRoInitializeASTAAllowedInDesktop
-IsValidIid
-IsValidInterface
-IsValidPtrIn
-IsValidPtrOut
-MkParseDisplayName
-MonikerCommonPrefixWith
-MonikerLoadTypeLib
-MonikerRelativePathTo
-NdrOleInitializeExtension	api-ms-win-core-com-private-l1-1-1.NdrOleInitializeExtension
-NdrProxyForwardingFunction10	api-ms-win-core-com-midlproxystub-l1-1-0.NdrProxyForwardingFunction10
-NdrProxyForwardingFunction11	api-ms-win-core-com-midlproxystub-l1-1-0.NdrProxyForwardingFunction11
-NdrProxyForwardingFunction12	api-ms-win-core-com-midlproxystub-l1-1-0.NdrProxyForwardingFunction12
-NdrProxyForwardingFunction13	api-ms-win-core-com-midlproxystub-l1-1-0.NdrProxyForwardingFunction13
-NdrProxyForwardingFunction14	api-ms-win-core-com-midlproxystub-l1-1-0.NdrProxyForwardingFunction14
-NdrProxyForwardingFunction15	api-ms-win-core-com-midlproxystub-l1-1-0.NdrProxyForwardingFunction15
-NdrProxyForwardingFunction16	api-ms-win-core-com-midlproxystub-l1-1-0.NdrProxyForwardingFunction16
-NdrProxyForwardingFunction17	api-ms-win-core-com-midlproxystub-l1-1-0.NdrProxyForwardingFunction17
-NdrProxyForwardingFunction18	api-ms-win-core-com-midlproxystub-l1-1-0.NdrProxyForwardingFunction18
-NdrProxyForwardingFunction19	api-ms-win-core-com-midlproxystub-l1-1-0.NdrProxyForwardingFunction19
-NdrProxyForwardingFunction20	api-ms-win-core-com-midlproxystub-l1-1-0.NdrProxyForwardingFunction20
-NdrProxyForwardingFunction21	api-ms-win-core-com-midlproxystub-l1-1-0.NdrProxyForwardingFunction21
-NdrProxyForwardingFunction22	api-ms-win-core-com-midlproxystub-l1-1-0.NdrProxyForwardingFunction22
-NdrProxyForwardingFunction23	api-ms-win-core-com-midlproxystub-l1-1-0.NdrProxyForwardingFunction23
-NdrProxyForwardingFunction24	api-ms-win-core-com-midlproxystub-l1-1-0.NdrProxyForwardingFunction24
-NdrProxyForwardingFunction25	api-ms-win-core-com-midlproxystub-l1-1-0.NdrProxyForwardingFunction25
-NdrProxyForwardingFunction26	api-ms-win-core-com-midlproxystub-l1-1-0.NdrProxyForwardingFunction26
-NdrProxyForwardingFunction27	api-ms-win-core-com-midlproxystub-l1-1-0.NdrProxyForwardingFunction27
-NdrProxyForwardingFunction28	api-ms-win-core-com-midlproxystub-l1-1-0.NdrProxyForwardingFunction28
-NdrProxyForwardingFunction29	api-ms-win-core-com-midlproxystub-l1-1-0.NdrProxyForwardingFunction29
-NdrProxyForwardingFunction3	api-ms-win-core-com-midlproxystub-l1-1-0.NdrProxyForwardingFunction3
-NdrProxyForwardingFunction30	api-ms-win-core-com-midlproxystub-l1-1-0.NdrProxyForwardingFunction30
-NdrProxyForwardingFunction31	api-ms-win-core-com-midlproxystub-l1-1-0.NdrProxyForwardingFunction31
-NdrProxyForwardingFunction32	api-ms-win-core-com-midlproxystub-l1-1-0.NdrProxyForwardingFunction32
-NdrProxyForwardingFunction4	api-ms-win-core-com-midlproxystub-l1-1-0.NdrProxyForwardingFunction4
-NdrProxyForwardingFunction5	api-ms-win-core-com-midlproxystub-l1-1-0.NdrProxyForwardingFunction5
-NdrProxyForwardingFunction6	api-ms-win-core-com-midlproxystub-l1-1-0.NdrProxyForwardingFunction6
-NdrProxyForwardingFunction7	api-ms-win-core-com-midlproxystub-l1-1-0.NdrProxyForwardingFunction7
-NdrProxyForwardingFunction8	api-ms-win-core-com-midlproxystub-l1-1-0.NdrProxyForwardingFunction8
-NdrProxyForwardingFunction9	api-ms-win-core-com-midlproxystub-l1-1-0.NdrProxyForwardingFunction9
-ObjectStublessClient10	api-ms-win-core-com-midlproxystub-l1-1-0.ObjectStublessClient10
-ObjectStublessClient11	api-ms-win-core-com-midlproxystub-l1-1-0.ObjectStublessClient11
-ObjectStublessClient12	api-ms-win-core-com-midlproxystub-l1-1-0.ObjectStublessClient12
-ObjectStublessClient13	api-ms-win-core-com-midlproxystub-l1-1-0.ObjectStublessClient13
-ObjectStublessClient14	api-ms-win-core-com-midlproxystub-l1-1-0.ObjectStublessClient14
-ObjectStublessClient15	api-ms-win-core-com-midlproxystub-l1-1-0.ObjectStublessClient15
-ObjectStublessClient16	api-ms-win-core-com-midlproxystub-l1-1-0.ObjectStublessClient16
-ObjectStublessClient17	api-ms-win-core-com-midlproxystub-l1-1-0.ObjectStublessClient17
-ObjectStublessClient18	api-ms-win-core-com-midlproxystub-l1-1-0.ObjectStublessClient18
-ObjectStublessClient19	api-ms-win-core-com-midlproxystub-l1-1-0.ObjectStublessClient19
-ObjectStublessClient20	api-ms-win-core-com-midlproxystub-l1-1-0.ObjectStublessClient20
-ObjectStublessClient21	api-ms-win-core-com-midlproxystub-l1-1-0.ObjectStublessClient21
-ObjectStublessClient22	api-ms-win-core-com-midlproxystub-l1-1-0.ObjectStublessClient22
-ObjectStublessClient23	api-ms-win-core-com-midlproxystub-l1-1-0.ObjectStublessClient23
-ObjectStublessClient24	api-ms-win-core-com-midlproxystub-l1-1-0.ObjectStublessClient24
-ObjectStublessClient25	api-ms-win-core-com-midlproxystub-l1-1-0.ObjectStublessClient25
-ObjectStublessClient26	api-ms-win-core-com-midlproxystub-l1-1-0.ObjectStublessClient26
-ObjectStublessClient27	api-ms-win-core-com-midlproxystub-l1-1-0.ObjectStublessClient27
-ObjectStublessClient28	api-ms-win-core-com-midlproxystub-l1-1-0.ObjectStublessClient28
-ObjectStublessClient29	api-ms-win-core-com-midlproxystub-l1-1-0.ObjectStublessClient29
-ObjectStublessClient3	api-ms-win-core-com-midlproxystub-l1-1-0.ObjectStublessClient3
-ObjectStublessClient30	api-ms-win-core-com-midlproxystub-l1-1-0.ObjectStublessClient30
-ObjectStublessClient31	api-ms-win-core-com-midlproxystub-l1-1-0.ObjectStublessClient31
-ObjectStublessClient32	api-ms-win-core-com-midlproxystub-l1-1-0.ObjectStublessClient32
-ObjectStublessClient4	api-ms-win-core-com-midlproxystub-l1-1-0.ObjectStublessClient4
-ObjectStublessClient5	api-ms-win-core-com-midlproxystub-l1-1-0.ObjectStublessClient5
-ObjectStublessClient6	api-ms-win-core-com-midlproxystub-l1-1-0.ObjectStublessClient6
-ObjectStublessClient7	api-ms-win-core-com-midlproxystub-l1-1-0.ObjectStublessClient7
-ObjectStublessClient8	api-ms-win-core-com-midlproxystub-l1-1-0.ObjectStublessClient8
-ObjectStublessClient9	api-ms-win-core-com-midlproxystub-l1-1-0.ObjectStublessClient9
-Ole32DllGetClassObject
-OleBuildVersion
-OleConvertIStorageToOLESTREAM
-OleConvertIStorageToOLESTREAMEx
-OleConvertOLESTREAMToIStorage
-OleConvertOLESTREAMToIStorage2
-OleConvertOLESTREAMToIStorageEx
-OleConvertOLESTREAMToIStorageEx2
-OleCreate
-OleCreateDefaultHandler
-OleCreateEmbeddingHelper
-OleCreateEx
-OleCreateFontIndirectExt
-OleCreateFromData
-OleCreateFromDataEx
-OleCreateFromFile
-OleCreateFromFileEx
-OleCreateLink
-OleCreateLinkEx
-OleCreateLinkFromData
-OleCreateLinkFromDataEx
-OleCreateLinkToFile
-OleCreateLinkToFileEx
-OleCreateMenuDescriptor
-OleCreatePictureIndirectExt
-OleCreatePropertyFrameIndirectExt
-OleCreateStaticFromData
-OleDestroyMenuDescriptor
-OleDoAutoConvert
-OleDraw
-OleDuplicateData
-OleFlushClipboard
-OleGetAutoConvert
-OleGetClipboard
-OleGetClipboardWithEnterpriseInfo
-OleGetIconOfClass
-OleGetIconOfFile
-OleGetPackageClipboardOwner
-OleIconToCursorExt
-OleInitialize
-OleInitializeWOW
-OleIsCurrentClipboard
-OleIsRunning
-OleLoad
-OleLoadFromStream
-OleLoadPictureExt
-OleLoadPictureFileExt
-OleLoadPicturePathExt
-OleLockRunning
-OleMetafilePictFromIconAndLabel
-OleNoteObjectVisible
-OleQueryCreateFromData
-OleQueryLinkFromData
-OleRegEnumFormatEtc
-OleRegEnumVerbs
-OleRegGetMiscStatus
-OleRegGetUserType
-OleReleaseEnumVerbCache
-OleRun
-OleSave
-OleSavePictureFileExt
-OleSaveToStream
-OleSetAutoConvert
-OleSetClipboard
-OleSetContainedObject
-OleSetMenuDescriptor
-OleTranslateAccelerator
-OleTranslateColorExt
-OleUninitialize
-OpenOrCreateStream
-ProgIDFromCLSID	api-ms-win-core-com-l1-1-0.ProgIDFromCLSID
-PropStgNameToFmtId
-PropSysAllocString
-PropSysFreeString
-PropVariantChangeType
-PropVariantClear	api-ms-win-core-com-l1-1-0.PropVariantClear
-PropVariantCopy	api-ms-win-core-com-l1-1-0.PropVariantCopy
-ReadClassStg
-ReadClassStm
-ReadFmtUserTypeStg
-ReadOleStg
-ReadStorageProperties
-ReadStringStream
-RegisterActiveObjectExt
-RegisterDragDrop
-ReleaseStgMedium
-RevokeActiveObjectExt
-RevokeDragDrop
-RoGetAgileReference	api-ms-win-core-com-l1-1-1.RoGetAgileReference
-SNB_UserFree
-SNB_UserFree64
-SNB_UserMarshal
-SNB_UserMarshal64
-SNB_UserSize
-SNB_UserSize64
-SNB_UserUnmarshal
-SNB_UserUnmarshal64
-STGMEDIUM_UserFree
-STGMEDIUM_UserFree64
-STGMEDIUM_UserFreeExt
-STGMEDIUM_UserMarshal
-STGMEDIUM_UserMarshal64
-STGMEDIUM_UserMarshalExt
-STGMEDIUM_UserSize
-STGMEDIUM_UserSize64
-STGMEDIUM_UserSizeExt
-STGMEDIUM_UserUnmarshal
-STGMEDIUM_UserUnmarshal64
-STGMEDIUM_UserUnmarshalExt
-SetConvertStg
-SetDocumentBitStg
-SetErrorInfo	api-ms-win-core-com-private-l1-1-1.CoSetErrorInfo
-SetOleautModule
-SetWOWThunkGlobalPtr
-StdTypesGetClassObject
-StdTypesRegisterServer
-StgConvertPropertyToVariant
-StgConvertVariantToProperty
-StgCreateDocfile
-StgCreateDocfileOnILockBytes
-StgCreatePropSetStg
-StgCreatePropStg
-StgCreateStorageEx
-StgGetIFillLockBytesOnFile
-StgGetIFillLockBytesOnILockBytes
-StgIsStorageFile
-StgIsStorageILockBytes
-StgOpenAsyncDocfileOnIFillLockBytes
-StgOpenPropStg
-StgOpenStorage
-StgOpenStorageEx
-StgOpenStorageOnHandle
-StgOpenStorageOnILockBytes
-StgPropertyLengthAsVariant
-StgSetTimes
-StringFromCLSID	api-ms-win-core-com-l1-1-0.StringFromCLSID
-StringFromGUID2	api-ms-win-core-com-l1-1-0.StringFromGUID2
-StringFromIID	api-ms-win-core-com-l1-1-0.StringFromIID
-UpdateDCOMSettings	api-ms-win-core-com-private-l1-1-1.UpdateDCOMSettings
-UpdateProcessTracing	api-ms-win-core-com-private-l1-1-1.UpdateProcessTracing
-UtConvertDvtd16toDvtd32
-UtConvertDvtd32toDvtd16
-UtGetDvtd16Info
-UtGetDvtd32Info
-WdtpInterfacePointer_UserFree	COMBASE.WdtpInterfacePointer_UserFree
-WdtpInterfacePointer_UserFree64	COMBASE.WdtpInterfacePointer_UserFree64
-WdtpInterfacePointer_UserMarshal	COMBASE.WdtpInterfacePointer_UserMarshal
-WdtpInterfacePointer_UserMarshal64	COMBASE.WdtpInterfacePointer_UserMarshal64
-WdtpInterfacePointer_UserSize	COMBASE.WdtpInterfacePointer_UserSize
-WdtpInterfacePointer_UserSize64	COMBASE.WdtpInterfacePointer_UserSize64
-WdtpInterfacePointer_UserUnmarshal	COMBASE.WdtpInterfacePointer_UserUnmarshal
-WdtpInterfacePointer_UserUnmarshal64	COMBASE.WdtpInterfacePointer_UserUnmarshal64
-WriteClassStg
-WriteClassStm
-WriteFmtUserTypeStg
-WriteOleStg
-WriteStorageProperties
-WriteStringStream
+	@800
+	@801
+	@803
+	@804
+	@820
+	@821
+	@822
+	@823
+BindMoniker	@836
+CLIPFORMAT_UserFree	@837	COMBASE.CLIPFORMAT_UserFree
+CLIPFORMAT_UserFree64	@838	COMBASE.CLIPFORMAT_UserFree64
+CLIPFORMAT_UserFreeExt	@805
+CLIPFORMAT_UserMarshal	@839	COMBASE.CLIPFORMAT_UserMarshal
+CLIPFORMAT_UserMarshal64	@840	COMBASE.CLIPFORMAT_UserMarshal64
+CLIPFORMAT_UserMarshalExt	@806
+CLIPFORMAT_UserSize	@841	COMBASE.CLIPFORMAT_UserSize
+CLIPFORMAT_UserSize64	@842	COMBASE.CLIPFORMAT_UserSize64
+CLIPFORMAT_UserSizeExt	@807
+CLIPFORMAT_UserUnmarshal	@843	COMBASE.CLIPFORMAT_UserUnmarshal
+CLIPFORMAT_UserUnmarshal64	@844	COMBASE.CLIPFORMAT_UserUnmarshal64
+CLIPFORMAT_UserUnmarshalExt	@808
+CLSIDFromOle1Class	@845	api-ms-win-core-com-private-l1-1-1.CLSIDFromOle1Class
+CLSIDFromProgID	@846	api-ms-win-core-com-l1-1-0.CLSIDFromProgID
+CLSIDFromProgIDEx	@847	api-ms-win-core-com-l1-1-2.CLSIDFromProgIDEx
+CLSIDFromString	@848	api-ms-win-core-com-l1-1-0.CLSIDFromString
+CStdAsyncStubBuffer2_Connect	@849	api-ms-win-core-com-midlproxystub-l1-1-0.CStdAsyncStubBuffer2_Connect
+CStdAsyncStubBuffer2_Disconnect	@850	api-ms-win-core-com-midlproxystub-l1-1-0.CStdAsyncStubBuffer2_Disconnect
+CStdAsyncStubBuffer2_Release	@851	api-ms-win-core-com-midlproxystub-l1-1-0.CStdAsyncStubBuffer2_Release
+CStdAsyncStubBuffer_AddRef	@852	api-ms-win-core-com-midlproxystub-l1-1-0.CStdAsyncStubBuffer_AddRef
+CStdAsyncStubBuffer_Connect	@853	api-ms-win-core-com-midlproxystub-l1-1-0.CStdAsyncStubBuffer_Connect
+CStdAsyncStubBuffer_Disconnect	@854	api-ms-win-core-com-midlproxystub-l1-1-0.CStdAsyncStubBuffer_Disconnect
+CStdAsyncStubBuffer_Invoke	@855	api-ms-win-core-com-midlproxystub-l1-1-0.CStdAsyncStubBuffer_Invoke
+CStdAsyncStubBuffer_QueryInterface	@856	api-ms-win-core-com-midlproxystub-l1-1-0.CStdAsyncStubBuffer_QueryInterface
+CStdAsyncStubBuffer_Release	@857	api-ms-win-core-com-midlproxystub-l1-1-0.CStdAsyncStubBuffer_Release
+CStdStubBuffer2_Connect	@858	api-ms-win-core-com-midlproxystub-l1-1-0.CStdStubBuffer2_Connect
+CStdStubBuffer2_CountRefs	@859	api-ms-win-core-com-midlproxystub-l1-1-0.CStdStubBuffer2_CountRefs
+CStdStubBuffer2_Disconnect	@860	api-ms-win-core-com-midlproxystub-l1-1-0.CStdStubBuffer2_Disconnect
+CStdStubBuffer2_QueryInterface	@861	api-ms-win-core-com-midlproxystub-l1-1-0.CStdStubBuffer2_QueryInterface
+CheckInitDde	@862
+CleanROTForApartment	@863
+ClipboardProcessUninitialize	@809
+CoAddRefServerProcess	@864	api-ms-win-core-com-l1-1-0.CoAddRefServerProcess
+CoAicGetTokenForCOM	@865
+CoAllowSetForegroundWindow	@866
+CoAllowUnmarshalerCLSID	@867	api-ms-win-core-com-l1-1-0.CoAllowUnmarshalerCLSID
+CoBuildVersion	@868
+CoCancelCall	@869	api-ms-win-core-com-l1-1-0.CoCancelCall
+CoCheckElevationEnabled	@870
+CoCopyProxy	@871	api-ms-win-core-com-l1-1-0.CoCopyProxy
+CoCreateFreeThreadedMarshaler	@872	api-ms-win-core-com-l1-1-0.CoCreateFreeThreadedMarshaler
+CoCreateGuid	@873	api-ms-win-core-com-l1-1-0.CoCreateGuid
+CoCreateInstance	@874	api-ms-win-core-com-l1-1-0.CoCreateInstance
+CoCreateInstanceEx	@875	api-ms-win-core-com-l1-1-0.CoCreateInstanceEx
+CoCreateInstanceFromApp	@876	api-ms-win-core-com-l1-1-0.CoCreateInstanceFromApp
+CoCreateObjectInContext	@877	api-ms-win-core-com-private-l1-1-1.CoCreateObjectInContext
+CoDeactivateObject	@878	api-ms-win-core-com-private-l1-1-1.CoDeactivateObject
+CoDecodeProxy	@879	api-ms-win-core-com-l1-1-0.CoDecodeProxy
+CoDecrementMTAUsage	@880	api-ms-win-core-com-l1-1-0.CoDecrementMTAUsage
+CoDisableCallCancellation	@881	api-ms-win-core-com-l1-1-0.CoDisableCallCancellation
+CoDisconnectContext	@882	api-ms-win-core-com-l1-1-0.CoDisconnectContext
+CoDisconnectObject	@883	api-ms-win-core-com-l1-1-0.CoDisconnectObject
+CoDosDateTimeToFileTime	@884
+CoEnableCallCancellation	@885	api-ms-win-core-com-l1-1-0.CoEnableCallCancellation
+CoFileTimeNow	@886	api-ms-win-core-com-l1-1-2.CoFileTimeNow
+CoFileTimeToDosDateTime	@887
+CoFreeAllLibraries	@888
+CoFreeLibrary	@889
+CoFreeUnusedLibraries	@890	api-ms-win-core-com-l1-1-0.CoFreeUnusedLibraries
+CoFreeUnusedLibrariesEx	@891	api-ms-win-core-com-l1-1-0.CoFreeUnusedLibrariesEx
+CoGetActivationState	@892	api-ms-win-core-com-private-l1-1-1.CoGetActivationState
+CoGetApartmentID	@893	api-ms-win-core-com-private-l1-1-1.CoGetApartmentID
+CoGetApartmentType	@894	api-ms-win-core-com-l1-1-0.CoGetApartmentType
+CoGetCallContext	@895	api-ms-win-core-com-l1-1-0.CoGetCallContext
+CoGetCallState	@896	api-ms-win-core-com-private-l1-1-1.CoGetCallState
+CoGetCallerTID	@897	api-ms-win-core-com-l1-1-0.CoGetCallerTID
+CoGetCancelObject	@898	api-ms-win-core-com-l1-1-0.CoGetCancelObject
+CoGetClassObject	@899	api-ms-win-core-com-l1-1-0.CoGetClassObject
+CoGetClassVersion	@900	api-ms-win-core-com-private-l1-1-1.CoGetClassVersion
+CoGetComCatalog	@901	api-ms-win-core-com-private-l1-1-1.GetCatalogHelper
+CoGetContextToken	@902	api-ms-win-core-com-l1-1-0.CoGetContextToken
+CoGetCurrentLogicalThreadId	@903	api-ms-win-core-com-l1-1-0.CoGetCurrentLogicalThreadId
+CoGetCurrentProcess	@904	api-ms-win-core-com-l1-1-0.CoGetCurrentProcess
+CoGetDefaultContext	@905	api-ms-win-core-com-l1-1-0.CoGetDefaultContext
+CoGetInstanceFromFile	@906	api-ms-win-core-com-private-l1-1-1.CoGetInstanceFromFile
+CoGetInstanceFromIStorage	@907	api-ms-win-core-com-private-l1-1-1.CoGetInstanceFromIStorage
+CoGetInterceptor	@908
+CoGetInterceptorForOle32	@909
+CoGetInterceptorFromTypeInfo	@910
+CoGetInterfaceAndReleaseStream	@911	api-ms-win-core-com-l1-1-0.CoGetInterfaceAndReleaseStream
+CoGetMalloc	@912	api-ms-win-core-com-l1-1-0.CoGetMalloc
+CoGetMarshalSizeMax	@913	api-ms-win-core-com-l1-1-0.CoGetMarshalSizeMax
+CoGetModuleType	@914	api-ms-win-core-com-private-l1-1-1.CoGetModuleType
+CoGetObject	@915
+CoGetObjectContext	@916	api-ms-win-core-com-l1-1-0.CoGetObjectContext
+CoGetPSClsid	@917	api-ms-win-core-com-l1-1-0.CoGetPSClsid
+CoGetProcessIdentifier	@918	api-ms-win-core-com-private-l1-1-1.CoGetProcessIdentifier
+CoGetStandardMarshal	@919	api-ms-win-core-com-l1-1-0.CoGetStandardMarshal
+CoGetStdMarshalEx	@920	api-ms-win-core-com-l1-1-0.CoGetStdMarshalEx
+CoGetSystemSecurityPermissions	@921	api-ms-win-core-com-private-l1-1-1.CoGetSystemSecurityPermissions
+CoGetSystemWow64DirectoryW	@922
+CoGetTreatAsClass	@923	api-ms-win-core-com-l1-1-0.CoGetTreatAsClass
+CoHandlePriorityEventsFromMessagePump	@924	COMBASE.#111
+CoImpersonateClient	@925	api-ms-win-core-com-l1-1-0.CoImpersonateClient
+CoIncrementMTAUsage	@926	api-ms-win-core-com-l1-1-0.CoIncrementMTAUsage
+CoInitialize	@927
+CoInitializeEx	@928	api-ms-win-core-com-l1-1-0.CoInitializeEx
+CoInitializeSecurity	@929	api-ms-win-core-com-l1-1-0.CoInitializeSecurity
+CoInitializeWOW	@930
+CoInstall	@931
+CoInvalidateRemoteMachineBindings	@932	api-ms-win-core-com-l1-1-0.CoInvalidateRemoteMachineBindings
+CoIsHandlerConnected	@933	api-ms-win-core-com-l1-1-0.CoIsHandlerConnected
+CoIsOle1Class	@934	api-ms-win-core-com-private-l1-3-1.CoIsOle1Class
+CoLoadLibrary	@935
+CoLockObjectExternal	@936	api-ms-win-core-com-l1-1-0.CoLockObjectExternal
+CoMarshalHresult	@937	api-ms-win-core-com-l1-1-0.CoMarshalHresult
+CoMarshalInterThreadInterfaceInStream	@938	api-ms-win-core-com-l1-1-0.CoMarshalInterThreadInterfaceInStream
+CoMarshalInterface	@939	api-ms-win-core-com-l1-1-0.CoMarshalInterface
+CoPopServiceDomain	@940	api-ms-win-core-com-private-l1-1-1.CoPopServiceDomain
+CoPushServiceDomain	@941	api-ms-win-core-com-private-l1-1-1.CoPushServiceDomain
+CoQueryAuthenticationServices	@942	api-ms-win-core-com-l1-1-0.CoQueryAuthenticationServices
+CoQueryClientBlanket	@943	api-ms-win-core-com-l1-1-0.CoQueryClientBlanket
+CoQueryProxyBlanket	@944	api-ms-win-core-com-l1-1-0.CoQueryProxyBlanket
+CoQueryReleaseObject	@945
+CoReactivateObject	@946	api-ms-win-core-com-private-l1-1-1.CoReactivateObject
+CoRegisterActivationFilter	@947	api-ms-win-core-com-l1-1-0.CoRegisterActivationFilter
+CoRegisterChannelHook	@948	COMBASE.#112
+CoRegisterClassObject	@949	api-ms-win-core-com-l1-1-0.CoRegisterClassObject
+CoRegisterInitializeSpy	@950	api-ms-win-core-com-private-l1-1-1.CoRegisterInitializeSpy
+CoRegisterMallocSpy	@951	api-ms-win-core-com-private-l1-1-1.CoRegisterMallocSpy
+CoRegisterMessageFilter	@952
+CoRegisterPSClsid	@953	api-ms-win-core-com-l1-1-0.CoRegisterPSClsid
+CoRegisterSurrogate	@954	api-ms-win-core-com-l1-1-0.CoRegisterSurrogate
+CoRegisterSurrogateEx	@955
+CoReleaseMarshalData	@956	api-ms-win-core-com-l1-1-0.CoReleaseMarshalData
+CoReleaseServerProcess	@957	api-ms-win-core-com-l1-1-0.CoReleaseServerProcess
+CoResumeClassObjects	@958	api-ms-win-core-com-l1-1-0.CoResumeClassObjects
+CoRetireServer	@959	api-ms-win-core-com-private-l1-1-1.CoRetireServer
+CoRevertToSelf	@960	api-ms-win-core-com-l1-1-0.CoRevertToSelf
+CoRevokeClassObject	@961	api-ms-win-core-com-l1-1-0.CoRevokeClassObject
+CoRevokeInitializeSpy	@962	api-ms-win-core-com-private-l1-1-1.CoRevokeInitializeSpy
+CoRevokeMallocSpy	@963	api-ms-win-core-com-private-l1-1-1.CoRevokeMallocSpy
+CoSetCancelObject	@964	api-ms-win-core-com-l1-1-0.CoSetCancelObject
+CoSetMessageDispatcher	@965	COMBASE.#110
+CoSetProxyBlanket	@966	api-ms-win-core-com-l1-1-0.CoSetProxyBlanket
+CoSetState	@967
+CoSuspendClassObjects	@968	api-ms-win-core-com-l1-1-0.CoSuspendClassObjects
+CoSwitchCallContext	@969	api-ms-win-core-com-l1-1-0.CoSwitchCallContext
+CoTaskMemAlloc	@970	api-ms-win-core-com-l1-1-0.CoTaskMemAlloc
+CoTaskMemFree	@971	api-ms-win-core-com-l1-1-0.CoTaskMemFree
+CoTaskMemRealloc	@972	api-ms-win-core-com-l1-1-0.CoTaskMemRealloc
+CoTestCancel	@973	api-ms-win-core-com-l1-1-0.CoTestCancel
+CoTreatAsClass	@974	api-ms-win-core-com-private-l1-3-1.CoTreatAsClass
+CoTryGetInterceptorForAppModelVirtualization	@975
+CoUninitialize	@976	api-ms-win-core-com-l1-1-0.CoUninitialize
+CoUnloadingWOW	@977
+CoUnmarshalHresult	@978	api-ms-win-core-com-l1-1-0.CoUnmarshalHresult
+CoUnmarshalInterface	@979	api-ms-win-core-com-l1-1-0.CoUnmarshalInterface
+CoVrfCheckThreadState	@980	api-ms-win-core-com-private-l1-1-1.CoVrfCheckThreadState
+CoVrfGetThreadState	@981	api-ms-win-core-com-private-l1-1-1.CoVrfGetThreadState
+CoVrfReleaseThreadState	@982	api-ms-win-core-com-private-l1-1-1.CoVrfReleaseThreadState
+CoWaitForMultipleHandles	@983	api-ms-win-core-com-l1-1-0.CoWaitForMultipleHandles
+CoWaitForMultipleObjects	@984	api-ms-win-core-com-l1-1-0.CoWaitForMultipleObjects
+ComPs_NdrDllCanUnloadNow	@985
+ComPs_NdrDllGetClassObject	@986
+ComPs_NdrDllRegisterProxy	@987
+ComPs_NdrDllUnregisterProxy	@988
+CreateAntiMoniker	@989
+CreateBindCtx	@990
+CreateClassMoniker	@991
+CreateDataAdviseHolder	@992
+CreateDataCache	@993
+CreateErrorInfo	@994	api-ms-win-core-com-private-l1-1-1.CoCreateErrorInfo
+CreateFileMoniker	@995
+CreateGenericComposite	@996
+CreateILockBytesOnHGlobal	@997
+CreateItemMoniker	@998
+CreateObjrefMoniker	@999
+CreateOleAdviseHolder	@1000
+CreatePointerMoniker	@1001
+CreateStdProgressIndicator	@1002
+CreateStreamOnHGlobal	@1003	api-ms-win-core-com-l1-1-0.CreateStreamOnHGlobal
+DcomChannelSetHResult	@1004	COMBASE.DcomChannelSetHResult
+DdeBindToObject	@1005
+DeletePatternAndExtensionTables	@1006
+DestroyRunningObjectTable	@1007
+DllDebugObjectRPCHook	@1008	api-ms-win-core-com-private-l1-1-1.DllDebugObjectRPCHook
+DllGetClassObject	@1009
+DllGetClassObjectWOW	@1010
+DllRegisterServer	@1011
+DoDragDrop	@1012
+DragDropSetFDT	@1013
+EnableHookObject	@1014	api-ms-win-core-com-private-l1-1-1.EnableHookObject
+FindExt	@1015
+FmtIdToPropStgName	@1016
+FreePropVariantArray	@1017	api-ms-win-core-com-l1-1-0.FreePropVariantArray
+GetActiveObjectExt	@1018
+GetClassFile	@1019
+GetConvertStg	@1020
+GetDocumentBitStg	@1021
+GetErrorInfo	@1022	api-ms-win-core-com-private-l1-1-1.CoGetErrorInfo
+GetHGlobalFromILockBytes	@1023
+GetHGlobalFromStream	@1024	api-ms-win-core-com-l1-1-0.GetHGlobalFromStream
+GetHookInterface	@1025	api-ms-win-core-com-private-l1-1-1.GetHookInterface
+GetObjectFromRotByPath	@1026
+GetRunningObjectTable	@1027
+HACCEL_UserFree	@1028	COMBASE.HACCEL_UserFree
+HACCEL_UserFree64	@1029	COMBASE.HACCEL_UserFree64
+HACCEL_UserMarshal	@1030	COMBASE.HACCEL_UserMarshal
+HACCEL_UserMarshal64	@1031	COMBASE.HACCEL_UserMarshal64
+HACCEL_UserSize	@1032	COMBASE.HACCEL_UserSize
+HACCEL_UserSize64	@1033	COMBASE.HACCEL_UserSize64
+HACCEL_UserUnmarshal	@1034	COMBASE.HACCEL_UserUnmarshal
+HACCEL_UserUnmarshal64	@1035	COMBASE.HACCEL_UserUnmarshal64
+HBITMAP_UserFree	@1036	COMBASE.HBITMAP_UserFree
+HBITMAP_UserFree64	@1037	COMBASE.HBITMAP_UserFree64
+HBITMAP_UserMarshal	@1038	COMBASE.HBITMAP_UserMarshal
+HBITMAP_UserMarshal64	@1039	COMBASE.HBITMAP_UserMarshal64
+HBITMAP_UserSize	@1040	COMBASE.HBITMAP_UserSize
+HBITMAP_UserSize64	@1041	COMBASE.HBITMAP_UserSize64
+HBITMAP_UserUnmarshal	@1042	COMBASE.HBITMAP_UserUnmarshal
+HBITMAP_UserUnmarshal64	@1043	COMBASE.HBITMAP_UserUnmarshal64
+HBRUSH_UserFree	@1044	COMBASE.HBRUSH_UserFree
+HBRUSH_UserFree64	@1045	COMBASE.HBRUSH_UserFree64
+HBRUSH_UserMarshal	@1046	COMBASE.HBRUSH_UserMarshal
+HBRUSH_UserMarshal64	@1047	COMBASE.HBRUSH_UserMarshal64
+HBRUSH_UserSize	@1048	COMBASE.HBRUSH_UserSize
+HBRUSH_UserSize64	@1049	COMBASE.HBRUSH_UserSize64
+HBRUSH_UserUnmarshal	@1050	COMBASE.HBRUSH_UserUnmarshal
+HBRUSH_UserUnmarshal64	@1051	COMBASE.HBRUSH_UserUnmarshal64
+HDC_UserFree	@1052	COMBASE.HDC_UserFree
+HDC_UserFree64	@1053	COMBASE.HDC_UserFree64
+HDC_UserMarshal	@1054	COMBASE.HDC_UserMarshal
+HDC_UserMarshal64	@1055	COMBASE.HDC_UserMarshal64
+HDC_UserSize	@1056	COMBASE.HDC_UserSize
+HDC_UserSize64	@1057	COMBASE.HDC_UserSize64
+HDC_UserUnmarshal	@1058	COMBASE.HDC_UserUnmarshal
+HDC_UserUnmarshal64	@1059	COMBASE.HDC_UserUnmarshal64
+HENHMETAFILE_UserFree	@1060
+HENHMETAFILE_UserFree64	@1061
+HENHMETAFILE_UserMarshal	@1062
+HENHMETAFILE_UserMarshal64	@1063
+HENHMETAFILE_UserSize	@1064
+HENHMETAFILE_UserSize64	@1065
+HENHMETAFILE_UserUnmarshal	@1066
+HENHMETAFILE_UserUnmarshal64	@1067
+HGLOBAL_UserFree	@1068	COMBASE.HGLOBAL_UserFree
+HGLOBAL_UserFree64	@1069	COMBASE.HGLOBAL_UserFree64
+HGLOBAL_UserMarshal	@1070	COMBASE.HGLOBAL_UserMarshal
+HGLOBAL_UserMarshal64	@1071	COMBASE.HGLOBAL_UserMarshal64
+HGLOBAL_UserSize	@1072	COMBASE.HGLOBAL_UserSize
+HGLOBAL_UserSize64	@1073	COMBASE.HGLOBAL_UserSize64
+HGLOBAL_UserUnmarshal	@1074	COMBASE.HGLOBAL_UserUnmarshal
+HGLOBAL_UserUnmarshal64	@1075	COMBASE.HGLOBAL_UserUnmarshal64
+HICON_UserFree	@1076	COMBASE.HICON_UserFree
+HICON_UserFree64	@1077	COMBASE.HICON_UserFree64
+HICON_UserMarshal	@1078	COMBASE.HICON_UserMarshal
+HICON_UserMarshal64	@1079	COMBASE.HICON_UserMarshal64
+HICON_UserSize	@1080	COMBASE.HICON_UserSize
+HICON_UserSize64	@1081	COMBASE.HICON_UserSize64
+HICON_UserUnmarshal	@1082	COMBASE.HICON_UserUnmarshal
+HICON_UserUnmarshal64	@1083	COMBASE.HICON_UserUnmarshal64
+HMENU_UserFree	@1084	COMBASE.HMENU_UserFree
+HMENU_UserFree64	@1085	COMBASE.HMENU_UserFree64
+HMENU_UserMarshal	@1086	COMBASE.HMENU_UserMarshal
+HMENU_UserMarshal64	@1087	COMBASE.HMENU_UserMarshal64
+HMENU_UserSize	@1088	COMBASE.HMENU_UserSize
+HMENU_UserSize64	@1089	COMBASE.HMENU_UserSize64
+HMENU_UserUnmarshal	@1090	COMBASE.HMENU_UserUnmarshal
+HMENU_UserUnmarshal64	@1091	COMBASE.HMENU_UserUnmarshal64
+HMETAFILEPICT_UserFree	@1092
+HMETAFILEPICT_UserFree64	@1093
+HMETAFILEPICT_UserMarshal	@1094
+HMETAFILEPICT_UserMarshal64	@1095
+HMETAFILEPICT_UserSize	@1096
+HMETAFILEPICT_UserSize64	@1097
+HMETAFILEPICT_UserUnmarshal	@1098
+HMETAFILEPICT_UserUnmarshal64	@1099
+HMETAFILE_UserFree	@1100
+HMETAFILE_UserFree64	@1101
+HMETAFILE_UserMarshal	@1102
+HMETAFILE_UserMarshal64	@1103
+HMETAFILE_UserSize	@1104
+HMETAFILE_UserSize64	@1105
+HMETAFILE_UserUnmarshal	@1106
+HMETAFILE_UserUnmarshal64	@1107
+HMONITOR_UserFree	@1108	COMBASE.HMONITOR_UserFree
+HMONITOR_UserFree64	@1109	COMBASE.HMONITOR_UserFree64
+HMONITOR_UserMarshal	@1110	COMBASE.HMONITOR_UserMarshal
+HMONITOR_UserMarshal64	@1111	COMBASE.HMONITOR_UserMarshal64
+HMONITOR_UserSize	@1112	COMBASE.HMONITOR_UserSize
+HMONITOR_UserSize64	@1113	COMBASE.HMONITOR_UserSize64
+HMONITOR_UserUnmarshal	@1114	COMBASE.HMONITOR_UserUnmarshal
+HMONITOR_UserUnmarshal64	@1115	COMBASE.HMONITOR_UserUnmarshal64
+HPALETTE_UserFree	@1116	COMBASE.HPALETTE_UserFree
+HPALETTE_UserFree64	@1117	COMBASE.HPALETTE_UserFree64
+HPALETTE_UserFreeExt	@810
+HPALETTE_UserMarshal	@1118	COMBASE.HPALETTE_UserMarshal
+HPALETTE_UserMarshal64	@1119	COMBASE.HPALETTE_UserMarshal64
+HPALETTE_UserMarshalExt	@811
+HPALETTE_UserSize	@1120	COMBASE.HPALETTE_UserSize
+HPALETTE_UserSize64	@1121	COMBASE.HPALETTE_UserSize64
+HPALETTE_UserSizeExt	@812
+HPALETTE_UserUnmarshal	@1122	COMBASE.HPALETTE_UserUnmarshal
+HPALETTE_UserUnmarshal64	@1123	COMBASE.HPALETTE_UserUnmarshal64
+HPALETTE_UserUnmarshalExt	@813
+HRGN_UserFree	@1124	COMBASE.HRGN_UserFree
+HRGN_UserMarshal	@1125	COMBASE.HRGN_UserMarshal
+HRGN_UserSize	@1126	COMBASE.HRGN_UserSize
+HRGN_UserUnmarshal	@1127	COMBASE.HRGN_UserUnmarshal
+HWND_UserFree	@1128	COMBASE.HWND_UserFree
+HWND_UserFree64	@1129	COMBASE.HWND_UserFree64
+HWND_UserFree64Ext	@814
+HWND_UserFreeExt	@815
+HWND_UserMarshal	@1130	COMBASE.HWND_UserMarshal
+HWND_UserMarshal64	@1131	COMBASE.HWND_UserMarshal64
+HWND_UserMarshal64Ext	@816
+HWND_UserMarshalExt	@817
+HWND_UserSize	@1132	COMBASE.HWND_UserSize
+HWND_UserSize64	@1133	COMBASE.HWND_UserSize64
+HWND_UserSize64Ext	@818
+HWND_UserSizeExt	@819
+HWND_UserUnmarshal	@1134	COMBASE.HWND_UserUnmarshal
+HWND_UserUnmarshal64	@1135	COMBASE.HWND_UserUnmarshal64
+HWND_UserUnmarshal64Ext	@824
+HWND_UserUnmarshalExt	@825
+HkOleRegisterObject	@1136	api-ms-win-core-com-private-l1-1-1.HkOleRegisterObject
+IIDFromString	@1137	api-ms-win-core-com-l1-1-0.IIDFromString
+IsAccelerator	@1138
+IsEqualGUID	@1139
+IsRoInitializeASTAAllowedInDesktop	@1140
+IsValidIid	@1141
+IsValidInterface	@1142
+IsValidPtrIn	@1143
+IsValidPtrOut	@1144
+MkParseDisplayName	@1145
+MonikerCommonPrefixWith	@1146
+MonikerLoadTypeLib	@826
+MonikerRelativePathTo	@1147
+NdrOleInitializeExtension	@1148	api-ms-win-core-com-private-l1-1-1.NdrOleInitializeExtension
+NdrProxyForwardingFunction10	@1149	api-ms-win-core-com-midlproxystub-l1-1-0.NdrProxyForwardingFunction10
+NdrProxyForwardingFunction11	@1150	api-ms-win-core-com-midlproxystub-l1-1-0.NdrProxyForwardingFunction11
+NdrProxyForwardingFunction12	@1151	api-ms-win-core-com-midlproxystub-l1-1-0.NdrProxyForwardingFunction12
+NdrProxyForwardingFunction13	@1152	api-ms-win-core-com-midlproxystub-l1-1-0.NdrProxyForwardingFunction13
+NdrProxyForwardingFunction14	@1153	api-ms-win-core-com-midlproxystub-l1-1-0.NdrProxyForwardingFunction14
+NdrProxyForwardingFunction15	@1154	api-ms-win-core-com-midlproxystub-l1-1-0.NdrProxyForwardingFunction15
+NdrProxyForwardingFunction16	@1155	api-ms-win-core-com-midlproxystub-l1-1-0.NdrProxyForwardingFunction16
+NdrProxyForwardingFunction17	@1156	api-ms-win-core-com-midlproxystub-l1-1-0.NdrProxyForwardingFunction17
+NdrProxyForwardingFunction18	@1157	api-ms-win-core-com-midlproxystub-l1-1-0.NdrProxyForwardingFunction18
+NdrProxyForwardingFunction19	@1158	api-ms-win-core-com-midlproxystub-l1-1-0.NdrProxyForwardingFunction19
+NdrProxyForwardingFunction20	@1159	api-ms-win-core-com-midlproxystub-l1-1-0.NdrProxyForwardingFunction20
+NdrProxyForwardingFunction21	@1160	api-ms-win-core-com-midlproxystub-l1-1-0.NdrProxyForwardingFunction21
+NdrProxyForwardingFunction22	@1161	api-ms-win-core-com-midlproxystub-l1-1-0.NdrProxyForwardingFunction22
+NdrProxyForwardingFunction23	@1162	api-ms-win-core-com-midlproxystub-l1-1-0.NdrProxyForwardingFunction23
+NdrProxyForwardingFunction24	@1163	api-ms-win-core-com-midlproxystub-l1-1-0.NdrProxyForwardingFunction24
+NdrProxyForwardingFunction25	@1164	api-ms-win-core-com-midlproxystub-l1-1-0.NdrProxyForwardingFunction25
+NdrProxyForwardingFunction26	@1165	api-ms-win-core-com-midlproxystub-l1-1-0.NdrProxyForwardingFunction26
+NdrProxyForwardingFunction27	@1166	api-ms-win-core-com-midlproxystub-l1-1-0.NdrProxyForwardingFunction27
+NdrProxyForwardingFunction28	@1167	api-ms-win-core-com-midlproxystub-l1-1-0.NdrProxyForwardingFunction28
+NdrProxyForwardingFunction29	@1168	api-ms-win-core-com-midlproxystub-l1-1-0.NdrProxyForwardingFunction29
+NdrProxyForwardingFunction3	@1169	api-ms-win-core-com-midlproxystub-l1-1-0.NdrProxyForwardingFunction3
+NdrProxyForwardingFunction30	@1170	api-ms-win-core-com-midlproxystub-l1-1-0.NdrProxyForwardingFunction30
+NdrProxyForwardingFunction31	@1171	api-ms-win-core-com-midlproxystub-l1-1-0.NdrProxyForwardingFunction31
+NdrProxyForwardingFunction32	@1172	api-ms-win-core-com-midlproxystub-l1-1-0.NdrProxyForwardingFunction32
+NdrProxyForwardingFunction4	@1173	api-ms-win-core-com-midlproxystub-l1-1-0.NdrProxyForwardingFunction4
+NdrProxyForwardingFunction5	@1174	api-ms-win-core-com-midlproxystub-l1-1-0.NdrProxyForwardingFunction5
+NdrProxyForwardingFunction6	@1175	api-ms-win-core-com-midlproxystub-l1-1-0.NdrProxyForwardingFunction6
+NdrProxyForwardingFunction7	@1176	api-ms-win-core-com-midlproxystub-l1-1-0.NdrProxyForwardingFunction7
+NdrProxyForwardingFunction8	@1177	api-ms-win-core-com-midlproxystub-l1-1-0.NdrProxyForwardingFunction8
+NdrProxyForwardingFunction9	@1178	api-ms-win-core-com-midlproxystub-l1-1-0.NdrProxyForwardingFunction9
+ObjectStublessClient10	@1179	api-ms-win-core-com-midlproxystub-l1-1-0.ObjectStublessClient10
+ObjectStublessClient11	@1180	api-ms-win-core-com-midlproxystub-l1-1-0.ObjectStublessClient11
+ObjectStublessClient12	@1181	api-ms-win-core-com-midlproxystub-l1-1-0.ObjectStublessClient12
+ObjectStublessClient13	@1182	api-ms-win-core-com-midlproxystub-l1-1-0.ObjectStublessClient13
+ObjectStublessClient14	@1183	api-ms-win-core-com-midlproxystub-l1-1-0.ObjectStublessClient14
+ObjectStublessClient15	@1184	api-ms-win-core-com-midlproxystub-l1-1-0.ObjectStublessClient15
+ObjectStublessClient16	@1185	api-ms-win-core-com-midlproxystub-l1-1-0.ObjectStublessClient16
+ObjectStublessClient17	@1186	api-ms-win-core-com-midlproxystub-l1-1-0.ObjectStublessClient17
+ObjectStublessClient18	@1187	api-ms-win-core-com-midlproxystub-l1-1-0.ObjectStublessClient18
+ObjectStublessClient19	@1188	api-ms-win-core-com-midlproxystub-l1-1-0.ObjectStublessClient19
+ObjectStublessClient20	@1189	api-ms-win-core-com-midlproxystub-l1-1-0.ObjectStublessClient20
+ObjectStublessClient21	@1190	api-ms-win-core-com-midlproxystub-l1-1-0.ObjectStublessClient21
+ObjectStublessClient22	@1191	api-ms-win-core-com-midlproxystub-l1-1-0.ObjectStublessClient22
+ObjectStublessClient23	@1192	api-ms-win-core-com-midlproxystub-l1-1-0.ObjectStublessClient23
+ObjectStublessClient24	@1193	api-ms-win-core-com-midlproxystub-l1-1-0.ObjectStublessClient24
+ObjectStublessClient25	@1194	api-ms-win-core-com-midlproxystub-l1-1-0.ObjectStublessClient25
+ObjectStublessClient26	@1195	api-ms-win-core-com-midlproxystub-l1-1-0.ObjectStublessClient26
+ObjectStublessClient27	@1196	api-ms-win-core-com-midlproxystub-l1-1-0.ObjectStublessClient27
+ObjectStublessClient28	@1197	api-ms-win-core-com-midlproxystub-l1-1-0.ObjectStublessClient28
+ObjectStublessClient29	@1198	api-ms-win-core-com-midlproxystub-l1-1-0.ObjectStublessClient29
+ObjectStublessClient3	@1199	api-ms-win-core-com-midlproxystub-l1-1-0.ObjectStublessClient3
+ObjectStublessClient30	@1200	api-ms-win-core-com-midlproxystub-l1-1-0.ObjectStublessClient30
+ObjectStublessClient31	@1201	api-ms-win-core-com-midlproxystub-l1-1-0.ObjectStublessClient31
+ObjectStublessClient32	@1202	api-ms-win-core-com-midlproxystub-l1-1-0.ObjectStublessClient32
+ObjectStublessClient4	@1203	api-ms-win-core-com-midlproxystub-l1-1-0.ObjectStublessClient4
+ObjectStublessClient5	@1204	api-ms-win-core-com-midlproxystub-l1-1-0.ObjectStublessClient5
+ObjectStublessClient6	@1205	api-ms-win-core-com-midlproxystub-l1-1-0.ObjectStublessClient6
+ObjectStublessClient7	@1206	api-ms-win-core-com-midlproxystub-l1-1-0.ObjectStublessClient7
+ObjectStublessClient8	@1207	api-ms-win-core-com-midlproxystub-l1-1-0.ObjectStublessClient8
+ObjectStublessClient9	@1208	api-ms-win-core-com-midlproxystub-l1-1-0.ObjectStublessClient9
+Ole32DllGetClassObject	@1209
+OleBuildVersion	@1210
+OleConvertIStorageToOLESTREAM	@1211
+OleConvertIStorageToOLESTREAMEx	@1212
+OleConvertOLESTREAMToIStorage	@1213
+OleConvertOLESTREAMToIStorage2	@1214
+OleConvertOLESTREAMToIStorageEx	@1215
+OleConvertOLESTREAMToIStorageEx2	@1216
+OleCreate	@1217
+OleCreateDefaultHandler	@1218
+OleCreateEmbeddingHelper	@1219
+OleCreateEx	@1220
+OleCreateFontIndirectExt	@1221
+OleCreateFromData	@1222
+OleCreateFromDataEx	@1223
+OleCreateFromFile	@1224
+OleCreateFromFileEx	@1225
+OleCreateLink	@1226
+OleCreateLinkEx	@1227
+OleCreateLinkFromData	@1228
+OleCreateLinkFromDataEx	@1229
+OleCreateLinkToFile	@1230
+OleCreateLinkToFileEx	@1231
+OleCreateMenuDescriptor	@1232
+OleCreatePictureIndirectExt	@1233
+OleCreatePropertyFrameIndirectExt	@1234
+OleCreateStaticFromData	@1235
+OleDestroyMenuDescriptor	@1236
+OleDoAutoConvert	@1237
+OleDraw	@1238
+OleDuplicateData	@1239
+OleFlushClipboard	@1240
+OleGetAutoConvert	@1241
+OleGetClipboard	@1242
+OleGetClipboardWithEnterpriseInfo	@1243
+OleGetIconOfClass	@1244
+OleGetIconOfFile	@1245
+OleGetPackageClipboardOwner	@802
+OleIconToCursorExt	@1246
+OleInitialize	@1247
+OleInitializeWOW	@1248
+OleIsCurrentClipboard	@1249
+OleIsRunning	@1250
+OleLoad	@1251
+OleLoadFromStream	@1252
+OleLoadPictureExt	@1253
+OleLoadPictureFileExt	@1254
+OleLoadPicturePathExt	@1255
+OleLockRunning	@1256
+OleMetafilePictFromIconAndLabel	@1257
+OleNoteObjectVisible	@1258
+OleQueryCreateFromData	@1259
+OleQueryLinkFromData	@1260
+OleRegEnumFormatEtc	@1261
+OleRegEnumVerbs	@1262
+OleRegGetMiscStatus	@1263
+OleRegGetUserType	@1264
+OleReleaseEnumVerbCache	@1265
+OleRun	@1266
+OleSave	@1267
+OleSavePictureFileExt	@1268
+OleSaveToStream	@1269
+OleSetAutoConvert	@1270
+OleSetClipboard	@1271
+OleSetContainedObject	@1272
+OleSetMenuDescriptor	@1273
+OleTranslateAccelerator	@1274
+OleTranslateColorExt	@1275
+OleUninitialize	@1276
+OpenOrCreateStream	@1277
+ProgIDFromCLSID	@1278	api-ms-win-core-com-l1-1-0.ProgIDFromCLSID
+PropStgNameToFmtId	@1279
+PropSysAllocString	@1280
+PropSysFreeString	@1281
+PropVariantChangeType	@1282
+PropVariantClear	@1283	api-ms-win-core-com-l1-1-0.PropVariantClear
+PropVariantCopy	@1284	api-ms-win-core-com-l1-1-0.PropVariantCopy
+ReadClassStg	@1285
+ReadClassStm	@1286
+ReadFmtUserTypeStg	@1287
+ReadOleStg	@1288
+ReadStorageProperties	@827
+ReadStringStream	@1289
+RegisterActiveObjectExt	@1290
+RegisterDragDrop	@1291
+ReleaseStgMedium	@1292
+RevokeActiveObjectExt	@1293
+RevokeDragDrop	@1294
+RoGetAgileReference	@1295	api-ms-win-core-com-l1-1-1.RoGetAgileReference
+SNB_UserFree	@1296
+SNB_UserFree64	@1297
+SNB_UserMarshal	@1298
+SNB_UserMarshal64	@1299
+SNB_UserSize	@1300
+SNB_UserSize64	@1301
+SNB_UserUnmarshal	@1302
+SNB_UserUnmarshal64	@1303
+STGMEDIUM_UserFree	@1304
+STGMEDIUM_UserFree64	@1305
+STGMEDIUM_UserFreeExt	@828
+STGMEDIUM_UserMarshal	@1306
+STGMEDIUM_UserMarshal64	@1307
+STGMEDIUM_UserMarshalExt	@829
+STGMEDIUM_UserSize	@1308
+STGMEDIUM_UserSize64	@1309
+STGMEDIUM_UserSizeExt	@830
+STGMEDIUM_UserUnmarshal	@1310
+STGMEDIUM_UserUnmarshal64	@1311
+STGMEDIUM_UserUnmarshalExt	@831
+SetConvertStg	@1312
+SetDocumentBitStg	@1313
+SetErrorInfo	@1314	api-ms-win-core-com-private-l1-1-1.CoSetErrorInfo
+SetOleautModule	@832
+SetWOWThunkGlobalPtr	@1315
+StdTypesGetClassObject	@833
+StdTypesRegisterServer	@834
+StgConvertPropertyToVariant	@1316
+StgConvertVariantToProperty	@1317
+StgCreateDocfile	@1318
+StgCreateDocfileOnILockBytes	@1319
+StgCreatePropSetStg	@1320
+StgCreatePropStg	@1321
+StgCreateStorageEx	@1322
+StgGetIFillLockBytesOnFile	@1323
+StgGetIFillLockBytesOnILockBytes	@1324
+StgIsStorageFile	@1325
+StgIsStorageILockBytes	@1326
+StgOpenAsyncDocfileOnIFillLockBytes	@1327
+StgOpenPropStg	@1328
+StgOpenStorage	@1329
+StgOpenStorageEx	@1330
+StgOpenStorageOnHandle	@1331
+StgOpenStorageOnILockBytes	@1332
+StgPropertyLengthAsVariant	@1333
+StgSetTimes	@1334
+StringFromCLSID	@1335	api-ms-win-core-com-l1-1-0.StringFromCLSID
+StringFromGUID2	@1336	api-ms-win-core-com-l1-1-0.StringFromGUID2
+StringFromIID	@1337	api-ms-win-core-com-l1-1-0.StringFromIID
+UpdateDCOMSettings	@1338	api-ms-win-core-com-private-l1-1-1.UpdateDCOMSettings
+UpdateProcessTracing	@1339	api-ms-win-core-com-private-l1-1-1.UpdateProcessTracing
+UtConvertDvtd16toDvtd32	@1340
+UtConvertDvtd32toDvtd16	@1341
+UtGetDvtd16Info	@1342
+UtGetDvtd32Info	@1343
+WdtpInterfacePointer_UserFree	@1344	COMBASE.WdtpInterfacePointer_UserFree
+WdtpInterfacePointer_UserFree64	@1345	COMBASE.WdtpInterfacePointer_UserFree64
+WdtpInterfacePointer_UserMarshal	@1346	COMBASE.WdtpInterfacePointer_UserMarshal
+WdtpInterfacePointer_UserMarshal64	@1347	COMBASE.WdtpInterfacePointer_UserMarshal64
+WdtpInterfacePointer_UserSize	@1348	COMBASE.WdtpInterfacePointer_UserSize
+WdtpInterfacePointer_UserSize64	@1349	COMBASE.WdtpInterfacePointer_UserSize64
+WdtpInterfacePointer_UserUnmarshal	@1350	COMBASE.WdtpInterfacePointer_UserUnmarshal
+WdtpInterfacePointer_UserUnmarshal64	@1351	COMBASE.WdtpInterfacePointer_UserUnmarshal64
+WriteClassStg	@1352
+WriteClassStm	@1353
+WriteFmtUserTypeStg	@1354
+WriteOleStg	@1355
+WriteStorageProperties	@835
+WriteStringStream	@1356

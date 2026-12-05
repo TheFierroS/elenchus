@@ -1,314 +1,314 @@
 # iphlpapi.dll's exports, from Windows 10.0.26100 (System32)
-AddIPAddress
-AllocateAndGetInterfaceInfoFromStack
-AllocateAndGetIpAddrTableFromStack
-CancelIPChangeNotify
-CancelIfTimestampConfigChange
-CancelMibChangeNotify2
-CaptureInterfaceHardwareCrossTimestamp
-CloseCompartment
-CloseGetIPPhysicalInterfaceForDestination
-ConvertCompartmentGuidToId
-ConvertCompartmentIdToGuid
-ConvertGuidToStringA
-ConvertGuidToStringW
-ConvertInterfaceAliasToLuid
-ConvertInterfaceGuidToLuid
-ConvertInterfaceIndexToLuid
-ConvertInterfaceLuidToAlias
-ConvertInterfaceLuidToGuid
-ConvertInterfaceLuidToIndex
-ConvertInterfaceLuidToNameA
-ConvertInterfaceLuidToNameW
-ConvertInterfaceNameToLuidA
-ConvertInterfaceNameToLuidW
-ConvertInterfacePhysicalAddressToLuid
-ConvertIpv4MaskToLength
-ConvertLengthToIpv4Mask
-ConvertRemoteInterfaceAliasToLuid
-ConvertRemoteInterfaceGuidToLuid
-ConvertRemoteInterfaceIndexToLuid
-ConvertRemoteInterfaceLuidToAlias
-ConvertRemoteInterfaceLuidToGuid
-ConvertRemoteInterfaceLuidToIndex
-ConvertStringToGuidA
-ConvertStringToGuidW
-ConvertStringToInterfacePhysicalAddress
-CreateAnycastIpAddressEntry
-CreateCompartment
-CreateFlVirtualInterface
-CreateIpForwardEntry
-CreateIpForwardEntry2
-CreateIpNetEntry
-CreateIpNetEntry2
-CreatePersistentTcpPortReservation
-CreatePersistentUdpPortReservation
-CreateProxyArpEntry
-CreateSortedAddressPairs
-CreateUnicastIpAddressEntry
-DeleteAnycastIpAddressEntry
-DeleteCompartment
-DeleteFlVirtualInterface
-DeleteIPAddress
-DeleteIpForwardEntry
-DeleteIpForwardEntry2
-DeleteIpNetEntry
-DeleteIpNetEntry2
-DeletePersistentTcpPortReservation
-DeletePersistentUdpPortReservation
-DeleteProxyArpEntry
-DeleteUnicastIpAddressEntry
-DisableMediaSense
-EnableRouter
-FlushIpNetTable
-FlushIpNetTable2
-FlushIpPathTable
-FreeDnsSettings
-FreeInterfaceDnsSettings
-FreeMibTable
-GetAdapterIndex
-GetAdapterOrderMap
-GetAdaptersAddresses
-GetAdaptersInfo
-GetAnycastIpAddressEntry
-GetAnycastIpAddressTable
-GetBestInterface
-GetBestInterfaceEx
-GetBestRoute
-GetBestRoute2
-GetCurrentThreadCompartmentId
-GetCurrentThreadCompartmentScope
-GetDefaultCompartmentId
-GetDnsSettings
-GetExtendedTcpTable
-GetExtendedUdpTable
-GetFlVirtualInterface
-GetFlVirtualInterfaceTable
-GetFriendlyIfIndex
-GetIcmpStatistics
-GetIcmpStatisticsEx
-GetIfEntry
-GetIfEntry2
-GetIfEntry2Ex
-GetIfStackTable
-GetIfTable
-GetIfTable2
-GetIfTable2Ex
-GetInterfaceActiveTimestampCapabilities
-GetInterfaceCompartmentId
-GetInterfaceCurrentTimestampCapabilities
-GetInterfaceDnsSettings
-GetInterfaceHardwareTimestampCapabilities
-GetInterfaceInfo
-GetInterfaceSupportedTimestampCapabilities
-GetInvertedIfStackTable
-GetIpAddrTable
-GetIpErrorString
-GetIpForwardEntry2
-GetIpForwardTable
-GetIpForwardTable2
-GetIpInterfaceEntry
-GetIpInterfaceTable
-GetIpNetEntry2
-GetIpNetTable
-GetIpNetTable2
-GetIpNetworkConnectionBandwidthEstimates
-GetIpPathEntry
-GetIpPathTable
-GetIpStatistics
-GetIpStatisticsEx
-GetJobCompartmentId
-GetMulticastIpAddressEntry
-GetMulticastIpAddressTable
-GetNetworkConnectivityHint
-GetNetworkConnectivityHintForInterface
-GetNetworkInformation
-GetNetworkParams
-GetNumberOfInterfaces
-GetOwnerModuleFromPidAndInfo
-GetOwnerModuleFromTcp6Entry
-GetOwnerModuleFromTcpEntry
-GetOwnerModuleFromUdp6Entry
-GetOwnerModuleFromUdpEntry
-GetPerAdapterInfo
-GetPerTcp6ConnectionEStats
-GetPerTcp6ConnectionStats
-GetPerTcpConnectionEStats
-GetPerTcpConnectionStats
-GetRTTAndHopCount
-GetSessionCompartmentId
-GetTcp6Table
-GetTcp6Table2
-GetTcpStatistics
-GetTcpStatisticsEx
-GetTcpStatisticsEx2
-GetTcpTable
-GetTcpTable2
-GetTeredoPort
-GetUdp6Table
-GetUdpStatistics
-GetUdpStatisticsEx
-GetUdpStatisticsEx2
-GetUdpTable
-GetUniDirectionalAdapterInfo
-GetUnicastIpAddressEntry
-GetUnicastIpAddressTable
-GetWPAOACSupportLevel
-Icmp6CreateFile
-Icmp6ParseReplies
-Icmp6SendEcho2
-IcmpCloseHandle
-IcmpCreateFile
-IcmpParseReplies
-IcmpSendEcho
-IcmpSendEcho2
-IcmpSendEcho2Ex
-InitializeCompartmentEntry
-InitializeFlVirtualInterfaceEntry
-InitializeIpForwardEntry
-InitializeIpInterfaceEntry
-InitializeUnicastIpAddressEntry
-InternalCleanupPersistentStore
-InternalCreateAnycastIpAddressEntry
-InternalCreateIpForwardEntry
-InternalCreateIpForwardEntry2
-InternalCreateIpNetEntry
-InternalCreateIpNetEntry2
-InternalCreateOrRefIpForwardEntry2
-InternalCreateUnicastIpAddressEntry
-InternalDeleteAnycastIpAddressEntry
-InternalDeleteIpForwardEntry
-InternalDeleteIpForwardEntry2
-InternalDeleteIpNetEntry
-InternalDeleteIpNetEntry2
-InternalDeleteUnicastIpAddressEntry
-InternalFindInterfaceByAddress
-InternalGetAnycastIpAddressEntry
-InternalGetAnycastIpAddressTable
-InternalGetBoundTcp6EndpointTable
-InternalGetBoundTcpEndpointTable
-InternalGetForwardIpTable2
-InternalGetIPPhysicalInterfaceForDestination
-InternalGetIfEntry2
-InternalGetIfTable
-InternalGetIfTable2
-InternalGetIpAddrTable
-InternalGetIpForwardEntry2
-InternalGetIpForwardTable
-InternalGetIpInterfaceEntry
-InternalGetIpInterfaceTable
-InternalGetIpNetEntry2
-InternalGetIpNetTable
-InternalGetIpNetTable2
-InternalGetMulticastIpAddressEntry
-InternalGetMulticastIpAddressTable
-InternalGetRtcSlotInformation
-InternalGetTcp6Table2
-InternalGetTcp6TableWithOwnerModule
-InternalGetTcp6TableWithOwnerPid
-InternalGetTcpDynamicPortRange
-InternalGetTcpTable
-InternalGetTcpTable2
-InternalGetTcpTableEx
-InternalGetTcpTableWithOwnerModule
-InternalGetTcpTableWithOwnerPid
-InternalGetTunnelPhysicalAdapter
-InternalGetUdp6Table2
-InternalGetUdp6TableWithOwnerModule
-InternalGetUdp6TableWithOwnerPid
-InternalGetUdpDynamicPortRange
-InternalGetUdpTable
-InternalGetUdpTable2
-InternalGetUdpTableEx
-InternalGetUdpTableWithOwnerModule
-InternalGetUdpTableWithOwnerPid
-InternalGetUnicastIpAddressEntry
-InternalGetUnicastIpAddressTable
-InternalIcmpCreateFileEx
-InternalSetIfEntry
-InternalSetIpForwardEntry
-InternalSetIpForwardEntry2
-InternalSetIpInterfaceEntry
-InternalSetIpNetEntry
-InternalSetIpNetEntry2
-InternalSetIpStats
-InternalSetTcpDynamicPortRange
-InternalSetTcpEntry
-InternalSetTeredoPort
-InternalSetUdpDynamicPortRange
-InternalSetUnicastIpAddressEntry
-IpReleaseAddress
-IpRenewAddress
-LookupPersistentTcpPortReservation
-LookupPersistentUdpPortReservation
-NTPTimeToNTFileTime
-NTTimeToNTPTime
-NhGetGuidFromInterfaceName
-NhGetInterfaceDescriptionFromGuid
-NhGetInterfaceNameFromDeviceGuid
-NhGetInterfaceNameFromGuid
-NhpAllocateAndGetInterfaceInfoFromStack
-NotifyAddrChange
-NotifyCompartmentChange
-NotifyIfTimestampConfigChange
-NotifyIpInterfaceChange
-NotifyNetworkConnectivityHintChange
-NotifyRouteChange
-NotifyRouteChange2
-NotifyStableUnicastIpAddressTable
-NotifyTeredoPortChange
-NotifyUnicastIpAddressChange
-OpenCompartment
-ParseNetworkString
-PfAddFiltersToInterface
-PfAddGlobalFilterToInterface
-PfBindInterfaceToIPAddress
-PfBindInterfaceToIndex
-PfCreateInterface
-PfDeleteInterface
-PfDeleteLog
-PfGetInterfaceStatistics
-PfMakeLog
-PfRebindFilters
-PfRemoveFilterHandles
-PfRemoveFiltersFromInterface
-PfRemoveGlobalFilterFromInterface
-PfSetLogBuffer
-PfTestPacket
-PfUnBindInterface
-RegisterInterfaceTimestampConfigChange
-ResolveIpNetEntry2
-ResolveNeighbor
-RestoreMediaSense
-SendARP
-SetAdapterIpAddress
-SetCurrentThreadCompartmentId
-SetCurrentThreadCompartmentScope
-SetDnsSettings
-SetFlVirtualInterface
-SetIfEntry
-SetInterfaceDnsSettings
-SetIpForwardEntry
-SetIpForwardEntry2
-SetIpInterfaceEntry
-SetIpNetEntry
-SetIpNetEntry2
-SetIpStatistics
-SetIpStatisticsEx
-SetIpTTL
-SetJobCompartmentId
-SetNetworkInformation
-SetPerTcp6ConnectionEStats
-SetPerTcp6ConnectionStats
-SetPerTcpConnectionEStats
-SetPerTcpConnectionStats
-SetSessionCompartmentId
-SetTcpEntry
-SetUnicastIpAddressEntry
-UnenableRouter
-UnregisterInterfaceTimestampConfigChange
-do_echo_rep
-do_echo_req
-if_indextoname
-if_nametoindex
-register_icmp
+AddIPAddress	@1
+AllocateAndGetInterfaceInfoFromStack	@2
+AllocateAndGetIpAddrTableFromStack	@3
+CancelIPChangeNotify	@4
+CancelIfTimestampConfigChange	@5
+CancelMibChangeNotify2	@6
+CaptureInterfaceHardwareCrossTimestamp	@7
+CloseCompartment	@8
+CloseGetIPPhysicalInterfaceForDestination	@9
+ConvertCompartmentGuidToId	@10
+ConvertCompartmentIdToGuid	@11
+ConvertGuidToStringA	@12
+ConvertGuidToStringW	@13
+ConvertInterfaceAliasToLuid	@14
+ConvertInterfaceGuidToLuid	@15
+ConvertInterfaceIndexToLuid	@16
+ConvertInterfaceLuidToAlias	@17
+ConvertInterfaceLuidToGuid	@18
+ConvertInterfaceLuidToIndex	@19
+ConvertInterfaceLuidToNameA	@20
+ConvertInterfaceLuidToNameW	@21
+ConvertInterfaceNameToLuidA	@22
+ConvertInterfaceNameToLuidW	@23
+ConvertInterfacePhysicalAddressToLuid	@24
+ConvertIpv4MaskToLength	@25
+ConvertLengthToIpv4Mask	@26
+ConvertRemoteInterfaceAliasToLuid	@27
+ConvertRemoteInterfaceGuidToLuid	@28
+ConvertRemoteInterfaceIndexToLuid	@29
+ConvertRemoteInterfaceLuidToAlias	@30
+ConvertRemoteInterfaceLuidToGuid	@31
+ConvertRemoteInterfaceLuidToIndex	@32
+ConvertStringToGuidA	@33
+ConvertStringToGuidW	@34
+ConvertStringToInterfacePhysicalAddress	@35
+CreateAnycastIpAddressEntry	@36
+CreateCompartment	@37
+CreateFlVirtualInterface	@38
+CreateIpForwardEntry	@39
+CreateIpForwardEntry2	@40
+CreateIpNetEntry	@41
+CreateIpNetEntry2	@42
+CreatePersistentTcpPortReservation	@43
+CreatePersistentUdpPortReservation	@44
+CreateProxyArpEntry	@45
+CreateSortedAddressPairs	@46
+CreateUnicastIpAddressEntry	@47
+DeleteAnycastIpAddressEntry	@48
+DeleteCompartment	@49
+DeleteFlVirtualInterface	@50
+DeleteIPAddress	@51
+DeleteIpForwardEntry	@52
+DeleteIpForwardEntry2	@53
+DeleteIpNetEntry	@54
+DeleteIpNetEntry2	@55
+DeletePersistentTcpPortReservation	@56
+DeletePersistentUdpPortReservation	@57
+DeleteProxyArpEntry	@58
+DeleteUnicastIpAddressEntry	@59
+DisableMediaSense	@60
+EnableRouter	@61
+FlushIpNetTable	@62
+FlushIpNetTable2	@63
+FlushIpPathTable	@64
+FreeDnsSettings	@65
+FreeInterfaceDnsSettings	@66
+FreeMibTable	@67
+GetAdapterIndex	@68
+GetAdapterOrderMap	@69
+GetAdaptersAddresses	@70
+GetAdaptersInfo	@71
+GetAnycastIpAddressEntry	@72
+GetAnycastIpAddressTable	@73
+GetBestInterface	@74
+GetBestInterfaceEx	@75
+GetBestRoute	@76
+GetBestRoute2	@77
+GetCurrentThreadCompartmentId	@78
+GetCurrentThreadCompartmentScope	@79
+GetDefaultCompartmentId	@80
+GetDnsSettings	@81
+GetExtendedTcpTable	@82
+GetExtendedUdpTable	@83
+GetFlVirtualInterface	@84
+GetFlVirtualInterfaceTable	@85
+GetFriendlyIfIndex	@86
+GetIcmpStatistics	@87
+GetIcmpStatisticsEx	@88
+GetIfEntry	@89
+GetIfEntry2	@90
+GetIfEntry2Ex	@91
+GetIfStackTable	@92
+GetIfTable	@93
+GetIfTable2	@94
+GetIfTable2Ex	@95
+GetInterfaceActiveTimestampCapabilities	@96
+GetInterfaceCompartmentId	@97
+GetInterfaceCurrentTimestampCapabilities	@98
+GetInterfaceDnsSettings	@99
+GetInterfaceHardwareTimestampCapabilities	@100
+GetInterfaceInfo	@101
+GetInterfaceSupportedTimestampCapabilities	@102
+GetInvertedIfStackTable	@103
+GetIpAddrTable	@104
+GetIpErrorString	@105
+GetIpForwardEntry2	@106
+GetIpForwardTable	@107
+GetIpForwardTable2	@108
+GetIpInterfaceEntry	@109
+GetIpInterfaceTable	@110
+GetIpNetEntry2	@111
+GetIpNetTable	@112
+GetIpNetTable2	@113
+GetIpNetworkConnectionBandwidthEstimates	@114
+GetIpPathEntry	@115
+GetIpPathTable	@116
+GetIpStatistics	@117
+GetIpStatisticsEx	@118
+GetJobCompartmentId	@119
+GetMulticastIpAddressEntry	@120
+GetMulticastIpAddressTable	@121
+GetNetworkConnectivityHint	@122
+GetNetworkConnectivityHintForInterface	@123
+GetNetworkInformation	@124
+GetNetworkParams	@125
+GetNumberOfInterfaces	@126
+GetOwnerModuleFromPidAndInfo	@127
+GetOwnerModuleFromTcp6Entry	@128
+GetOwnerModuleFromTcpEntry	@129
+GetOwnerModuleFromUdp6Entry	@130
+GetOwnerModuleFromUdpEntry	@131
+GetPerAdapterInfo	@132
+GetPerTcp6ConnectionEStats	@133
+GetPerTcp6ConnectionStats	@134
+GetPerTcpConnectionEStats	@135
+GetPerTcpConnectionStats	@136
+GetRTTAndHopCount	@137
+GetSessionCompartmentId	@138
+GetTcp6Table	@139
+GetTcp6Table2	@140
+GetTcpStatistics	@141
+GetTcpStatisticsEx	@142
+GetTcpStatisticsEx2	@143
+GetTcpTable	@144
+GetTcpTable2	@145
+GetTeredoPort	@146
+GetUdp6Table	@147
+GetUdpStatistics	@148
+GetUdpStatisticsEx	@149
+GetUdpStatisticsEx2	@150
+GetUdpTable	@151
+GetUniDirectionalAdapterInfo	@152
+GetUnicastIpAddressEntry	@153
+GetUnicastIpAddressTable	@154
+GetWPAOACSupportLevel	@155
+Icmp6CreateFile	@156
+Icmp6ParseReplies	@157
+Icmp6SendEcho2	@158
+IcmpCloseHandle	@159
+IcmpCreateFile	@160
+IcmpParseReplies	@161
+IcmpSendEcho	@162
+IcmpSendEcho2	@163
+IcmpSendEcho2Ex	@164
+InitializeCompartmentEntry	@165
+InitializeFlVirtualInterfaceEntry	@166
+InitializeIpForwardEntry	@167
+InitializeIpInterfaceEntry	@168
+InitializeUnicastIpAddressEntry	@169
+InternalCleanupPersistentStore	@170
+InternalCreateAnycastIpAddressEntry	@171
+InternalCreateIpForwardEntry	@172
+InternalCreateIpForwardEntry2	@173
+InternalCreateIpNetEntry	@174
+InternalCreateIpNetEntry2	@175
+InternalCreateOrRefIpForwardEntry2	@176
+InternalCreateUnicastIpAddressEntry	@177
+InternalDeleteAnycastIpAddressEntry	@178
+InternalDeleteIpForwardEntry	@179
+InternalDeleteIpForwardEntry2	@180
+InternalDeleteIpNetEntry	@181
+InternalDeleteIpNetEntry2	@182
+InternalDeleteUnicastIpAddressEntry	@183
+InternalFindInterfaceByAddress	@184
+InternalGetAnycastIpAddressEntry	@185
+InternalGetAnycastIpAddressTable	@186
+InternalGetBoundTcp6EndpointTable	@187
+InternalGetBoundTcpEndpointTable	@188
+InternalGetForwardIpTable2	@189
+InternalGetIPPhysicalInterfaceForDestination	@190
+InternalGetIfEntry2	@191
+InternalGetIfTable	@192
+InternalGetIfTable2	@193
+InternalGetIpAddrTable	@194
+InternalGetIpForwardEntry2	@195
+InternalGetIpForwardTable	@196
+InternalGetIpInterfaceEntry	@197
+InternalGetIpInterfaceTable	@198
+InternalGetIpNetEntry2	@199
+InternalGetIpNetTable	@200
+InternalGetIpNetTable2	@201
+InternalGetMulticastIpAddressEntry	@202
+InternalGetMulticastIpAddressTable	@203
+InternalGetRtcSlotInformation	@204
+InternalGetTcp6Table2	@205
+InternalGetTcp6TableWithOwnerModule	@206
+InternalGetTcp6TableWithOwnerPid	@207
+InternalGetTcpDynamicPortRange	@208
+InternalGetTcpTable	@209
+InternalGetTcpTable2	@210
+InternalGetTcpTableEx	@211
+InternalGetTcpTableWithOwnerModule	@212
+InternalGetTcpTableWithOwnerPid	@213
+InternalGetTunnelPhysicalAdapter	@214
+InternalGetUdp6Table2	@215
+InternalGetUdp6TableWithOwnerModule	@216
+InternalGetUdp6TableWithOwnerPid	@217
+InternalGetUdpDynamicPortRange	@218
+InternalGetUdpTable	@219
+InternalGetUdpTable2	@220
+InternalGetUdpTableEx	@221
+InternalGetUdpTableWithOwnerModule	@222
+InternalGetUdpTableWithOwnerPid	@223
+InternalGetUnicastIpAddressEntry	@224
+InternalGetUnicastIpAddressTable	@225
+InternalIcmpCreateFileEx	@226
+InternalSetIfEntry	@227
+InternalSetIpForwardEntry	@228
+InternalSetIpForwardEntry2	@229
+InternalSetIpInterfaceEntry	@230
+InternalSetIpNetEntry	@231
+InternalSetIpNetEntry2	@232
+InternalSetIpStats	@233
+InternalSetTcpDynamicPortRange	@234
+InternalSetTcpEntry	@235
+InternalSetTeredoPort	@236
+InternalSetUdpDynamicPortRange	@237
+InternalSetUnicastIpAddressEntry	@238
+IpReleaseAddress	@239
+IpRenewAddress	@240
+LookupPersistentTcpPortReservation	@241
+LookupPersistentUdpPortReservation	@242
+NTPTimeToNTFileTime	@243
+NTTimeToNTPTime	@244
+NhGetGuidFromInterfaceName	@245
+NhGetInterfaceDescriptionFromGuid	@246
+NhGetInterfaceNameFromDeviceGuid	@247
+NhGetInterfaceNameFromGuid	@248
+NhpAllocateAndGetInterfaceInfoFromStack	@249
+NotifyAddrChange	@250
+NotifyCompartmentChange	@251
+NotifyIfTimestampConfigChange	@252
+NotifyIpInterfaceChange	@253
+NotifyNetworkConnectivityHintChange	@254
+NotifyRouteChange	@255
+NotifyRouteChange2	@256
+NotifyStableUnicastIpAddressTable	@257
+NotifyTeredoPortChange	@258
+NotifyUnicastIpAddressChange	@259
+OpenCompartment	@260
+ParseNetworkString	@261
+PfAddFiltersToInterface	@262
+PfAddGlobalFilterToInterface	@263
+PfBindInterfaceToIPAddress	@264
+PfBindInterfaceToIndex	@265
+PfCreateInterface	@266
+PfDeleteInterface	@267
+PfDeleteLog	@268
+PfGetInterfaceStatistics	@269
+PfMakeLog	@270
+PfRebindFilters	@271
+PfRemoveFilterHandles	@272
+PfRemoveFiltersFromInterface	@273
+PfRemoveGlobalFilterFromInterface	@274
+PfSetLogBuffer	@275
+PfTestPacket	@276
+PfUnBindInterface	@277
+RegisterInterfaceTimestampConfigChange	@278
+ResolveIpNetEntry2	@279
+ResolveNeighbor	@280
+RestoreMediaSense	@281
+SendARP	@282
+SetAdapterIpAddress	@283
+SetCurrentThreadCompartmentId	@284
+SetCurrentThreadCompartmentScope	@285
+SetDnsSettings	@286
+SetFlVirtualInterface	@287
+SetIfEntry	@288
+SetInterfaceDnsSettings	@289
+SetIpForwardEntry	@290
+SetIpForwardEntry2	@291
+SetIpInterfaceEntry	@292
+SetIpNetEntry	@293
+SetIpNetEntry2	@294
+SetIpStatistics	@295
+SetIpStatisticsEx	@296
+SetIpTTL	@297
+SetJobCompartmentId	@298
+SetNetworkInformation	@299
+SetPerTcp6ConnectionEStats	@300
+SetPerTcp6ConnectionStats	@301
+SetPerTcpConnectionEStats	@302
+SetPerTcpConnectionStats	@303
+SetSessionCompartmentId	@304
+SetTcpEntry	@305
+SetUnicastIpAddressEntry	@306
+UnenableRouter	@307
+UnregisterInterfaceTimestampConfigChange	@308
+do_echo_rep	@309
+do_echo_req	@310
+if_indextoname	@311
+if_nametoindex	@312
+register_icmp	@313

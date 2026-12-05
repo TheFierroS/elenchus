@@ -1,300 +1,328 @@
 # wininet.dll's exports, from Windows 10.0.26100 (SysWOW64)
-AppCacheCheckManifest
-AppCacheCloseHandle
-AppCacheCreateAndCommitFile
-AppCacheDeleteGroup
-AppCacheDeleteIEGroup
-AppCacheDuplicateHandle
-AppCacheFinalize
-AppCacheFreeDownloadList
-AppCacheFreeGroupList
-AppCacheFreeIESpace
-AppCacheFreeSpace
-AppCacheGetDownloadList
-AppCacheGetFallbackUrl
-AppCacheGetGroupList
-AppCacheGetIEGroupList
-AppCacheGetInfo
-AppCacheGetManifestUrl
-AppCacheLookup
-CommitUrlCacheEntryA
-CommitUrlCacheEntryBinaryBlob
-CommitUrlCacheEntryW
-CreateMD5SSOHash
-CreateUrlCacheContainerA
-CreateUrlCacheContainerW
-CreateUrlCacheEntryA
-CreateUrlCacheEntryExW
-CreateUrlCacheEntryW
-CreateUrlCacheGroup
-DeleteIE3Cache
-DeleteUrlCacheContainerA
-DeleteUrlCacheContainerW
-DeleteUrlCacheEntry
-DeleteUrlCacheEntryA
-DeleteUrlCacheEntryW
-DeleteUrlCacheGroup
-DeleteWpadCacheForNetworks
-DetectAutoProxyUrl
-DispatchAPICall
-DllCanUnloadNow
-DllGetClassObject
-DllInstall
-DllRegisterServer
-DllUnregisterServer
-FindCloseUrlCache
-FindFirstUrlCacheContainerA
-FindFirstUrlCacheContainerW
-FindFirstUrlCacheEntryA
-FindFirstUrlCacheEntryExA
-FindFirstUrlCacheEntryExW
-FindFirstUrlCacheEntryW
-FindFirstUrlCacheGroup
-FindNextUrlCacheContainerA
-FindNextUrlCacheContainerW
-FindNextUrlCacheEntryA
-FindNextUrlCacheEntryExA
-FindNextUrlCacheEntryExW
-FindNextUrlCacheEntryW
-FindNextUrlCacheGroup
-ForceNexusLookup
-ForceNexusLookupExW
-FreeUrlCacheSpaceA
-FreeUrlCacheSpaceW
-FtpCommandA
-FtpCommandW
-FtpCreateDirectoryA
-FtpCreateDirectoryW
-FtpDeleteFileA
-FtpDeleteFileW
-FtpFindFirstFileA
-FtpFindFirstFileW
-FtpGetCurrentDirectoryA
-FtpGetCurrentDirectoryW
-FtpGetFileA
-FtpGetFileEx
-FtpGetFileSize
-FtpGetFileW
-FtpOpenFileA
-FtpOpenFileW
-FtpPutFileA
-FtpPutFileEx
-FtpPutFileW
-FtpRemoveDirectoryA
-FtpRemoveDirectoryW
-FtpRenameFileA
-FtpRenameFileW
-FtpSetCurrentDirectoryA
-FtpSetCurrentDirectoryW
-GetProxyDllInfo
-GetUrlCacheConfigInfoA
-GetUrlCacheConfigInfoW
-GetUrlCacheEntryBinaryBlob
-GetUrlCacheEntryInfoA
-GetUrlCacheEntryInfoExA
-GetUrlCacheEntryInfoExW
-GetUrlCacheEntryInfoW
-GetUrlCacheGroupAttributeA
-GetUrlCacheGroupAttributeW
-GetUrlCacheHeaderData
-GopherCreateLocatorA
-GopherCreateLocatorW
-GopherFindFirstFileA
-GopherFindFirstFileW
-GopherGetAttributeA
-GopherGetAttributeW
-GopherGetLocatorTypeA
-GopherGetLocatorTypeW
-GopherOpenFileA
-GopherOpenFileW
-HttpAddRequestHeadersA
-HttpAddRequestHeadersW
-HttpCheckDavCompliance
-HttpCloseDependencyHandle
-HttpDuplicateDependencyHandle
-HttpEndRequestA
-HttpEndRequestW
-HttpGetServerCredentials
-HttpGetTunnelSocket
-HttpIndicatePageLoadComplete
-HttpIsHostHstsEnabled
-HttpOpenDependencyHandle
-HttpOpenRequestA
-HttpOpenRequestW
-HttpPushClose
-HttpPushEnable
-HttpPushWait
-HttpQueryInfoA
-HttpQueryInfoW
-HttpSendRequestA
-HttpSendRequestExA
-HttpSendRequestExW
-HttpSendRequestW
-HttpWebSocketClose
-HttpWebSocketCompleteUpgrade
-HttpWebSocketQueryCloseStatus
-HttpWebSocketReceive
-HttpWebSocketSend
-HttpWebSocketShutdown
-IncrementUrlCacheHeaderData
-InternetAlgIdToStringA
-InternetAlgIdToStringW
-InternetAttemptConnect
-InternetAutodial
-InternetAutodialCallback
-InternetAutodialHangup
-InternetCanonicalizeUrlA
-InternetCanonicalizeUrlW
-InternetCheckConnectionA
-InternetCheckConnectionW
-InternetClearAllPerSiteCookieDecisions
-InternetCloseHandle
-InternetCombineUrlA
-InternetCombineUrlW
-InternetConfirmZoneCrossing
-InternetConfirmZoneCrossingA
-InternetConfirmZoneCrossingW
-InternetConnectA
-InternetConnectW
-InternetConvertUrlFromWireToWideChar
-InternetCrackUrlA
-InternetCrackUrlW
-InternetCreateUrlA
-InternetCreateUrlW
-InternetDial
-InternetDialA
-InternetDialW
-InternetEnumPerSiteCookieDecisionA
-InternetEnumPerSiteCookieDecisionW
-InternetErrorDlg
-InternetFindNextFileA
-InternetFindNextFileW
-InternetFortezzaCommand
-InternetFreeCookies
-InternetFreeProxyInfoList
-InternetGetCertByURL
-InternetGetCertByURLA
-InternetGetConnectedState
-InternetGetConnectedStateEx
-InternetGetConnectedStateExA
-InternetGetConnectedStateExW
-InternetGetCookieA
-InternetGetCookieEx2
-InternetGetCookieExA
-InternetGetCookieExW
-InternetGetCookieW
-InternetGetLastResponseInfoA
-InternetGetLastResponseInfoW
-InternetGetPerSiteCookieDecisionA
-InternetGetPerSiteCookieDecisionW
-InternetGetProxyForUrl
-InternetGetSecurityInfoByURL
-InternetGetSecurityInfoByURLA
-InternetGetSecurityInfoByURLW
-InternetGoOnline
-InternetGoOnlineA
-InternetGoOnlineW
-InternetHangUp
-InternetInitializeAutoProxyDll
-InternetLockRequestFile
-InternetOpenA
-InternetOpenUrlA
-InternetOpenUrlW
-InternetOpenW
-InternetQueryDataAvailable
-InternetQueryFortezzaStatus
-InternetQueryOptionA
-InternetQueryOptionW
-InternetReadFile
-InternetReadFileExA
-InternetReadFileExW
-InternetSecurityProtocolToStringA
-InternetSecurityProtocolToStringW
-InternetSetCookieA
-InternetSetCookieEx2
-InternetSetCookieExA
-InternetSetCookieExW
-InternetSetCookieW
-InternetSetDialState
-InternetSetDialStateA
-InternetSetDialStateW
-InternetSetFilePointer
-InternetSetOptionA
-InternetSetOptionExA
-InternetSetOptionExW
-InternetSetOptionW
-InternetSetPerSiteCookieDecisionA
-InternetSetPerSiteCookieDecisionW
-InternetSetSecureLegacyServersAppCompat
-InternetSetStatusCallback
-InternetSetStatusCallbackA
-InternetSetStatusCallbackW
-InternetShowSecurityInfoByURL
-InternetShowSecurityInfoByURLA
-InternetShowSecurityInfoByURLW
-InternetTimeFromSystemTime
-InternetTimeFromSystemTimeA
-InternetTimeFromSystemTimeW
-InternetTimeToSystemTime
-InternetTimeToSystemTimeA
-InternetTimeToSystemTimeW
-InternetUnlockRequestFile
-InternetWriteFile
-InternetWriteFileExA
-InternetWriteFileExW
-IsHostInProxyBypassList
-IsUrlCacheEntryExpiredA
-IsUrlCacheEntryExpiredW
-LoadUrlCacheContent
-ParseX509EncodedCertificateForListBoxEntry
-PrivacyGetZonePreferenceW
-PrivacySetZonePreferenceW
-ReadUrlCacheEntryStream
-ReadUrlCacheEntryStreamEx
-RegisterUrlCacheNotification
-ResumeSuspendedDownload
-RetrieveUrlCacheEntryFileA
-RetrieveUrlCacheEntryFileW
-RetrieveUrlCacheEntryStreamA
-RetrieveUrlCacheEntryStreamW
-RunOnceUrlCache
-SetUrlCacheConfigInfoA
-SetUrlCacheConfigInfoW
-SetUrlCacheEntryGroup
-SetUrlCacheEntryGroupA
-SetUrlCacheEntryGroupW
-SetUrlCacheEntryInfoA
-SetUrlCacheEntryInfoW
-SetUrlCacheGroupAttributeA
-SetUrlCacheGroupAttributeW
-SetUrlCacheHeaderData
-ShowCertificate
-ShowClientAuthCerts
-ShowSecurityInfo
-ShowX509EncodedCertificate
-UnlockUrlCacheEntryFile
-UnlockUrlCacheEntryFileA
-UnlockUrlCacheEntryFileW
-UnlockUrlCacheEntryStream
-UpdateUrlCacheContentPath
-UrlCacheCheckEntriesExist
-UrlCacheCloseEntryHandle
-UrlCacheContainerSetEntryMaximumAge
-UrlCacheCreateContainer
-UrlCacheFindFirstEntry
-UrlCacheFindNextEntry
-UrlCacheFreeEntryInfo
-UrlCacheFreeGlobalSpace
-UrlCacheGetContentPaths
-UrlCacheGetEntryInfo
-UrlCacheGetGlobalCacheSize
-UrlCacheGetGlobalLimit
-UrlCacheReadEntryStream
-UrlCacheReloadSettings
-UrlCacheRetrieveEntryFile
-UrlCacheRetrieveEntryStream
-UrlCacheServer
-UrlCacheSetGlobalLimit
-UrlCacheUpdateEntryExtraData
-UrlZonesDetach
-_GetFileExtensionFromUrl
+	@101
+	@102
+	@103
+	@104
+	@105
+	@108
+	@109
+	@110
+	@111
+	@112
+	@116
+	@117
+	@118
+	@120
+	@121
+	@122
+	@123
+	@346
+	@401
+	@402
+	@403
+	@410
+	@411
+	@413
+	@420
+	@421
+	@422
+	@423
+AppCacheCheckManifest	@106
+AppCacheCloseHandle	@107
+AppCacheCreateAndCommitFile	@113
+AppCacheDeleteGroup	@114
+AppCacheDeleteIEGroup	@115
+AppCacheDuplicateHandle	@119
+AppCacheFinalize	@124
+AppCacheFreeDownloadList	@125
+AppCacheFreeGroupList	@126
+AppCacheFreeIESpace	@127
+AppCacheFreeSpace	@128
+AppCacheGetDownloadList	@129
+AppCacheGetFallbackUrl	@130
+AppCacheGetGroupList	@131
+AppCacheGetIEGroupList	@132
+AppCacheGetInfo	@133
+AppCacheGetManifestUrl	@134
+AppCacheLookup	@135
+CommitUrlCacheEntryA	@136
+CommitUrlCacheEntryBinaryBlob	@137
+CommitUrlCacheEntryW	@138
+CreateMD5SSOHash	@139
+CreateUrlCacheContainerA	@140
+CreateUrlCacheContainerW	@141
+CreateUrlCacheEntryA	@142
+CreateUrlCacheEntryExW	@143
+CreateUrlCacheEntryW	@144
+CreateUrlCacheGroup	@145
+DeleteIE3Cache	@146
+DeleteUrlCacheContainerA	@147
+DeleteUrlCacheContainerW	@148
+DeleteUrlCacheEntry	@149
+DeleteUrlCacheEntryA	@150
+DeleteUrlCacheEntryW	@151
+DeleteUrlCacheGroup	@152
+DeleteWpadCacheForNetworks	@153
+DetectAutoProxyUrl	@154
+DispatchAPICall	@155
+DllCanUnloadNow	@156
+DllGetClassObject	@157
+DllInstall	@158
+DllRegisterServer	@159
+DllUnregisterServer	@160
+FindCloseUrlCache	@161
+FindFirstUrlCacheContainerA	@162
+FindFirstUrlCacheContainerW	@163
+FindFirstUrlCacheEntryA	@164
+FindFirstUrlCacheEntryExA	@165
+FindFirstUrlCacheEntryExW	@166
+FindFirstUrlCacheEntryW	@167
+FindFirstUrlCacheGroup	@168
+FindNextUrlCacheContainerA	@169
+FindNextUrlCacheContainerW	@170
+FindNextUrlCacheEntryA	@171
+FindNextUrlCacheEntryExA	@172
+FindNextUrlCacheEntryExW	@173
+FindNextUrlCacheEntryW	@174
+FindNextUrlCacheGroup	@175
+ForceNexusLookup	@176
+ForceNexusLookupExW	@177
+FreeUrlCacheSpaceA	@178
+FreeUrlCacheSpaceW	@179
+FtpCommandA	@180
+FtpCommandW	@181
+FtpCreateDirectoryA	@182
+FtpCreateDirectoryW	@183
+FtpDeleteFileA	@184
+FtpDeleteFileW	@185
+FtpFindFirstFileA	@186
+FtpFindFirstFileW	@187
+FtpGetCurrentDirectoryA	@188
+FtpGetCurrentDirectoryW	@189
+FtpGetFileA	@190
+FtpGetFileEx	@191
+FtpGetFileSize	@192
+FtpGetFileW	@193
+FtpOpenFileA	@194
+FtpOpenFileW	@195
+FtpPutFileA	@196
+FtpPutFileEx	@197
+FtpPutFileW	@198
+FtpRemoveDirectoryA	@199
+FtpRemoveDirectoryW	@200
+FtpRenameFileA	@201
+FtpRenameFileW	@202
+FtpSetCurrentDirectoryA	@203
+FtpSetCurrentDirectoryW	@204
+GetProxyDllInfo	@205
+GetUrlCacheConfigInfoA	@206
+GetUrlCacheConfigInfoW	@207
+GetUrlCacheEntryBinaryBlob	@208
+GetUrlCacheEntryInfoA	@209
+GetUrlCacheEntryInfoExA	@210
+GetUrlCacheEntryInfoExW	@211
+GetUrlCacheEntryInfoW	@212
+GetUrlCacheGroupAttributeA	@213
+GetUrlCacheGroupAttributeW	@214
+GetUrlCacheHeaderData	@215
+GopherCreateLocatorA	@216
+GopherCreateLocatorW	@217
+GopherFindFirstFileA	@218
+GopherFindFirstFileW	@219
+GopherGetAttributeA	@220
+GopherGetAttributeW	@221
+GopherGetLocatorTypeA	@222
+GopherGetLocatorTypeW	@223
+GopherOpenFileA	@224
+GopherOpenFileW	@225
+HttpAddRequestHeadersA	@226
+HttpAddRequestHeadersW	@227
+HttpCheckDavCompliance	@228
+HttpCloseDependencyHandle	@229
+HttpDuplicateDependencyHandle	@230
+HttpEndRequestA	@231
+HttpEndRequestW	@232
+HttpGetServerCredentials	@233
+HttpGetTunnelSocket	@234
+HttpIndicatePageLoadComplete	@235
+HttpIsHostHstsEnabled	@236
+HttpOpenDependencyHandle	@237
+HttpOpenRequestA	@238
+HttpOpenRequestW	@239
+HttpPushClose	@240
+HttpPushEnable	@241
+HttpPushWait	@242
+HttpQueryInfoA	@243
+HttpQueryInfoW	@244
+HttpSendRequestA	@245
+HttpSendRequestExA	@246
+HttpSendRequestExW	@247
+HttpSendRequestW	@248
+HttpWebSocketClose	@249
+HttpWebSocketCompleteUpgrade	@250
+HttpWebSocketQueryCloseStatus	@251
+HttpWebSocketReceive	@252
+HttpWebSocketSend	@253
+HttpWebSocketShutdown	@254
+IncrementUrlCacheHeaderData	@255
+InternetAlgIdToStringA	@256
+InternetAlgIdToStringW	@257
+InternetAttemptConnect	@258
+InternetAutodial	@259
+InternetAutodialCallback	@260
+InternetAutodialHangup	@261
+InternetCanonicalizeUrlA	@262
+InternetCanonicalizeUrlW	@263
+InternetCheckConnectionA	@264
+InternetCheckConnectionW	@265
+InternetClearAllPerSiteCookieDecisions	@266
+InternetCloseHandle	@267
+InternetCombineUrlA	@268
+InternetCombineUrlW	@269
+InternetConfirmZoneCrossing	@270
+InternetConfirmZoneCrossingA	@271
+InternetConfirmZoneCrossingW	@272
+InternetConnectA	@273
+InternetConnectW	@274
+InternetConvertUrlFromWireToWideChar	@275
+InternetCrackUrlA	@276
+InternetCrackUrlW	@277
+InternetCreateUrlA	@278
+InternetCreateUrlW	@279
+InternetDial	@280
+InternetDialA	@281
+InternetDialW	@282
+InternetEnumPerSiteCookieDecisionA	@283
+InternetEnumPerSiteCookieDecisionW	@284
+InternetErrorDlg	@285
+InternetFindNextFileA	@286
+InternetFindNextFileW	@287
+InternetFortezzaCommand	@288
+InternetFreeCookies	@289
+InternetFreeProxyInfoList	@290
+InternetGetCertByURL	@291
+InternetGetCertByURLA	@292
+InternetGetConnectedState	@293
+InternetGetConnectedStateEx	@294
+InternetGetConnectedStateExA	@295
+InternetGetConnectedStateExW	@296
+InternetGetCookieA	@297
+InternetGetCookieEx2	@298
+InternetGetCookieExA	@299
+InternetGetCookieExW	@300
+InternetGetCookieW	@301
+InternetGetLastResponseInfoA	@302
+InternetGetLastResponseInfoW	@303
+InternetGetPerSiteCookieDecisionA	@304
+InternetGetPerSiteCookieDecisionW	@305
+InternetGetProxyForUrl	@306
+InternetGetSecurityInfoByURL	@307
+InternetGetSecurityInfoByURLA	@308
+InternetGetSecurityInfoByURLW	@309
+InternetGoOnline	@310
+InternetGoOnlineA	@311
+InternetGoOnlineW	@312
+InternetHangUp	@313
+InternetInitializeAutoProxyDll	@314
+InternetLockRequestFile	@315
+InternetOpenA	@316
+InternetOpenUrlA	@317
+InternetOpenUrlW	@318
+InternetOpenW	@319
+InternetQueryDataAvailable	@320
+InternetQueryFortezzaStatus	@321
+InternetQueryOptionA	@322
+InternetQueryOptionW	@323
+InternetReadFile	@324
+InternetReadFileExA	@325
+InternetReadFileExW	@326
+InternetSecurityProtocolToStringA	@327
+InternetSecurityProtocolToStringW	@328
+InternetSetCookieA	@329
+InternetSetCookieEx2	@330
+InternetSetCookieExA	@331
+InternetSetCookieExW	@332
+InternetSetCookieW	@333
+InternetSetDialState	@334
+InternetSetDialStateA	@335
+InternetSetDialStateW	@336
+InternetSetFilePointer	@337
+InternetSetOptionA	@338
+InternetSetOptionExA	@339
+InternetSetOptionExW	@340
+InternetSetOptionW	@341
+InternetSetPerSiteCookieDecisionA	@342
+InternetSetPerSiteCookieDecisionW	@343
+InternetSetSecureLegacyServersAppCompat	@344
+InternetSetStatusCallback	@345
+InternetSetStatusCallbackA	@347
+InternetSetStatusCallbackW	@348
+InternetShowSecurityInfoByURL	@349
+InternetShowSecurityInfoByURLA	@350
+InternetShowSecurityInfoByURLW	@351
+InternetTimeFromSystemTime	@352
+InternetTimeFromSystemTimeA	@353
+InternetTimeFromSystemTimeW	@354
+InternetTimeToSystemTime	@355
+InternetTimeToSystemTimeA	@356
+InternetTimeToSystemTimeW	@357
+InternetUnlockRequestFile	@358
+InternetWriteFile	@359
+InternetWriteFileExA	@360
+InternetWriteFileExW	@361
+IsHostInProxyBypassList	@362
+IsUrlCacheEntryExpiredA	@363
+IsUrlCacheEntryExpiredW	@364
+LoadUrlCacheContent	@365
+ParseX509EncodedCertificateForListBoxEntry	@366
+PrivacyGetZonePreferenceW	@367
+PrivacySetZonePreferenceW	@368
+ReadUrlCacheEntryStream	@369
+ReadUrlCacheEntryStreamEx	@370
+RegisterUrlCacheNotification	@371
+ResumeSuspendedDownload	@372
+RetrieveUrlCacheEntryFileA	@373
+RetrieveUrlCacheEntryFileW	@374
+RetrieveUrlCacheEntryStreamA	@375
+RetrieveUrlCacheEntryStreamW	@376
+RunOnceUrlCache	@377
+SetUrlCacheConfigInfoA	@378
+SetUrlCacheConfigInfoW	@379
+SetUrlCacheEntryGroup	@380
+SetUrlCacheEntryGroupA	@381
+SetUrlCacheEntryGroupW	@382
+SetUrlCacheEntryInfoA	@383
+SetUrlCacheEntryInfoW	@384
+SetUrlCacheGroupAttributeA	@385
+SetUrlCacheGroupAttributeW	@386
+SetUrlCacheHeaderData	@387
+ShowCertificate	@388
+ShowClientAuthCerts	@389
+ShowSecurityInfo	@390
+ShowX509EncodedCertificate	@391
+UnlockUrlCacheEntryFile	@392
+UnlockUrlCacheEntryFileA	@393
+UnlockUrlCacheEntryFileW	@394
+UnlockUrlCacheEntryStream	@395
+UpdateUrlCacheContentPath	@396
+UrlCacheCheckEntriesExist	@397
+UrlCacheCloseEntryHandle	@398
+UrlCacheContainerSetEntryMaximumAge	@399
+UrlCacheCreateContainer	@400
+UrlCacheFindFirstEntry	@404
+UrlCacheFindNextEntry	@405
+UrlCacheFreeEntryInfo	@406
+UrlCacheFreeGlobalSpace	@407
+UrlCacheGetContentPaths	@408
+UrlCacheGetEntryInfo	@409
+UrlCacheGetGlobalCacheSize	@412
+UrlCacheGetGlobalLimit	@414
+UrlCacheReadEntryStream	@415
+UrlCacheReloadSettings	@416
+UrlCacheRetrieveEntryFile	@417
+UrlCacheRetrieveEntryStream	@418
+UrlCacheServer	@419
+UrlCacheSetGlobalLimit	@424
+UrlCacheUpdateEntryExtraData	@425
+UrlZonesDetach	@426
+_GetFileExtensionFromUrl	@427

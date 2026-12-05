@@ -1,18 +1,18 @@
 # version.dll's exports, from Windows 10.0.26100 (System32)
-GetFileVersionInfoA
-GetFileVersionInfoByHandle
-GetFileVersionInfoExA
-GetFileVersionInfoExW
-GetFileVersionInfoSizeA
-GetFileVersionInfoSizeExA
-GetFileVersionInfoSizeExW
-GetFileVersionInfoSizeW
-GetFileVersionInfoW
-VerFindFileA
-VerFindFileW
-VerInstallFileA
-VerInstallFileW
-VerLanguageNameA	KERNEL32.VerLanguageNameA
-VerLanguageNameW	KERNEL32.VerLanguageNameW
-VerQueryValueA
-VerQueryValueW
+GetFileVersionInfoA	@1
+GetFileVersionInfoByHandle	@2
+GetFileVersionInfoExA	@3
+GetFileVersionInfoExW	@4
+GetFileVersionInfoSizeA	@5
+GetFileVersionInfoSizeExA	@6
+GetFileVersionInfoSizeExW	@7
+GetFileVersionInfoSizeW	@8
+GetFileVersionInfoW	@9
+VerFindFileA	@10
+VerFindFileW	@11
+VerInstallFileA	@12
+VerInstallFileW	@13
+VerLanguageNameA	@14	KERNEL32.VerLanguageNameA
+VerLanguageNameW	@15	KERNEL32.VerLanguageNameW
+VerQueryValueA	@16
+VerQueryValueW	@17

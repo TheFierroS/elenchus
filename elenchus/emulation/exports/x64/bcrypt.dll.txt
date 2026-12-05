@@ -1,61 +1,61 @@
 # bcrypt.dll's exports, from Windows 10.0.26100 (System32)
-BCryptAddContextFunction
-BCryptAddContextFunctionProvider
-BCryptCloseAlgorithmProvider
-BCryptConfigureContext
-BCryptConfigureContextFunction
-BCryptCreateContext
-BCryptCreateHash
-BCryptCreateMultiHash
-BCryptDecapsulate
-BCryptDecrypt
-BCryptDeleteContext
-BCryptDeriveKey
-BCryptDeriveKeyCapi
-BCryptDeriveKeyPBKDF2
-BCryptDestroyHash
-BCryptDestroyKey
-BCryptDestroySecret
-BCryptDuplicateHash
-BCryptDuplicateKey
-BCryptEncapsulate
-BCryptEncrypt
-BCryptEnumAlgorithms
-BCryptEnumContextFunctionProviders
-BCryptEnumContextFunctions
-BCryptEnumContexts
-BCryptEnumProviders
-BCryptEnumRegisteredProviders
-BCryptExportKey
-BCryptFinalizeKeyPair
-BCryptFinishHash
-BCryptFreeBuffer
-BCryptGenRandom
-BCryptGenerateKeyPair
-BCryptGenerateSymmetricKey
-BCryptGetFipsAlgorithmMode
-BCryptGetProperty
-BCryptHash
-BCryptHashData
-BCryptImportKey
-BCryptImportKeyPair
-BCryptKeyDerivation
-BCryptOpenAlgorithmProvider
-BCryptProcessMultiOperations
-BCryptQueryContextConfiguration
-BCryptQueryContextFunctionConfiguration
-BCryptQueryContextFunctionProperty
-BCryptQueryProviderRegistration
-BCryptRegisterConfigChangeNotify
-BCryptRegisterProvider
-BCryptRemoveContextFunction
-BCryptRemoveContextFunctionProvider
-BCryptResolveProviders
-BCryptSecretAgreement
-BCryptSetAuditingInterface
-BCryptSetContextFunctionProperty
-BCryptSetProperty
-BCryptSignHash
-BCryptUnregisterConfigChangeNotify
-BCryptUnregisterProvider
-BCryptVerifySignature
+BCryptAddContextFunction	@1
+BCryptAddContextFunctionProvider	@2
+BCryptCloseAlgorithmProvider	@3
+BCryptConfigureContext	@4
+BCryptConfigureContextFunction	@5
+BCryptCreateContext	@6
+BCryptCreateHash	@7
+BCryptCreateMultiHash	@8
+BCryptDecapsulate	@9
+BCryptDecrypt	@10
+BCryptDeleteContext	@11
+BCryptDeriveKey	@12
+BCryptDeriveKeyCapi	@13
+BCryptDeriveKeyPBKDF2	@14
+BCryptDestroyHash	@15
+BCryptDestroyKey	@16
+BCryptDestroySecret	@17
+BCryptDuplicateHash	@18
+BCryptDuplicateKey	@19
+BCryptEncapsulate	@20
+BCryptEncrypt	@21
+BCryptEnumAlgorithms	@22
+BCryptEnumContextFunctionProviders	@23
+BCryptEnumContextFunctions	@24
+BCryptEnumContexts	@25
+BCryptEnumProviders	@26
+BCryptEnumRegisteredProviders	@27
+BCryptExportKey	@28
+BCryptFinalizeKeyPair	@29
+BCryptFinishHash	@30
+BCryptFreeBuffer	@31
+BCryptGenRandom	@32
+BCryptGenerateKeyPair	@33
+BCryptGenerateSymmetricKey	@34
+BCryptGetFipsAlgorithmMode	@35
+BCryptGetProperty	@36
+BCryptHash	@37
+BCryptHashData	@38
+BCryptImportKey	@39
+BCryptImportKeyPair	@40
+BCryptKeyDerivation	@41
+BCryptOpenAlgorithmProvider	@42
+BCryptProcessMultiOperations	@43
+BCryptQueryContextConfiguration	@44
+BCryptQueryContextFunctionConfiguration	@45
+BCryptQueryContextFunctionProperty	@46
+BCryptQueryProviderRegistration	@47
+BCryptRegisterConfigChangeNotify	@48
+BCryptRegisterProvider	@49
+BCryptRemoveContextFunction	@50
+BCryptRemoveContextFunctionProvider	@51
+BCryptResolveProviders	@52
+BCryptSecretAgreement	@53
+BCryptSetAuditingInterface	@54
+BCryptSetContextFunctionProperty	@55
+BCryptSetProperty	@56
+BCryptSignHash	@57
+BCryptUnregisterConfigChangeNotify	@58
+BCryptUnregisterProvider	@59
+BCryptVerifySignature	@60

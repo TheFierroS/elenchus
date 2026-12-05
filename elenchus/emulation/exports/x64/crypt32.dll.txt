@@ -1,296 +1,308 @@
 # crypt32.dll's exports, from Windows 10.0.26100 (System32)
-CertAddCRLContextToStore
-CertAddCRLLinkToStore
-CertAddCTLContextToStore
-CertAddCTLLinkToStore
-CertAddCertificateContextToStore
-CertAddCertificateLinkToStore
-CertAddEncodedCRLToStore
-CertAddEncodedCTLToStore
-CertAddEncodedCertificateToStore
-CertAddEncodedCertificateToSystemStoreA
-CertAddEncodedCertificateToSystemStoreW
-CertAddEnhancedKeyUsageIdentifier
-CertAddRefServerOcspResponse
-CertAddRefServerOcspResponseContext
-CertAddSerializedElementToStore
-CertAddStoreToCollection
-CertAlgIdToOID
-CertCloseServerOcspResponse
-CertCloseStore
-CertCompareCertificate
-CertCompareCertificateName
-CertCompareIntegerBlob
-CertComparePublicKeyInfo
-CertControlStore
-CertCreateCRLContext
-CertCreateCTLContext
-CertCreateCTLEntryFromCertificateContextProperties
-CertCreateCertificateChainEngine
-CertCreateCertificateContext
-CertCreateContext
-CertCreateSelfSignCertificate
-CertDeleteCRLFromStore
-CertDeleteCTLFromStore
-CertDeleteCertificateFromStore
-CertDuplicateCRLContext
-CertDuplicateCTLContext
-CertDuplicateCertificateChain
-CertDuplicateCertificateContext
-CertDuplicateStore
-CertEnumCRLContextProperties
-CertEnumCRLsInStore
-CertEnumCTLContextProperties
-CertEnumCTLsInStore
-CertEnumCertificateContextProperties
-CertEnumCertificatesInStore
-CertEnumPhysicalStore
-CertEnumSubjectInSortedCTL
-CertEnumSystemStore
-CertEnumSystemStoreLocation
-CertFindAttribute
-CertFindCRLInStore
-CertFindCTLInStore
-CertFindCertificateInCRL
-CertFindCertificateInStore
-CertFindChainInStore
-CertFindExtension
-CertFindRDNAttr
-CertFindSubjectInCTL
-CertFindSubjectInSortedCTL
-CertFreeCRLContext
-CertFreeCTLContext
-CertFreeCertificateChain
-CertFreeCertificateChainEngine
-CertFreeCertificateChainList
-CertFreeCertificateContext
-CertFreeServerOcspResponseContext
-CertGetCRLContextProperty
-CertGetCRLFromStore
-CertGetCTLContextProperty
-CertGetCertificateChain
-CertGetCertificateContextProperty
-CertGetEnhancedKeyUsage
-CertGetIntendedKeyUsage
-CertGetIssuerCertificateFromStore
-CertGetNameStringA
-CertGetNameStringW
-CertGetPublicKeyLength
-CertGetServerOcspResponseContext
-CertGetStoreProperty
-CertGetSubjectCertificateFromStore
-CertGetValidUsages
-CertIsRDNAttrsInCertificateName
-CertIsStrongHashToSign
-CertIsValidCRLForCertificate
-CertIsWeakHash
-CertNameToStrA
-CertNameToStrW
-CertOIDToAlgId
-CertOpenServerOcspResponse
-CertOpenStore
-CertOpenSystemStoreA
-CertOpenSystemStoreW
-CertRDNValueToStrA
-CertRDNValueToStrW
-CertRegisterPhysicalStore
-CertRegisterSystemStore
-CertRemoveEnhancedKeyUsageIdentifier
-CertRemoveStoreFromCollection
-CertResyncCertificateChainEngine
-CertRetrieveLogoOrBiometricInfo
-CertSaveStore
-CertSelectCertificateChains
-CertSerializeCRLStoreElement
-CertSerializeCTLStoreElement
-CertSerializeCertificateStoreElement
-CertSetCRLContextProperty
-CertSetCTLContextProperty
-CertSetCertificateContextPropertiesFromCTLEntry
-CertSetCertificateContextProperty
-CertSetEnhancedKeyUsage
-CertSetStoreProperty
-CertStrToNameA
-CertStrToNameW
-CertUnregisterPhysicalStore
-CertUnregisterSystemStore
-CertVerifyCRLRevocation
-CertVerifyCRLTimeValidity
-CertVerifyCTLUsage
-CertVerifyCertificateChainPolicy
-CertVerifyRevocation
-CertVerifySubjectCertificateContext
-CertVerifyTimeValidity
-CertVerifyValidityNesting
-CryptAcquireCertificatePrivateKey
-CryptBinaryToStringA
-CryptBinaryToStringW
-CryptCloseAsyncHandle
-CryptCreateAsyncHandle
-CryptCreateKeyIdentifierFromCSP
-CryptDecodeMessage
-CryptDecodeObject
-CryptDecodeObjectEx
-CryptDecryptAndVerifyMessageSignature
-CryptDecryptMessage
-CryptEncodeObject
-CryptEncodeObjectEx
-CryptEncryptMessage
-CryptEnumKeyIdentifierProperties
-CryptEnumOIDFunction
-CryptEnumOIDInfo
-CryptExportPKCS8
-CryptExportPublicKeyInfo
-CryptExportPublicKeyInfoEx
-CryptExportPublicKeyInfoFromBCryptKeyHandle
-CryptFindCertificateKeyProvInfo
-CryptFindLocalizedName
-CryptFindOIDInfo
-CryptFormatObject
-CryptFreeOIDFunctionAddress
-CryptGetAsyncParam
-CryptGetDefaultOIDDllList
-CryptGetDefaultOIDFunctionAddress
-CryptGetKeyIdentifierProperty
-CryptGetMessageCertificates
-CryptGetMessageSignerCount
-CryptGetOIDFunctionAddress
-CryptGetOIDFunctionValue
-CryptHashCertificate
-CryptHashCertificate2
-CryptHashMessage
-CryptHashPublicKeyInfo
-CryptHashToBeSigned
-CryptImportPKCS8
-CryptImportPublicKeyInfo
-CryptImportPublicKeyInfoEx
-CryptImportPublicKeyInfoEx2
-CryptInitOIDFunctionSet
-CryptInstallDefaultContext
-CryptInstallOIDFunctionAddress
-CryptLoadSip
-CryptMemAlloc
-CryptMemFree
-CryptMemRealloc
-CryptMsgCalculateEncodedLength
-CryptMsgClose
-CryptMsgControl
-CryptMsgCountersign
-CryptMsgCountersignEncoded
-CryptMsgDuplicate
-CryptMsgEncodeAndSignCTL
-CryptMsgGetAndVerifySigner
-CryptMsgGetParam
-CryptMsgOpenToDecode
-CryptMsgOpenToEncode
-CryptMsgSignCTL
-CryptMsgUpdate
-CryptMsgVerifyCountersignatureEncoded
-CryptMsgVerifyCountersignatureEncodedEx
-CryptObjectLocatorFree
-CryptObjectLocatorGet
-CryptObjectLocatorGetContent
-CryptObjectLocatorGetUpdated
-CryptObjectLocatorInitialize
-CryptObjectLocatorIsChanged
-CryptObjectLocatorRelease
-CryptProtectData
-CryptProtectMemory	DPAPI.CryptProtectMemory
-CryptQueryObject
-CryptRegisterDefaultOIDFunction
-CryptRegisterOIDFunction
-CryptRegisterOIDInfo
-CryptRetrieveTimeStamp
-CryptSIPAddProvider
-CryptSIPCreateIndirectData
-CryptSIPGetCaps
-CryptSIPGetSealedDigest
-CryptSIPGetSignedDataMsg
-CryptSIPLoad
-CryptSIPPutSignedDataMsg
-CryptSIPRemoveProvider
-CryptSIPRemoveSignedDataMsg
-CryptSIPRetrieveSubjectGuid
-CryptSIPRetrieveSubjectGuidForCatalogFile
-CryptSIPVerifyIndirectData
-CryptSetAsyncParam
-CryptSetKeyIdentifierProperty
-CryptSetOIDFunctionValue
-CryptSignAndEncodeCertificate
-CryptSignAndEncryptMessage
-CryptSignCertificate
-CryptSignMessage
-CryptSignMessageWithKey
-CryptStringToBinaryA
-CryptStringToBinaryW
-CryptUninstallDefaultContext
-CryptUnprotectData
-CryptUnprotectMemory	DPAPI.CryptUnprotectMemory
-CryptUnregisterDefaultOIDFunction
-CryptUnregisterOIDFunction
-CryptUnregisterOIDInfo
-CryptUpdateProtectedState	DPAPI.CryptUpdateProtectedState
-CryptVerifyCertificateSignature
-CryptVerifyCertificateSignatureEx
-CryptVerifyDetachedMessageHash
-CryptVerifyDetachedMessageSignature
-CryptVerifyMessageHash
-CryptVerifyMessageSignature
-CryptVerifyMessageSignatureWithKey
-CryptVerifyTimeStampSignature
-I_CertChainEngineIsDisallowedCertificate
-I_CertDiagControl
-I_CertFinishSslHandshake
-I_CertProcessSslHandshake
-I_CertProtectFunction
-I_CertSrvProtectFunction
-I_CertSyncStore
-I_CertUpdateStore
-I_CertWnfEnableFlushCache
-I_CryptAddRefLruEntry
-I_CryptAddSmartCardCertToStore
-I_CryptAllocTls
-I_CryptAllocTlsEx
-I_CryptCreateLruCache
-I_CryptCreateLruEntry
-I_CryptDetachTls
-I_CryptDisableLruOfEntries
-I_CryptEnableLruOfEntries
-I_CryptEnumMatchingLruEntries
-I_CryptFindLruEntry
-I_CryptFindLruEntryData
-I_CryptFindSmartCardCertInStore
-I_CryptFlushLruCache
-I_CryptFreeLruCache
-I_CryptFreeTls
-I_CryptGetAsn1Decoder
-I_CryptGetAsn1Encoder
-I_CryptGetDefaultCryptProv
-I_CryptGetDefaultCryptProvForEncrypt
-I_CryptGetFileVersion
-I_CryptGetLruEntryData
-I_CryptGetLruEntryIdentifier
-I_CryptGetOssGlobal
-I_CryptGetTls
-I_CryptInsertLruEntry
-I_CryptInstallAsn1Module
-I_CryptInstallOssGlobal
-I_CryptReadTrustedPublisherDWORDValueFromRegistry
-I_CryptRegisterSmartCardStore
-I_CryptReleaseLruEntry
-I_CryptRemoveLruEntry
-I_CryptSetTls
-I_CryptTouchLruEntry
-I_CryptUninstallAsn1Module
-I_CryptUninstallOssGlobal
-I_CryptUnregisterSmartCardStore
-I_CryptWalkAllLruCacheEntries
-I_PFXDecrypt
-I_PFXHMAC
-I_PFXImportCertStoreEx
-PFXExportCertStore
-PFXExportCertStore2
-PFXExportCertStoreEx
-PFXImportCertStore
-PFXIsPFXBlob
-PFXVerifyPassword
+	@1001
+	@1002
+	@1003
+	@1004
+	@1005
+	@1006
+	@1007
+	@1008
+	@1009
+	@1010
+	@1011
+	@2000
+CertAddCRLContextToStore	@1020
+CertAddCRLLinkToStore	@1021
+CertAddCTLContextToStore	@1022
+CertAddCTLLinkToStore	@1023
+CertAddCertificateContextToStore	@1024
+CertAddCertificateLinkToStore	@1025
+CertAddEncodedCRLToStore	@1026
+CertAddEncodedCTLToStore	@1027
+CertAddEncodedCertificateToStore	@1028
+CertAddEncodedCertificateToSystemStoreA	@1029
+CertAddEncodedCertificateToSystemStoreW	@1030
+CertAddEnhancedKeyUsageIdentifier	@1031
+CertAddRefServerOcspResponse	@1032
+CertAddRefServerOcspResponseContext	@1033
+CertAddSerializedElementToStore	@1034
+CertAddStoreToCollection	@1035
+CertAlgIdToOID	@1036
+CertCloseServerOcspResponse	@1037
+CertCloseStore	@1038
+CertCompareCertificate	@1039
+CertCompareCertificateName	@1040
+CertCompareIntegerBlob	@1041
+CertComparePublicKeyInfo	@1042
+CertControlStore	@1043
+CertCreateCRLContext	@1044
+CertCreateCTLContext	@1045
+CertCreateCTLEntryFromCertificateContextProperties	@1046
+CertCreateCertificateChainEngine	@1047
+CertCreateCertificateContext	@1048
+CertCreateContext	@1049
+CertCreateSelfSignCertificate	@1050
+CertDeleteCRLFromStore	@1051
+CertDeleteCTLFromStore	@1052
+CertDeleteCertificateFromStore	@1053
+CertDuplicateCRLContext	@1054
+CertDuplicateCTLContext	@1055
+CertDuplicateCertificateChain	@1056
+CertDuplicateCertificateContext	@1057
+CertDuplicateStore	@1058
+CertEnumCRLContextProperties	@1059
+CertEnumCRLsInStore	@1060
+CertEnumCTLContextProperties	@1061
+CertEnumCTLsInStore	@1062
+CertEnumCertificateContextProperties	@1063
+CertEnumCertificatesInStore	@1064
+CertEnumPhysicalStore	@1065
+CertEnumSubjectInSortedCTL	@1066
+CertEnumSystemStore	@1067
+CertEnumSystemStoreLocation	@1068
+CertFindAttribute	@1069
+CertFindCRLInStore	@1070
+CertFindCTLInStore	@1071
+CertFindCertificateInCRL	@1072
+CertFindCertificateInStore	@1073
+CertFindChainInStore	@1074
+CertFindExtension	@1075
+CertFindRDNAttr	@1076
+CertFindSubjectInCTL	@1077
+CertFindSubjectInSortedCTL	@1078
+CertFreeCRLContext	@1079
+CertFreeCTLContext	@1080
+CertFreeCertificateChain	@1081
+CertFreeCertificateChainEngine	@1082
+CertFreeCertificateChainList	@1083
+CertFreeCertificateContext	@1084
+CertFreeServerOcspResponseContext	@1085
+CertGetCRLContextProperty	@1086
+CertGetCRLFromStore	@1087
+CertGetCTLContextProperty	@1088
+CertGetCertificateChain	@1089
+CertGetCertificateContextProperty	@1090
+CertGetEnhancedKeyUsage	@1091
+CertGetIntendedKeyUsage	@1092
+CertGetIssuerCertificateFromStore	@1093
+CertGetNameStringA	@1094
+CertGetNameStringW	@1095
+CertGetPublicKeyLength	@1096
+CertGetServerOcspResponseContext	@1097
+CertGetStoreProperty	@1098
+CertGetSubjectCertificateFromStore	@1099
+CertGetValidUsages	@1100
+CertIsRDNAttrsInCertificateName	@1101
+CertIsStrongHashToSign	@1102
+CertIsValidCRLForCertificate	@1103
+CertIsWeakHash	@1104
+CertNameToStrA	@1105
+CertNameToStrW	@1106
+CertOIDToAlgId	@1107
+CertOpenServerOcspResponse	@1108
+CertOpenStore	@1109
+CertOpenSystemStoreA	@1110
+CertOpenSystemStoreW	@1111
+CertRDNValueToStrA	@1112
+CertRDNValueToStrW	@1113
+CertRegisterPhysicalStore	@1114
+CertRegisterSystemStore	@1115
+CertRemoveEnhancedKeyUsageIdentifier	@1116
+CertRemoveStoreFromCollection	@1117
+CertResyncCertificateChainEngine	@1118
+CertRetrieveLogoOrBiometricInfo	@1119
+CertSaveStore	@1120
+CertSelectCertificateChains	@1121
+CertSerializeCRLStoreElement	@1122
+CertSerializeCTLStoreElement	@1123
+CertSerializeCertificateStoreElement	@1124
+CertSetCRLContextProperty	@1125
+CertSetCTLContextProperty	@1126
+CertSetCertificateContextPropertiesFromCTLEntry	@1127
+CertSetCertificateContextProperty	@1128
+CertSetEnhancedKeyUsage	@1129
+CertSetStoreProperty	@1130
+CertStrToNameA	@1131
+CertStrToNameW	@1132
+CertUnregisterPhysicalStore	@1133
+CertUnregisterSystemStore	@1134
+CertVerifyCRLRevocation	@1135
+CertVerifyCRLTimeValidity	@1136
+CertVerifyCTLUsage	@1137
+CertVerifyCertificateChainPolicy	@1138
+CertVerifyRevocation	@1139
+CertVerifySubjectCertificateContext	@1140
+CertVerifyTimeValidity	@1141
+CertVerifyValidityNesting	@1142
+CryptAcquireCertificatePrivateKey	@1143
+CryptBinaryToStringA	@1144
+CryptBinaryToStringW	@1145
+CryptCloseAsyncHandle	@1146
+CryptCreateAsyncHandle	@1147
+CryptCreateKeyIdentifierFromCSP	@1148
+CryptDecodeMessage	@1149
+CryptDecodeObject	@1150
+CryptDecodeObjectEx	@1151
+CryptDecryptAndVerifyMessageSignature	@1152
+CryptDecryptMessage	@1153
+CryptEncodeObject	@1154
+CryptEncodeObjectEx	@1155
+CryptEncryptMessage	@1156
+CryptEnumKeyIdentifierProperties	@1157
+CryptEnumOIDFunction	@1158
+CryptEnumOIDInfo	@1159
+CryptExportPKCS8	@1160
+CryptExportPublicKeyInfo	@1161
+CryptExportPublicKeyInfoEx	@1162
+CryptExportPublicKeyInfoFromBCryptKeyHandle	@1163
+CryptFindCertificateKeyProvInfo	@1164
+CryptFindLocalizedName	@1165
+CryptFindOIDInfo	@1166
+CryptFormatObject	@1167
+CryptFreeOIDFunctionAddress	@1168
+CryptGetAsyncParam	@1169
+CryptGetDefaultOIDDllList	@1170
+CryptGetDefaultOIDFunctionAddress	@1171
+CryptGetKeyIdentifierProperty	@1172
+CryptGetMessageCertificates	@1173
+CryptGetMessageSignerCount	@1174
+CryptGetOIDFunctionAddress	@1175
+CryptGetOIDFunctionValue	@1176
+CryptHashCertificate	@1177
+CryptHashCertificate2	@1178
+CryptHashMessage	@1179
+CryptHashPublicKeyInfo	@1180
+CryptHashToBeSigned	@1181
+CryptImportPKCS8	@1182
+CryptImportPublicKeyInfo	@1183
+CryptImportPublicKeyInfoEx	@1184
+CryptImportPublicKeyInfoEx2	@1185
+CryptInitOIDFunctionSet	@1186
+CryptInstallDefaultContext	@1187
+CryptInstallOIDFunctionAddress	@1188
+CryptLoadSip	@1189
+CryptMemAlloc	@1190
+CryptMemFree	@1191
+CryptMemRealloc	@1192
+CryptMsgCalculateEncodedLength	@1193
+CryptMsgClose	@1194
+CryptMsgControl	@1195
+CryptMsgCountersign	@1196
+CryptMsgCountersignEncoded	@1197
+CryptMsgDuplicate	@1198
+CryptMsgEncodeAndSignCTL	@1199
+CryptMsgGetAndVerifySigner	@1200
+CryptMsgGetParam	@1201
+CryptMsgOpenToDecode	@1202
+CryptMsgOpenToEncode	@1203
+CryptMsgSignCTL	@1204
+CryptMsgUpdate	@1205
+CryptMsgVerifyCountersignatureEncoded	@1206
+CryptMsgVerifyCountersignatureEncodedEx	@1207
+CryptObjectLocatorFree	@1012
+CryptObjectLocatorGet	@1013
+CryptObjectLocatorGetContent	@1014
+CryptObjectLocatorGetUpdated	@1015
+CryptObjectLocatorInitialize	@1016
+CryptObjectLocatorIsChanged	@1017
+CryptObjectLocatorRelease	@1018
+CryptProtectData	@1208
+CryptProtectMemory	@1209	DPAPI.CryptProtectMemory
+CryptQueryObject	@1210
+CryptRegisterDefaultOIDFunction	@1211
+CryptRegisterOIDFunction	@1212
+CryptRegisterOIDInfo	@1213
+CryptRetrieveTimeStamp	@1214
+CryptSIPAddProvider	@1215
+CryptSIPCreateIndirectData	@1216
+CryptSIPGetCaps	@1217
+CryptSIPGetSealedDigest	@1218
+CryptSIPGetSignedDataMsg	@1219
+CryptSIPLoad	@1220
+CryptSIPPutSignedDataMsg	@1221
+CryptSIPRemoveProvider	@1222
+CryptSIPRemoveSignedDataMsg	@1223
+CryptSIPRetrieveSubjectGuid	@1224
+CryptSIPRetrieveSubjectGuidForCatalogFile	@1225
+CryptSIPVerifyIndirectData	@1226
+CryptSetAsyncParam	@1227
+CryptSetKeyIdentifierProperty	@1228
+CryptSetOIDFunctionValue	@1229
+CryptSignAndEncodeCertificate	@1230
+CryptSignAndEncryptMessage	@1231
+CryptSignCertificate	@1232
+CryptSignMessage	@1233
+CryptSignMessageWithKey	@1234
+CryptStringToBinaryA	@1235
+CryptStringToBinaryW	@1236
+CryptUninstallDefaultContext	@1237
+CryptUnprotectData	@1238
+CryptUnprotectMemory	@1239	DPAPI.CryptUnprotectMemory
+CryptUnregisterDefaultOIDFunction	@1240
+CryptUnregisterOIDFunction	@1241
+CryptUnregisterOIDInfo	@1242
+CryptUpdateProtectedState	@1243	DPAPI.CryptUpdateProtectedState
+CryptVerifyCertificateSignature	@1244
+CryptVerifyCertificateSignatureEx	@1245
+CryptVerifyDetachedMessageHash	@1246
+CryptVerifyDetachedMessageSignature	@1247
+CryptVerifyMessageHash	@1248
+CryptVerifyMessageSignature	@1249
+CryptVerifyMessageSignatureWithKey	@1250
+CryptVerifyTimeStampSignature	@1251
+I_CertChainEngineIsDisallowedCertificate	@1252
+I_CertDiagControl	@1253
+I_CertFinishSslHandshake	@1254
+I_CertProcessSslHandshake	@1255
+I_CertProtectFunction	@1256
+I_CertSrvProtectFunction	@1257
+I_CertSyncStore	@1258
+I_CertUpdateStore	@1259
+I_CertWnfEnableFlushCache	@1260
+I_CryptAddRefLruEntry	@1261
+I_CryptAddSmartCardCertToStore	@1262
+I_CryptAllocTls	@1263
+I_CryptAllocTlsEx	@1264
+I_CryptCreateLruCache	@1265
+I_CryptCreateLruEntry	@1266
+I_CryptDetachTls	@1267
+I_CryptDisableLruOfEntries	@1268
+I_CryptEnableLruOfEntries	@1269
+I_CryptEnumMatchingLruEntries	@1270
+I_CryptFindLruEntry	@1271
+I_CryptFindLruEntryData	@1272
+I_CryptFindSmartCardCertInStore	@1273
+I_CryptFlushLruCache	@1274
+I_CryptFreeLruCache	@1275
+I_CryptFreeTls	@1276
+I_CryptGetAsn1Decoder	@1277
+I_CryptGetAsn1Encoder	@1278
+I_CryptGetDefaultCryptProv	@1279
+I_CryptGetDefaultCryptProvForEncrypt	@1280
+I_CryptGetFileVersion	@1281
+I_CryptGetLruEntryData	@1282
+I_CryptGetLruEntryIdentifier	@1283
+I_CryptGetOssGlobal	@1284
+I_CryptGetTls	@1285
+I_CryptInsertLruEntry	@1286
+I_CryptInstallAsn1Module	@1287
+I_CryptInstallOssGlobal	@1288
+I_CryptReadTrustedPublisherDWORDValueFromRegistry	@1289
+I_CryptRegisterSmartCardStore	@1290
+I_CryptReleaseLruEntry	@1291
+I_CryptRemoveLruEntry	@1292
+I_CryptSetTls	@1293
+I_CryptTouchLruEntry	@1294
+I_CryptUninstallAsn1Module	@1295
+I_CryptUninstallOssGlobal	@1296
+I_CryptUnregisterSmartCardStore	@1297
+I_CryptWalkAllLruCacheEntries	@1298
+I_PFXDecrypt	@1299
+I_PFXHMAC	@1300
+I_PFXImportCertStoreEx	@1019
+PFXExportCertStore	@1301
+PFXExportCertStore2	@1302
+PFXExportCertStoreEx	@1303
+PFXImportCertStore	@1304
+PFXIsPFXBlob	@1305
+PFXVerifyPassword	@1306

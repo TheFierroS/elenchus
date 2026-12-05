@@ -1,182 +1,182 @@
 # ws2_32.dll's exports, from Windows 10.0.26100 (SysWOW64)
-FreeAddrInfoEx
-FreeAddrInfoExW
-FreeAddrInfoW
-GetAddrInfoExA
-GetAddrInfoExCancel
-GetAddrInfoExOverlappedResult
-GetAddrInfoExW
-GetAddrInfoW
-GetHostNameW
-GetNameInfoW
-InetNtopW
-InetPtonW
-ProcessSocketNotifications	mswsock.ProcessSocketNotifications
-SetAddrInfoExA
-SetAddrInfoExW
-WEP
-WPUCompleteOverlappedRequest
-WPUGetProviderPathEx
-WSAAccept
-WSAAddressToStringA
-WSAAddressToStringW
-WSAAdvertiseProvider
-WSAAsyncGetHostByAddr
-WSAAsyncGetHostByName
-WSAAsyncGetProtoByName
-WSAAsyncGetProtoByNumber
-WSAAsyncGetServByName
-WSAAsyncGetServByPort
-WSAAsyncSelect
-WSACancelAsyncRequest
-WSACancelBlockingCall
-WSACleanup
-WSACloseEvent
-WSAConnect
-WSAConnectByList
-WSAConnectByNameA
-WSAConnectByNameW
-WSACreateEvent
-WSADuplicateSocketA
-WSADuplicateSocketW
-WSAEnumNameSpaceProvidersA
-WSAEnumNameSpaceProvidersExA
-WSAEnumNameSpaceProvidersExW
-WSAEnumNameSpaceProvidersW
-WSAEnumNetworkEvents
-WSAEnumProtocolsA
-WSAEnumProtocolsW
-WSAEventSelect
-WSAGetLastError
-WSAGetOverlappedResult
-WSAGetQOSByName
-WSAGetServiceClassInfoA
-WSAGetServiceClassInfoW
-WSAGetServiceClassNameByClassIdA
-WSAGetServiceClassNameByClassIdW
-WSAHtonl
-WSAHtons
-WSAInstallServiceClassA
-WSAInstallServiceClassW
-WSAIoctl
-WSAIsBlocking
-WSAJoinLeaf
-WSALookupServiceBeginA
-WSALookupServiceBeginW
-WSALookupServiceEnd
-WSALookupServiceNextA
-WSALookupServiceNextW
-WSANSPIoctl
-WSANtohl
-WSANtohs
-WSAPoll
-WSAProviderCompleteAsyncCall
-WSAProviderConfigChange
-WSARecv
-WSARecvDisconnect
-WSARecvFrom
-WSARemoveServiceClass
-WSAResetEvent
-WSASend
-WSASendDisconnect
-WSASendMsg
-WSASendTo
-WSASetBlockingHook
-WSASetEvent
-WSASetLastError
-WSASetServiceA
-WSASetServiceW
-WSASocketA
-WSASocketW
-WSAStartup
-WSAStringToAddressA
-WSAStringToAddressW
-WSAUnadvertiseProvider
-WSAUnhookBlockingHook
-WSAWaitForMultipleEvents
-WSApSetPostRoutine
-WSCDeinstallProvider
-WSCDeinstallProviderEx
-WSCEnableNSProvider
-WSCEnumProtocols
-WSCEnumProtocolsEx
-WSCGetApplicationCategory
-WSCGetApplicationCategoryEx
-WSCGetProviderInfo
-WSCGetProviderPath
-WSCInstallNameSpace
-WSCInstallNameSpaceEx
-WSCInstallNameSpaceEx2
-WSCInstallProvider
-WSCInstallProviderAndChains
-WSCInstallProviderEx
-WSCSetApplicationCategory
-WSCSetApplicationCategoryEx
-WSCSetProviderInfo
-WSCUnInstallNameSpace
-WSCUnInstallNameSpaceEx2
-WSCUpdateProvider
-WSCUpdateProviderEx
-WSCWriteNameSpaceOrder
-WSCWriteProviderOrder
-WSCWriteProviderOrderEx
-WahCloseApcHelper
-WahCloseHandleHelper
-WahCloseNotificationHandleHelper
-WahCloseSocketHandle
-WahCloseThread
-WahCompleteRequest
-WahCreateHandleContextTable
-WahCreateNotificationHandle
-WahCreateSocketHandle
-WahDestroyHandleContextTable
-WahDisableNonIFSHandleSupport
-WahEnableNonIFSHandleSupport
-WahEnumerateHandleContexts
-WahInsertHandleContext
-WahNotifyAllProcesses
-WahOpenApcHelper
-WahOpenCurrentThread
-WahOpenHandleHelper
-WahOpenNotificationHandleHelper
-WahQueueUserApc
-WahReferenceContextByHandle
-WahRemoveHandleContext
-WahWaitForNotification
-WahWriteLSPEvent
-__WSAFDIsSet
-accept
-bind
-closesocket
-connect
-freeaddrinfo
-getaddrinfo
-gethostbyaddr
-gethostbyname
-gethostname
-getnameinfo
-getpeername
-getprotobyname
-getprotobynumber
-getservbyname
-getservbyport
-getsockname
-getsockopt
-htonl
-htons
-inet_addr
-inet_ntoa
-inet_ntop
-inet_pton
-ioctlsocket
-listen
-ntohl
-ntohs
-recv
-recvfrom
-select
-send
-sendto
-setsockopt
-shutdown
-socket
+FreeAddrInfoEx	@24
+FreeAddrInfoExW	@25
+FreeAddrInfoW	@26
+GetAddrInfoExA	@27
+GetAddrInfoExCancel	@28
+GetAddrInfoExOverlappedResult	@29
+GetAddrInfoExW	@30
+GetAddrInfoW	@31
+GetHostNameW	@32
+GetNameInfoW	@33
+InetNtopW	@34
+InetPtonW	@35
+ProcessSocketNotifications	@36	mswsock.ProcessSocketNotifications
+SetAddrInfoExA	@37
+SetAddrInfoExW	@38
+WEP	@500
+WPUCompleteOverlappedRequest	@39
+WPUGetProviderPathEx	@40
+WSAAccept	@41
+WSAAddressToStringA	@42
+WSAAddressToStringW	@43
+WSAAdvertiseProvider	@44
+WSAAsyncGetHostByAddr	@102
+WSAAsyncGetHostByName	@103
+WSAAsyncGetProtoByName	@105
+WSAAsyncGetProtoByNumber	@104
+WSAAsyncGetServByName	@107
+WSAAsyncGetServByPort	@106
+WSAAsyncSelect	@101
+WSACancelAsyncRequest	@108
+WSACancelBlockingCall	@113
+WSACleanup	@116
+WSACloseEvent	@45
+WSAConnect	@46
+WSAConnectByList	@47
+WSAConnectByNameA	@48
+WSAConnectByNameW	@49
+WSACreateEvent	@50
+WSADuplicateSocketA	@58
+WSADuplicateSocketW	@59
+WSAEnumNameSpaceProvidersA	@60
+WSAEnumNameSpaceProvidersExA	@61
+WSAEnumNameSpaceProvidersExW	@62
+WSAEnumNameSpaceProvidersW	@63
+WSAEnumNetworkEvents	@64
+WSAEnumProtocolsA	@65
+WSAEnumProtocolsW	@66
+WSAEventSelect	@67
+WSAGetLastError	@111
+WSAGetOverlappedResult	@68
+WSAGetQOSByName	@69
+WSAGetServiceClassInfoA	@70
+WSAGetServiceClassInfoW	@71
+WSAGetServiceClassNameByClassIdA	@72
+WSAGetServiceClassNameByClassIdW	@73
+WSAHtonl	@74
+WSAHtons	@75
+WSAInstallServiceClassA	@76
+WSAInstallServiceClassW	@77
+WSAIoctl	@78
+WSAIsBlocking	@114
+WSAJoinLeaf	@79
+WSALookupServiceBeginA	@80
+WSALookupServiceBeginW	@81
+WSALookupServiceEnd	@82
+WSALookupServiceNextA	@83
+WSALookupServiceNextW	@84
+WSANSPIoctl	@85
+WSANtohl	@86
+WSANtohs	@87
+WSAPoll	@88
+WSAProviderCompleteAsyncCall	@89
+WSAProviderConfigChange	@90
+WSARecv	@91
+WSARecvDisconnect	@92
+WSARecvFrom	@93
+WSARemoveServiceClass	@94
+WSAResetEvent	@95
+WSASend	@96
+WSASendDisconnect	@97
+WSASendMsg	@98
+WSASendTo	@99
+WSASetBlockingHook	@109
+WSASetEvent	@100
+WSASetLastError	@112
+WSASetServiceA	@117
+WSASetServiceW	@118
+WSASocketA	@119
+WSASocketW	@120
+WSAStartup	@115
+WSAStringToAddressA	@121
+WSAStringToAddressW	@122
+WSAUnadvertiseProvider	@123
+WSAUnhookBlockingHook	@110
+WSAWaitForMultipleEvents	@124
+WSApSetPostRoutine	@125
+WSCDeinstallProvider	@126
+WSCDeinstallProviderEx	@127
+WSCEnableNSProvider	@128
+WSCEnumProtocols	@129
+WSCEnumProtocolsEx	@130
+WSCGetApplicationCategory	@131
+WSCGetApplicationCategoryEx	@132
+WSCGetProviderInfo	@133
+WSCGetProviderPath	@134
+WSCInstallNameSpace	@135
+WSCInstallNameSpaceEx	@137
+WSCInstallNameSpaceEx2	@136
+WSCInstallProvider	@138
+WSCInstallProviderAndChains	@139
+WSCInstallProviderEx	@140
+WSCSetApplicationCategory	@141
+WSCSetApplicationCategoryEx	@142
+WSCSetProviderInfo	@143
+WSCUnInstallNameSpace	@144
+WSCUnInstallNameSpaceEx2	@145
+WSCUpdateProvider	@146
+WSCUpdateProviderEx	@147
+WSCWriteNameSpaceOrder	@148
+WSCWriteProviderOrder	@149
+WSCWriteProviderOrderEx	@150
+WahCloseApcHelper	@152
+WahCloseHandleHelper	@153
+WahCloseNotificationHandleHelper	@154
+WahCloseSocketHandle	@155
+WahCloseThread	@156
+WahCompleteRequest	@157
+WahCreateHandleContextTable	@158
+WahCreateNotificationHandle	@159
+WahCreateSocketHandle	@160
+WahDestroyHandleContextTable	@161
+WahDisableNonIFSHandleSupport	@162
+WahEnableNonIFSHandleSupport	@163
+WahEnumerateHandleContexts	@164
+WahInsertHandleContext	@165
+WahNotifyAllProcesses	@166
+WahOpenApcHelper	@167
+WahOpenCurrentThread	@168
+WahOpenHandleHelper	@169
+WahOpenNotificationHandleHelper	@170
+WahQueueUserApc	@171
+WahReferenceContextByHandle	@172
+WahRemoveHandleContext	@173
+WahWaitForNotification	@174
+WahWriteLSPEvent	@175
+__WSAFDIsSet	@151
+accept	@1
+bind	@2
+closesocket	@3
+connect	@4
+freeaddrinfo	@176
+getaddrinfo	@177
+gethostbyaddr	@51
+gethostbyname	@52
+gethostname	@57
+getnameinfo	@178
+getpeername	@5
+getprotobyname	@53
+getprotobynumber	@54
+getservbyname	@55
+getservbyport	@56
+getsockname	@6
+getsockopt	@7
+htonl	@8
+htons	@9
+inet_addr	@11
+inet_ntoa	@12
+inet_ntop	@179
+inet_pton	@180
+ioctlsocket	@10
+listen	@13
+ntohl	@14
+ntohs	@15
+recv	@16
+recvfrom	@17
+select	@18
+send	@19
+sendto	@20
+setsockopt	@21
+shutdown	@22
+socket	@23

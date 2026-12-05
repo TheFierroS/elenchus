@@ -1,854 +1,855 @@
 # advapi32.dll's exports, from Windows 10.0.26100 (System32)
-A_SHAFinal	NTDLL.A_SHAFinal
-A_SHAInit	NTDLL.A_SHAInit
-A_SHAUpdate	NTDLL.A_SHAUpdate
-AbortSystemShutdownA
-AbortSystemShutdownW
-AccessCheck
-AccessCheckAndAuditAlarmA
-AccessCheckAndAuditAlarmW
-AccessCheckByType
-AccessCheckByTypeAndAuditAlarmA
-AccessCheckByTypeAndAuditAlarmW
-AccessCheckByTypeResultList
-AccessCheckByTypeResultListAndAuditAlarmA
-AccessCheckByTypeResultListAndAuditAlarmByHandleA
-AccessCheckByTypeResultListAndAuditAlarmByHandleW
-AccessCheckByTypeResultListAndAuditAlarmW
-AddAccessAllowedAce
-AddAccessAllowedAceEx
-AddAccessAllowedObjectAce
-AddAccessDeniedAce
-AddAccessDeniedAceEx
-AddAccessDeniedObjectAce
-AddAce
-AddAuditAccessAce
-AddAuditAccessAceEx
-AddAuditAccessObjectAce
-AddConditionalAce
-AddMandatoryAce	KERNELBASE.AddMandatoryAce
-AddUsersToEncryptedFile
-AddUsersToEncryptedFileEx
-AdjustTokenGroups
-AdjustTokenPrivileges
-AllocateAndInitializeSid
-AllocateLocallyUniqueId
-AreAllAccessesGranted
-AreAnyAccessesGranted
-AuditComputeEffectivePolicyBySid
-AuditComputeEffectivePolicyByToken
-AuditEnumerateCategories
-AuditEnumeratePerUserPolicy
-AuditEnumerateSubCategories
-AuditFree
-AuditLookupCategoryGuidFromCategoryId
-AuditLookupCategoryIdFromCategoryGuid
-AuditLookupCategoryNameA
-AuditLookupCategoryNameW
-AuditLookupSubCategoryNameA
-AuditLookupSubCategoryNameW
-AuditQueryGlobalSaclA
-AuditQueryGlobalSaclW
-AuditQueryPerUserPolicy
-AuditQuerySecurity
-AuditQuerySystemPolicy
-AuditSetGlobalSaclA
-AuditSetGlobalSaclW
-AuditSetPerUserPolicy
-AuditSetSecurity
-AuditSetSystemPolicy
-BackupEventLogA
-BackupEventLogW
-BaseRegCloseKey
-BaseRegCreateKey
-BaseRegDeleteKeyEx
-BaseRegDeleteValue
-BaseRegFlushKey
-BaseRegGetVersion
-BaseRegLoadKey
-BaseRegOpenKey
-BaseRegRestoreKey
-BaseRegSaveKeyEx
-BaseRegSetKeySecurity
-BaseRegSetValue
-BaseRegUnLoadKey
-BuildExplicitAccessWithNameA
-BuildExplicitAccessWithNameW
-BuildImpersonateExplicitAccessWithNameA
-BuildImpersonateExplicitAccessWithNameW
-BuildImpersonateTrusteeA
-BuildImpersonateTrusteeW
-BuildSecurityDescriptorA
-BuildSecurityDescriptorW
-BuildTrusteeWithNameA
-BuildTrusteeWithNameW
-BuildTrusteeWithObjectsAndNameA
-BuildTrusteeWithObjectsAndNameW
-BuildTrusteeWithObjectsAndSidA
-BuildTrusteeWithObjectsAndSidW
-BuildTrusteeWithSidA
-BuildTrusteeWithSidW
-CancelOverlappedAccess
-ChangeServiceConfig2A
-ChangeServiceConfig2W
-ChangeServiceConfigA
-ChangeServiceConfigW
-CheckForHiberboot
-CheckTokenMembership
-ClearEventLogA
-ClearEventLogW
-CloseCodeAuthzLevel
-CloseEncryptedFileRaw
-CloseEventLog
-CloseServiceHandle
-CloseThreadWaitChainSession
-CloseTrace
-CommandLineFromMsiDescriptor
-ComputeAccessTokenFromCodeAuthzLevel
-ControlService
-ControlServiceExA
-ControlServiceExW
-ControlTraceA
-ControlTraceW
-ConvertAccessToSecurityDescriptorA
-ConvertAccessToSecurityDescriptorW
-ConvertSDToStringSDDomainW
-ConvertSDToStringSDRootDomainA
-ConvertSDToStringSDRootDomainW
-ConvertSecurityDescriptorToAccessA
-ConvertSecurityDescriptorToAccessNamedA
-ConvertSecurityDescriptorToAccessNamedW
-ConvertSecurityDescriptorToAccessW
-ConvertSecurityDescriptorToStringSecurityDescriptorA
-ConvertSecurityDescriptorToStringSecurityDescriptorW
-ConvertSidToStringSidA
-ConvertSidToStringSidW
-ConvertStringSDToSDDomainA
-ConvertStringSDToSDDomainW
-ConvertStringSDToSDRootDomainA
-ConvertStringSDToSDRootDomainW
-ConvertStringSecurityDescriptorToSecurityDescriptorA
-ConvertStringSecurityDescriptorToSecurityDescriptorW
-ConvertStringSidToSidA
-ConvertStringSidToSidW
-ConvertToAutoInheritPrivateObjectSecurity
-CopySid
-CreateCodeAuthzLevel
-CreatePrivateObjectSecurity
-CreatePrivateObjectSecurityEx
-CreatePrivateObjectSecurityWithMultipleInheritance
-CreateProcessAsUserA
-CreateProcessAsUserW
-CreateProcessWithLogonW
-CreateProcessWithTokenW
-CreateRestrictedToken
-CreateServiceA
-CreateServiceEx
-CreateServiceW
-CreateTraceInstanceId	ntdll.EtwCreateTraceInstanceId
-CreateWellKnownSid
-CredBackupCredentials
-CredDeleteA
-CredDeleteW
-CredEncryptAndMarshalBinaryBlob
-CredEnumerateA
-CredEnumerateW
-CredFindBestCredentialA
-CredFindBestCredentialW
-CredFree
-CredGetSessionTypes
-CredGetTargetInfoA
-CredGetTargetInfoW
-CredIsMarshaledCredentialA
-CredIsMarshaledCredentialW
-CredIsProtectedA
-CredIsProtectedW
-CredMarshalCredentialA
-CredMarshalCredentialW
-CredProfileLoaded
-CredProfileLoadedEx
-CredProfileUnloaded
-CredProtectA
-CredProtectW
-CredReadA
-CredReadByTokenHandle
-CredReadDomainCredentialsA
-CredReadDomainCredentialsW
-CredReadW
-CredRenameA
-CredRenameW
-CredRestoreCredentials
-CredUnmarshalCredentialA
-CredUnmarshalCredentialW
-CredUnprotectA
-CredUnprotectW
-CredWriteA
-CredWriteDomainCredentialsA
-CredWriteDomainCredentialsW
-CredWriteW
-CredpConvertCredential
-CredpConvertOneCredentialSize
-CredpConvertTargetInfo
-CredpDecodeCredential
-CredpEncodeCredential
-CredpEncodeSecret
-CryptAcquireContextA
-CryptAcquireContextW
-CryptContextAddRef
-CryptCreateHash
-CryptDecrypt
-CryptDeriveKey
-CryptDestroyHash
-CryptDestroyKey
-CryptDuplicateHash
-CryptDuplicateKey
-CryptEncrypt
-CryptEnumProviderTypesA
-CryptEnumProviderTypesW
-CryptEnumProvidersA
-CryptEnumProvidersW
-CryptExportKey
-CryptGenKey
-CryptGenRandom
-CryptGetDefaultProviderA
-CryptGetDefaultProviderW
-CryptGetHashParam
-CryptGetKeyParam
-CryptGetProvParam
-CryptGetUserKey
-CryptHashData
-CryptHashSessionKey
-CryptImportKey
-CryptReleaseContext
-CryptSetHashParam
-CryptSetKeyParam
-CryptSetProvParam
-CryptSetProviderA
-CryptSetProviderExA
-CryptSetProviderExW
-CryptSetProviderW
-CryptSignHashA
-CryptSignHashW
-CryptVerifySignatureA
-CryptVerifySignatureW
-CveEventWrite	KERNELBASE.CveEventWrite
-DecryptFileA
-DecryptFileW
-DeleteAce
-DeleteService
-DeregisterEventSource
-DestroyPrivateObjectSecurity
-DuplicateEncryptionInfoFile
-DuplicateToken
-DuplicateTokenEx
-EnableTrace
-EnableTraceEx
-EnableTraceEx2
-EncryptFileA
-EncryptFileW
-EncryptedFileKeyInfo
-EncryptionDisable
-EnumDependentServicesA
-EnumDependentServicesW
-EnumDynamicTimeZoneInformation
-EnumServiceGroupW
-EnumServicesStatusA
-EnumServicesStatusExA
-EnumServicesStatusExW
-EnumServicesStatusW
-EnumerateTraceGuids
-EnumerateTraceGuidsEx
-EqualDomainSid
-EqualPrefixSid
-EqualSid
-EventAccessControl
-EventAccessQuery
-EventAccessRemove
-EventActivityIdControl	ntdll.EtwEventActivityIdControl
-EventEnabled	ntdll.EtwEventEnabled
-EventProviderEnabled	ntdll.EtwEventProviderEnabled
-EventRegister	ntdll.EtwEventRegister
-EventSetInformation	ntdll.EtwEventSetInformation
-EventUnregister	ntdll.EtwEventUnregister
-EventWrite	ntdll.EtwEventWrite
-EventWriteEndScenario	ntdll.EtwEventWriteEndScenario
-EventWriteEx	ntdll.EtwEventWriteEx
-EventWriteStartScenario	ntdll.EtwEventWriteStartScenario
-EventWriteString	ntdll.EtwEventWriteString
-EventWriteTransfer	ntdll.EtwEventWriteTransfer
-FileEncryptionStatusA
-FileEncryptionStatusW
-FindFirstFreeAce
-FlushEfsCache
-FlushTraceA
-FlushTraceW
-FreeEncryptedFileKeyInfo
-FreeEncryptedFileMetadata
-FreeEncryptionCertificateHashList
-FreeInheritedFromArray
-FreeSid
-GetAccessPermissionsForObjectA
-GetAccessPermissionsForObjectW
-GetAce
-GetAclInformation
-GetAuditedPermissionsFromAclA
-GetAuditedPermissionsFromAclW
-GetCurrentHwProfileA
-GetCurrentHwProfileW
-GetDynamicTimeZoneInformationEffectiveYears
-GetEffectiveRightsFromAclA
-GetEffectiveRightsFromAclW
-GetEncryptedFileMetadata
-GetEventLogInformation
-GetExplicitEntriesFromAclA
-GetExplicitEntriesFromAclW
-GetFileSecurityA
-GetFileSecurityW
-GetInformationCodeAuthzLevelW
-GetInformationCodeAuthzPolicyW
-GetInheritanceSourceA
-GetInheritanceSourceW
-GetKernelObjectSecurity
-GetLengthSid
-GetLocalManagedApplicationData
-GetLocalManagedApplications
-GetManagedApplicationCategories
-GetManagedApplications
-GetMultipleTrusteeA
-GetMultipleTrusteeOperationA
-GetMultipleTrusteeOperationW
-GetMultipleTrusteeW
-GetNamedSecurityInfoA
-GetNamedSecurityInfoExA
-GetNamedSecurityInfoExW
-GetNamedSecurityInfoW
-GetNumberOfEventLogRecords
-GetOldestEventLogRecord
-GetOverlappedAccessResults
-GetPrivateObjectSecurity
-GetSecurityDescriptorControl
-GetSecurityDescriptorDacl
-GetSecurityDescriptorGroup
-GetSecurityDescriptorLength
-GetSecurityDescriptorOwner
-GetSecurityDescriptorRMControl
-GetSecurityDescriptorSacl
-GetSecurityInfo
-GetSecurityInfoExA
-GetSecurityInfoExW
-GetServiceDisplayNameA
-GetServiceDisplayNameW
-GetServiceKeyNameA
-GetServiceKeyNameW
-GetSidIdentifierAuthority
-GetSidLengthRequired
-GetSidSubAuthority
-GetSidSubAuthorityCount
-GetStringConditionFromBinary
-GetThreadWaitChain
-GetTokenInformation
-GetTraceEnableFlags	ntdll.EtwGetTraceEnableFlags
-GetTraceEnableLevel	ntdll.EtwGetTraceEnableLevel
-GetTraceLoggerHandle	ntdll.EtwGetTraceLoggerHandle
-GetTrusteeFormA
-GetTrusteeFormW
-GetTrusteeNameA
-GetTrusteeNameW
-GetTrusteeTypeA
-GetTrusteeTypeW
-GetUserNameA
-GetUserNameW
-GetWindowsAccountDomainSid
-I_QueryTagInformation	api-ms-win-service-private-l1-1-0.I_QueryTagInformation
-I_ScGetCurrentGroupStateW
-I_ScIsSecurityProcess	api-ms-win-service-private-l1-1-0.I_ScIsSecurityProcess
-I_ScPnPGetServiceName	api-ms-win-service-private-l1-1-0.I_ScPnPGetServiceName
-I_ScQueryServiceConfig	api-ms-win-service-private-l1-1-0.I_ScQueryServiceConfig
-I_ScRegisterPreshutdownRestart	api-ms-win-service-private-l1-1-1.I_ScRegisterPreshutdownRestart
-I_ScReparseServiceDatabase
-I_ScSendPnPMessage	api-ms-win-service-private-l1-1-0.I_ScSendPnPMessage
-I_ScSendTSMessage	api-ms-win-service-private-l1-1-0.I_ScSendTSMessage
-I_ScSetServiceBitsA
-I_ScSetServiceBitsW
-I_ScValidatePnPService	api-ms-win-service-private-l1-1-0.I_ScValidatePnPService
-IdentifyCodeAuthzLevelW
-ImpersonateAnonymousToken
-ImpersonateLoggedOnUser
-ImpersonateNamedPipeClient
-ImpersonateSelf
-InitializeAcl
-InitializeSecurityDescriptor
-InitializeSid
-InitiateShutdownA
-InitiateShutdownW
-InitiateSystemShutdownA
-InitiateSystemShutdownExA
-InitiateSystemShutdownExW
-InitiateSystemShutdownW
-InstallApplication
-IsTextUnicode
-IsTokenRestricted
-IsTokenUntrusted
-IsValidAcl
-IsValidRelativeSecurityDescriptor	KERNELBASE.IsValidRelativeSecurityDescriptor
-IsValidSecurityDescriptor
-IsValidSid
-IsWellKnownSid
-LockServiceDatabase
-LogoffSecondaryUserFromSessionW
-LogonSecondaryUserIntoSessionW
-LogonUserA
-LogonUserExA
-LogonUserExExW
-LogonUserExW
-LogonUserW
-LookupAccountNameA
-LookupAccountNameW
-LookupAccountSidA
-LookupAccountSidW
-LookupPrivilegeDisplayNameA
-LookupPrivilegeDisplayNameW
-LookupPrivilegeNameA
-LookupPrivilegeNameW
-LookupPrivilegeValueA
-LookupPrivilegeValueW
-LookupSecurityDescriptorPartsA
-LookupSecurityDescriptorPartsW
-LsaAddAccountRights
-LsaAddPrivilegesToAccount
-LsaClearAuditLog
-LsaClose
-LsaConfigureAutoLogonCredentials
-LsaCreateAccount
-LsaCreateSecret
-LsaCreateTrustedDomain
-LsaCreateTrustedDomainEx
-LsaDelete
-LsaDeleteTrustedDomain
-LsaDisableUserArso
-LsaEnableUserArso
-LsaEnumerateAccountRights
-LsaEnumerateAccounts
-LsaEnumerateAccountsWithUserRight
-LsaEnumeratePrivileges
-LsaEnumeratePrivilegesOfAccount
-LsaEnumerateTrustedDomains
-LsaEnumerateTrustedDomainsEx
-LsaFreeMemory
-LsaGetAppliedCAPIDs
-LsaGetDeviceRegistrationInfo
-LsaGetQuotasForAccount
-LsaGetRemoteUserName
-LsaGetSystemAccessAccount
-LsaGetUserName
-LsaICLookupNames
-LsaICLookupNamesWithCreds
-LsaICLookupSids
-LsaICLookupSidsWithCreds
-LsaInvokeTrustScanner
-LsaIsUserArsoAllowed
-LsaIsUserArsoEnabled
-LsaLookupNames
-LsaLookupNames2
-LsaLookupPrivilegeDisplayName
-LsaLookupPrivilegeName
-LsaLookupPrivilegeValue
-LsaLookupSids
-LsaLookupSids2
-LsaManageSidNameMapping
-LsaNtStatusToWinError
-LsaOpenAccount
-LsaOpenPolicy
-LsaOpenPolicySce
-LsaOpenSecret
-LsaOpenTrustedDomain
-LsaOpenTrustedDomainByName
-LsaProfileDeleted
-LsaPurgeLocalSystemAccessTable
-LsaQueryCAPs
-LsaQueryDomainInformationPolicy
-LsaQueryForestTrustInformation
-LsaQueryForestTrustInformation2
-LsaQueryInfoTrustedDomain
-LsaQueryInformationPolicy
-LsaQueryLocalSystemAccess
-LsaQueryLocalSystemAccessAll
-LsaQuerySecret
-LsaQuerySecurityObject
-LsaQueryTrustedDomainInfo
-LsaQueryTrustedDomainInfoByName
-LsaRemoveAccountRights
-LsaRemovePrivilegesFromAccount
-LsaRetrievePrivateData
-LsaSetCAPs
-LsaSetDomainInformationPolicy
-LsaSetForestTrustInformation
-LsaSetForestTrustInformation2
-LsaSetInformationPolicy
-LsaSetInformationTrustedDomain
-LsaSetLocalSystemAccess
-LsaSetQuotasForAccount
-LsaSetSecret
-LsaSetSecurityObject
-LsaSetSystemAccessAccount
-LsaSetTrustedDomainInfoByName
-LsaSetTrustedDomainInformation
-LsaStorePrivateData
-LsaValidateProcUniqueLuid
-MD4Final	NTDLL.MD4Final
-MD4Init	NTDLL.MD4Init
-MD4Update	NTDLL.MD4Update
-MD5Final	NTDLL.MD5Final
-MD5Init	NTDLL.MD5Init
-MD5Update	NTDLL.MD5Update
-MIDL_user_free_Ext
-MSChapSrvChangePassword
-MSChapSrvChangePassword2
-MakeAbsoluteSD
-MakeAbsoluteSD2
-MakeSelfRelativeSD
-MapGenericMask
-NotifyBootConfigStatus
-NotifyChangeEventLog
-NotifyServiceStatusChange
-NotifyServiceStatusChangeA
-NotifyServiceStatusChangeW
-NpGetUserName
-ObjectCloseAuditAlarmA
-ObjectCloseAuditAlarmW
-ObjectDeleteAuditAlarmA
-ObjectDeleteAuditAlarmW
-ObjectOpenAuditAlarmA
-ObjectOpenAuditAlarmW
-ObjectPrivilegeAuditAlarmA
-ObjectPrivilegeAuditAlarmW
-OpenBackupEventLogA
-OpenBackupEventLogW
-OpenEncryptedFileRawA
-OpenEncryptedFileRawW
-OpenEventLogA
-OpenEventLogW
-OpenProcessToken
-OpenSCManagerA
-OpenSCManagerW
-OpenServiceA
-OpenServiceW
-OpenThreadToken
-OpenThreadWaitChainSession
-OpenTraceA
-OpenTraceW
-OperationEnd
-OperationStart
-PerfAddCounters
-PerfCloseQueryHandle
-PerfCreateInstance	api-ms-win-core-perfcounters-l1-2-0.PerfCreateInstance
-PerfDecrementULongCounterValue	api-ms-win-core-perfcounters-l1-2-0.PerfDecrementULongCounterValue
-PerfDecrementULongLongCounterValue	api-ms-win-core-perfcounters-l1-2-0.PerfDecrementULongLongCounterValue
-PerfDeleteCounters
-PerfDeleteInstance	api-ms-win-core-perfcounters-l1-2-0.PerfDeleteInstance
-PerfEnumerateCounterSet
-PerfEnumerateCounterSetInstances
-PerfIncrementULongCounterValue	api-ms-win-core-perfcounters-l1-2-0.PerfIncrementULongCounterValue
-PerfIncrementULongLongCounterValue	api-ms-win-core-perfcounters-l1-2-0.PerfIncrementULongLongCounterValue
-PerfOpenQueryHandle
-PerfQueryCounterData
-PerfQueryCounterInfo
-PerfQueryCounterSetRegistrationInfo
-PerfQueryInstance	api-ms-win-core-perfcounters-l1-2-0.PerfQueryInstance
-PerfRegCloseKey
-PerfRegEnumKey
-PerfRegEnumValue
-PerfRegQueryInfoKey
-PerfRegQueryValue
-PerfRegSetValue
-PerfSetCounterRefValue	api-ms-win-core-perfcounters-l1-2-0.PerfSetCounterRefValue
-PerfSetCounterSetInfo	api-ms-win-core-perfcounters-l1-2-0.PerfSetCounterSetInfo
-PerfSetULongCounterValue	api-ms-win-core-perfcounters-l1-2-0.PerfSetULongCounterValue
-PerfSetULongLongCounterValue	api-ms-win-core-perfcounters-l1-2-0.PerfSetULongLongCounterValue
-PerfStartProvider	api-ms-win-core-perfcounters-l1-2-0.PerfStartProvider
-PerfStartProviderEx	api-ms-win-core-perfcounters-l1-2-0.PerfStartProviderEx
-PerfStopProvider	api-ms-win-core-perfcounters-l1-2-0.PerfStopProvider
-PrivilegeCheck
-PrivilegedServiceAuditAlarmA
-PrivilegedServiceAuditAlarmW
-ProcessIdleTasks
-ProcessIdleTasksW
-ProcessTrace
-QueryAllTracesA
-QueryAllTracesW
-QueryLocalUserServiceName
-QueryRecoveryAgentsOnEncryptedFile
-QuerySecurityAccessMask
-QueryServiceConfig2A
-QueryServiceConfig2W
-QueryServiceConfigA
-QueryServiceConfigW
-QueryServiceDynamicInformation
-QueryServiceLockStatusA
-QueryServiceLockStatusW
-QueryServiceObjectSecurity
-QueryServiceStatus
-QueryServiceStatusEx
-QueryTraceA
-QueryTraceProcessingHandle
-QueryTraceW
-QueryUserServiceName
-QueryUserServiceNameForContext
-QueryUsersOnEncryptedFile
-ReadEncryptedFileRaw
-ReadEventLogA
-ReadEventLogW
-RegCloseKey
-RegConnectRegistryA
-RegConnectRegistryExA
-RegConnectRegistryExW
-RegConnectRegistryW
-RegCopyTreeA
-RegCopyTreeW
-RegCreateKeyA
-RegCreateKeyExA
-RegCreateKeyExW
-RegCreateKeyTransactedA
-RegCreateKeyTransactedW
-RegCreateKeyW
-RegDeleteKeyA
-RegDeleteKeyExA
-RegDeleteKeyExW
-RegDeleteKeyTransactedA
-RegDeleteKeyTransactedW
-RegDeleteKeyValueA
-RegDeleteKeyValueW
-RegDeleteKeyW
-RegDeleteTreeA
-RegDeleteTreeW
-RegDeleteValueA
-RegDeleteValueW
-RegDisablePredefinedCache
-RegDisablePredefinedCacheEx
-RegDisableReflectionKey
-RegEnableReflectionKey
-RegEnumKeyA
-RegEnumKeyExA
-RegEnumKeyExW
-RegEnumKeyW
-RegEnumValueA
-RegEnumValueW
-RegFlushKey
-RegGetKeySecurity
-RegGetValueA
-RegGetValueW
-RegLoadAppKeyA
-RegLoadAppKeyW
-RegLoadKeyA
-RegLoadKeyW
-RegLoadMUIStringA
-RegLoadMUIStringW
-RegNotifyChangeKeyValue
-RegOpenCurrentUser
-RegOpenKeyA
-RegOpenKeyExA
-RegOpenKeyExW
-RegOpenKeyTransactedA
-RegOpenKeyTransactedW
-RegOpenKeyW
-RegOpenUserClassesRoot
-RegOverridePredefKey
-RegQueryInfoKeyA
-RegQueryInfoKeyW
-RegQueryMultipleValuesA
-RegQueryMultipleValuesW
-RegQueryReflectionKey
-RegQueryValueA
-RegQueryValueExA
-RegQueryValueExW
-RegQueryValueW
-RegRenameKey
-RegReplaceKeyA
-RegReplaceKeyW
-RegRestoreKeyA
-RegRestoreKeyW
-RegSaveKeyA
-RegSaveKeyExA
-RegSaveKeyExW
-RegSaveKeyW
-RegSetKeySecurity
-RegSetKeyValueA
-RegSetKeyValueW
-RegSetValueA
-RegSetValueExA
-RegSetValueExW
-RegSetValueW
-RegUnLoadKeyA
-RegUnLoadKeyW
-RegisterEventSourceA
-RegisterEventSourceW
-RegisterIdleTask
-RegisterServiceCtrlHandlerA
-RegisterServiceCtrlHandlerExA
-RegisterServiceCtrlHandlerExW
-RegisterServiceCtrlHandlerW
-RegisterTraceGuidsA	ntdll.EtwRegisterTraceGuidsA
-RegisterTraceGuidsW	ntdll.EtwRegisterTraceGuidsW
-RegisterWaitChainCOMCallback
-RemoteRegEnumKeyWrapper
-RemoteRegEnumValueWrapper
-RemoteRegQueryInfoKeyWrapper
-RemoteRegQueryMultipleValues2Wrapper
-RemoteRegQueryMultipleValuesWrapper
-RemoteRegQueryValueWrapper
-RemoveTraceCallback	sechost.RemoveTraceCallback
-RemoveUsersFromEncryptedFile
-ReportEventA
-ReportEventW
-RevertToSelf
-SafeBaseRegGetKeySecurity
-SaferCloseLevel
-SaferComputeTokenFromLevel
-SaferCreateLevel
-SaferGetLevelInformation
-SaferGetPolicyInformation
-SaferIdentifyLevel
-SaferRecordEventLogEntry
-SaferSetLevelInformation
-SaferSetPolicyInformation
-SaferiChangeRegistryScope
-SaferiCompareTokenLevels
-SaferiIsDllAllowed
-SaferiIsExecutableFileType
-SaferiPopulateDefaultsInRegistry
-SaferiRecordEventLogEntry
-SaferiSearchMatchingHashRules
-SetAclInformation
-SetEncryptedFileMetadata
-SetEntriesInAccessListA
-SetEntriesInAccessListW
-SetEntriesInAclA
-SetEntriesInAclW
-SetEntriesInAuditListA
-SetEntriesInAuditListW
-SetFileSecurityA
-SetFileSecurityW
-SetInformationCodeAuthzLevelW
-SetInformationCodeAuthzPolicyW
-SetKernelObjectSecurity
-SetNamedSecurityInfoA
-SetNamedSecurityInfoExA
-SetNamedSecurityInfoExW
-SetNamedSecurityInfoW
-SetPrivateObjectSecurity
-SetPrivateObjectSecurityEx
-SetSecurityAccessMask
-SetSecurityDescriptorControl
-SetSecurityDescriptorDacl
-SetSecurityDescriptorGroup
-SetSecurityDescriptorOwner
-SetSecurityDescriptorRMControl
-SetSecurityDescriptorSacl
-SetSecurityInfo
-SetSecurityInfoExA
-SetSecurityInfoExW
-SetServiceBits
-SetServiceObjectSecurity
-SetServiceStatus
-SetThreadToken
-SetTokenInformation
-SetTraceCallback	sechost.SetTraceCallback
-SetUserFileEncryptionKey
-SetUserFileEncryptionKeyEx
-StartServiceA
-StartServiceCtrlDispatcherA
-StartServiceCtrlDispatcherW
-StartServiceW
-StartTraceA
-StartTraceW
-StopTraceA
-StopTraceW
-SystemFunction001	CRYPTBASE.SystemFunction001
-SystemFunction002	CRYPTBASE.SystemFunction002
-SystemFunction003	CRYPTBASE.SystemFunction003
-SystemFunction004	CRYPTBASE.SystemFunction004
-SystemFunction005	CRYPTBASE.SystemFunction005
-SystemFunction006	CRYPTSP.SystemFunction006
-SystemFunction007	CRYPTSP.SystemFunction007
-SystemFunction008	CRYPTSP.SystemFunction008
-SystemFunction009	CRYPTSP.SystemFunction009
-SystemFunction010	CRYPTSP.SystemFunction010
-SystemFunction011	CRYPTSP.SystemFunction011
-SystemFunction012	CRYPTSP.SystemFunction012
-SystemFunction013	CRYPTSP.SystemFunction013
-SystemFunction014	CRYPTSP.SystemFunction014
-SystemFunction015	CRYPTSP.SystemFunction015
-SystemFunction016	CRYPTSP.SystemFunction016
-SystemFunction017
-SystemFunction018	CRYPTSP.SystemFunction018
-SystemFunction019
-SystemFunction020	CRYPTSP.SystemFunction020
-SystemFunction021	CRYPTSP.SystemFunction021
-SystemFunction022	CRYPTSP.SystemFunction022
-SystemFunction023	CRYPTSP.SystemFunction023
-SystemFunction024	CRYPTSP.SystemFunction024
-SystemFunction025	CRYPTSP.SystemFunction025
-SystemFunction026	CRYPTSP.SystemFunction026
-SystemFunction027	CRYPTSP.SystemFunction027
-SystemFunction028	CRYPTBASE.SystemFunction028
-SystemFunction029	CRYPTBASE.SystemFunction029
-SystemFunction030	CRYPTSP.SystemFunction030
-SystemFunction031	CRYPTSP.SystemFunction031
-SystemFunction032	CRYPTSP.SystemFunction032
-SystemFunction033	CRYPTSP.SystemFunction033
-SystemFunction034	CRYPTBASE.SystemFunction034
-SystemFunction035	CRYPTSP.CheckSignatureInFile
-SystemFunction036	CRYPTBASE.SystemFunction036
-SystemFunction040	CRYPTBASE.SystemFunction040
-SystemFunction041	CRYPTBASE.SystemFunction041
-TraceEvent	ntdll.EtwLogTraceEvent
-TraceEventInstance	ntdll.EtwTraceEventInstance
-TraceMessage	ntdll.EtwTraceMessage
-TraceMessageVa	ntdll.EtwTraceMessageVa
-TraceQueryInformation	api-ms-win-eventing-controller-l1-1-0.TraceQueryInformation
-TraceSetInformation
-TreeResetNamedSecurityInfoA
-TreeResetNamedSecurityInfoW
-TreeSetNamedSecurityInfoA
-TreeSetNamedSecurityInfoW
-TrusteeAccessToObjectA
-TrusteeAccessToObjectW
-UninstallApplication
-UnlockServiceDatabase
-UnregisterIdleTask
-UnregisterTraceGuids	ntdll.EtwUnregisterTraceGuids
-UpdateTraceA
-UpdateTraceW
-UsePinForEncryptedFilesA
-UsePinForEncryptedFilesW
-WaitServiceState
-WmiCloseBlock
-WmiDevInstToInstanceNameA
-WmiDevInstToInstanceNameW
-WmiEnumerateGuids
-WmiExecuteMethodA
-WmiExecuteMethodW
-WmiFileHandleToInstanceNameA
-WmiFileHandleToInstanceNameW
-WmiFreeBuffer
-WmiMofEnumerateResourcesA
-WmiMofEnumerateResourcesW
-WmiNotificationRegistrationA
-WmiNotificationRegistrationW
-WmiOpenBlock
-WmiQueryAllDataA
-WmiQueryAllDataMultipleA
-WmiQueryAllDataMultipleW
-WmiQueryAllDataW
-WmiQueryGuidInformation
-WmiQuerySingleInstanceA
-WmiQuerySingleInstanceMultipleA
-WmiQuerySingleInstanceMultipleW
-WmiQuerySingleInstanceW
-WmiReceiveNotificationsA
-WmiReceiveNotificationsW
-WmiSetSingleInstanceA
-WmiSetSingleInstanceW
-WmiSetSingleItemA
-WmiSetSingleItemW
-WriteEncryptedFileRaw
+	@1000
+A_SHAFinal	@1002	NTDLL.A_SHAFinal
+A_SHAInit	@1003	NTDLL.A_SHAInit
+A_SHAUpdate	@1004	NTDLL.A_SHAUpdate
+AbortSystemShutdownA	@1005
+AbortSystemShutdownW	@1006
+AccessCheck	@1007
+AccessCheckAndAuditAlarmA	@1008
+AccessCheckAndAuditAlarmW	@1009
+AccessCheckByType	@1010
+AccessCheckByTypeAndAuditAlarmA	@1011
+AccessCheckByTypeAndAuditAlarmW	@1012
+AccessCheckByTypeResultList	@1013
+AccessCheckByTypeResultListAndAuditAlarmA	@1014
+AccessCheckByTypeResultListAndAuditAlarmByHandleA	@1015
+AccessCheckByTypeResultListAndAuditAlarmByHandleW	@1016
+AccessCheckByTypeResultListAndAuditAlarmW	@1017
+AddAccessAllowedAce	@1018
+AddAccessAllowedAceEx	@1019
+AddAccessAllowedObjectAce	@1020
+AddAccessDeniedAce	@1021
+AddAccessDeniedAceEx	@1022
+AddAccessDeniedObjectAce	@1023
+AddAce	@1024
+AddAuditAccessAce	@1025
+AddAuditAccessAceEx	@1026
+AddAuditAccessObjectAce	@1027
+AddConditionalAce	@1028
+AddMandatoryAce	@1029	KERNELBASE.AddMandatoryAce
+AddUsersToEncryptedFile	@1030
+AddUsersToEncryptedFileEx	@1031
+AdjustTokenGroups	@1032
+AdjustTokenPrivileges	@1033
+AllocateAndInitializeSid	@1034
+AllocateLocallyUniqueId	@1035
+AreAllAccessesGranted	@1036
+AreAnyAccessesGranted	@1037
+AuditComputeEffectivePolicyBySid	@1038
+AuditComputeEffectivePolicyByToken	@1039
+AuditEnumerateCategories	@1040
+AuditEnumeratePerUserPolicy	@1041
+AuditEnumerateSubCategories	@1042
+AuditFree	@1043
+AuditLookupCategoryGuidFromCategoryId	@1044
+AuditLookupCategoryIdFromCategoryGuid	@1045
+AuditLookupCategoryNameA	@1046
+AuditLookupCategoryNameW	@1047
+AuditLookupSubCategoryNameA	@1048
+AuditLookupSubCategoryNameW	@1049
+AuditQueryGlobalSaclA	@1050
+AuditQueryGlobalSaclW	@1051
+AuditQueryPerUserPolicy	@1052
+AuditQuerySecurity	@1053
+AuditQuerySystemPolicy	@1054
+AuditSetGlobalSaclA	@1055
+AuditSetGlobalSaclW	@1056
+AuditSetPerUserPolicy	@1057
+AuditSetSecurity	@1058
+AuditSetSystemPolicy	@1059
+BackupEventLogA	@1060
+BackupEventLogW	@1061
+BaseRegCloseKey	@1062
+BaseRegCreateKey	@1063
+BaseRegDeleteKeyEx	@1064
+BaseRegDeleteValue	@1065
+BaseRegFlushKey	@1066
+BaseRegGetVersion	@1067
+BaseRegLoadKey	@1068
+BaseRegOpenKey	@1069
+BaseRegRestoreKey	@1070
+BaseRegSaveKeyEx	@1071
+BaseRegSetKeySecurity	@1072
+BaseRegSetValue	@1073
+BaseRegUnLoadKey	@1074
+BuildExplicitAccessWithNameA	@1075
+BuildExplicitAccessWithNameW	@1076
+BuildImpersonateExplicitAccessWithNameA	@1077
+BuildImpersonateExplicitAccessWithNameW	@1078
+BuildImpersonateTrusteeA	@1079
+BuildImpersonateTrusteeW	@1080
+BuildSecurityDescriptorA	@1081
+BuildSecurityDescriptorW	@1082
+BuildTrusteeWithNameA	@1083
+BuildTrusteeWithNameW	@1084
+BuildTrusteeWithObjectsAndNameA	@1085
+BuildTrusteeWithObjectsAndNameW	@1086
+BuildTrusteeWithObjectsAndSidA	@1087
+BuildTrusteeWithObjectsAndSidW	@1088
+BuildTrusteeWithSidA	@1089
+BuildTrusteeWithSidW	@1090
+CancelOverlappedAccess	@1091
+ChangeServiceConfig2A	@1092
+ChangeServiceConfig2W	@1093
+ChangeServiceConfigA	@1094
+ChangeServiceConfigW	@1095
+CheckForHiberboot	@1096
+CheckTokenMembership	@1097
+ClearEventLogA	@1098
+ClearEventLogW	@1099
+CloseCodeAuthzLevel	@1100
+CloseEncryptedFileRaw	@1101
+CloseEventLog	@1102
+CloseServiceHandle	@1103
+CloseThreadWaitChainSession	@1104
+CloseTrace	@1105
+CommandLineFromMsiDescriptor	@1106
+ComputeAccessTokenFromCodeAuthzLevel	@1107
+ControlService	@1108
+ControlServiceExA	@1109
+ControlServiceExW	@1110
+ControlTraceA	@1111
+ControlTraceW	@1112
+ConvertAccessToSecurityDescriptorA	@1113
+ConvertAccessToSecurityDescriptorW	@1114
+ConvertSDToStringSDDomainW	@1115
+ConvertSDToStringSDRootDomainA	@1116
+ConvertSDToStringSDRootDomainW	@1117
+ConvertSecurityDescriptorToAccessA	@1118
+ConvertSecurityDescriptorToAccessNamedA	@1119
+ConvertSecurityDescriptorToAccessNamedW	@1120
+ConvertSecurityDescriptorToAccessW	@1121
+ConvertSecurityDescriptorToStringSecurityDescriptorA	@1122
+ConvertSecurityDescriptorToStringSecurityDescriptorW	@1123
+ConvertSidToStringSidA	@1124
+ConvertSidToStringSidW	@1125
+ConvertStringSDToSDDomainA	@1126
+ConvertStringSDToSDDomainW	@1127
+ConvertStringSDToSDRootDomainA	@1128
+ConvertStringSDToSDRootDomainW	@1129
+ConvertStringSecurityDescriptorToSecurityDescriptorA	@1130
+ConvertStringSecurityDescriptorToSecurityDescriptorW	@1131
+ConvertStringSidToSidA	@1132
+ConvertStringSidToSidW	@1133
+ConvertToAutoInheritPrivateObjectSecurity	@1134
+CopySid	@1135
+CreateCodeAuthzLevel	@1136
+CreatePrivateObjectSecurity	@1137
+CreatePrivateObjectSecurityEx	@1138
+CreatePrivateObjectSecurityWithMultipleInheritance	@1139
+CreateProcessAsUserA	@1140
+CreateProcessAsUserW	@1141
+CreateProcessWithLogonW	@1142
+CreateProcessWithTokenW	@1143
+CreateRestrictedToken	@1144
+CreateServiceA	@1145
+CreateServiceEx	@1146
+CreateServiceW	@1147
+CreateTraceInstanceId	@1148	ntdll.EtwCreateTraceInstanceId
+CreateWellKnownSid	@1149
+CredBackupCredentials	@1150
+CredDeleteA	@1151
+CredDeleteW	@1152
+CredEncryptAndMarshalBinaryBlob	@1153
+CredEnumerateA	@1154
+CredEnumerateW	@1155
+CredFindBestCredentialA	@1156
+CredFindBestCredentialW	@1157
+CredFree	@1158
+CredGetSessionTypes	@1159
+CredGetTargetInfoA	@1160
+CredGetTargetInfoW	@1161
+CredIsMarshaledCredentialA	@1162
+CredIsMarshaledCredentialW	@1163
+CredIsProtectedA	@1164
+CredIsProtectedW	@1165
+CredMarshalCredentialA	@1166
+CredMarshalCredentialW	@1167
+CredProfileLoaded	@1168
+CredProfileLoadedEx	@1169
+CredProfileUnloaded	@1170
+CredProtectA	@1171
+CredProtectW	@1172
+CredReadA	@1173
+CredReadByTokenHandle	@1174
+CredReadDomainCredentialsA	@1175
+CredReadDomainCredentialsW	@1176
+CredReadW	@1177
+CredRenameA	@1178
+CredRenameW	@1179
+CredRestoreCredentials	@1180
+CredUnmarshalCredentialA	@1181
+CredUnmarshalCredentialW	@1182
+CredUnprotectA	@1183
+CredUnprotectW	@1184
+CredWriteA	@1185
+CredWriteDomainCredentialsA	@1186
+CredWriteDomainCredentialsW	@1187
+CredWriteW	@1188
+CredpConvertCredential	@1189
+CredpConvertOneCredentialSize	@1190
+CredpConvertTargetInfo	@1191
+CredpDecodeCredential	@1192
+CredpEncodeCredential	@1193
+CredpEncodeSecret	@1194
+CryptAcquireContextA	@1195
+CryptAcquireContextW	@1196
+CryptContextAddRef	@1197
+CryptCreateHash	@1198
+CryptDecrypt	@1199
+CryptDeriveKey	@1200
+CryptDestroyHash	@1201
+CryptDestroyKey	@1202
+CryptDuplicateHash	@1203
+CryptDuplicateKey	@1204
+CryptEncrypt	@1205
+CryptEnumProviderTypesA	@1206
+CryptEnumProviderTypesW	@1207
+CryptEnumProvidersA	@1208
+CryptEnumProvidersW	@1209
+CryptExportKey	@1210
+CryptGenKey	@1211
+CryptGenRandom	@1212
+CryptGetDefaultProviderA	@1213
+CryptGetDefaultProviderW	@1214
+CryptGetHashParam	@1215
+CryptGetKeyParam	@1216
+CryptGetProvParam	@1217
+CryptGetUserKey	@1218
+CryptHashData	@1219
+CryptHashSessionKey	@1220
+CryptImportKey	@1221
+CryptReleaseContext	@1222
+CryptSetHashParam	@1223
+CryptSetKeyParam	@1224
+CryptSetProvParam	@1225
+CryptSetProviderA	@1226
+CryptSetProviderExA	@1227
+CryptSetProviderExW	@1228
+CryptSetProviderW	@1229
+CryptSignHashA	@1230
+CryptSignHashW	@1231
+CryptVerifySignatureA	@1232
+CryptVerifySignatureW	@1233
+CveEventWrite	@1234	KERNELBASE.CveEventWrite
+DecryptFileA	@1235
+DecryptFileW	@1236
+DeleteAce	@1237
+DeleteService	@1238
+DeregisterEventSource	@1239
+DestroyPrivateObjectSecurity	@1240
+DuplicateEncryptionInfoFile	@1241
+DuplicateToken	@1242
+DuplicateTokenEx	@1243
+EnableTrace	@1244
+EnableTraceEx	@1245
+EnableTraceEx2	@1246
+EncryptFileA	@1247
+EncryptFileW	@1248
+EncryptedFileKeyInfo	@1249
+EncryptionDisable	@1250
+EnumDependentServicesA	@1251
+EnumDependentServicesW	@1252
+EnumDynamicTimeZoneInformation	@1253
+EnumServiceGroupW	@1254
+EnumServicesStatusA	@1255
+EnumServicesStatusExA	@1256
+EnumServicesStatusExW	@1257
+EnumServicesStatusW	@1258
+EnumerateTraceGuids	@1259
+EnumerateTraceGuidsEx	@1260
+EqualDomainSid	@1261
+EqualPrefixSid	@1262
+EqualSid	@1263
+EventAccessControl	@1264
+EventAccessQuery	@1265
+EventAccessRemove	@1266
+EventActivityIdControl	@1267	ntdll.EtwEventActivityIdControl
+EventEnabled	@1268	ntdll.EtwEventEnabled
+EventProviderEnabled	@1269	ntdll.EtwEventProviderEnabled
+EventRegister	@1270	ntdll.EtwEventRegister
+EventSetInformation	@1271	ntdll.EtwEventSetInformation
+EventUnregister	@1272	ntdll.EtwEventUnregister
+EventWrite	@1273	ntdll.EtwEventWrite
+EventWriteEndScenario	@1274	ntdll.EtwEventWriteEndScenario
+EventWriteEx	@1275	ntdll.EtwEventWriteEx
+EventWriteStartScenario	@1276	ntdll.EtwEventWriteStartScenario
+EventWriteString	@1277	ntdll.EtwEventWriteString
+EventWriteTransfer	@1278	ntdll.EtwEventWriteTransfer
+FileEncryptionStatusA	@1279
+FileEncryptionStatusW	@1280
+FindFirstFreeAce	@1281
+FlushEfsCache	@1282
+FlushTraceA	@1283
+FlushTraceW	@1284
+FreeEncryptedFileKeyInfo	@1285
+FreeEncryptedFileMetadata	@1286
+FreeEncryptionCertificateHashList	@1287
+FreeInheritedFromArray	@1288
+FreeSid	@1289
+GetAccessPermissionsForObjectA	@1290
+GetAccessPermissionsForObjectW	@1291
+GetAce	@1292
+GetAclInformation	@1293
+GetAuditedPermissionsFromAclA	@1294
+GetAuditedPermissionsFromAclW	@1295
+GetCurrentHwProfileA	@1296
+GetCurrentHwProfileW	@1297
+GetDynamicTimeZoneInformationEffectiveYears	@1298
+GetEffectiveRightsFromAclA	@1299
+GetEffectiveRightsFromAclW	@1300
+GetEncryptedFileMetadata	@1301
+GetEventLogInformation	@1302
+GetExplicitEntriesFromAclA	@1303
+GetExplicitEntriesFromAclW	@1304
+GetFileSecurityA	@1305
+GetFileSecurityW	@1306
+GetInformationCodeAuthzLevelW	@1307
+GetInformationCodeAuthzPolicyW	@1308
+GetInheritanceSourceA	@1309
+GetInheritanceSourceW	@1310
+GetKernelObjectSecurity	@1311
+GetLengthSid	@1312
+GetLocalManagedApplicationData	@1313
+GetLocalManagedApplications	@1314
+GetManagedApplicationCategories	@1315
+GetManagedApplications	@1316
+GetMultipleTrusteeA	@1317
+GetMultipleTrusteeOperationA	@1318
+GetMultipleTrusteeOperationW	@1319
+GetMultipleTrusteeW	@1320
+GetNamedSecurityInfoA	@1321
+GetNamedSecurityInfoExA	@1322
+GetNamedSecurityInfoExW	@1323
+GetNamedSecurityInfoW	@1324
+GetNumberOfEventLogRecords	@1325
+GetOldestEventLogRecord	@1326
+GetOverlappedAccessResults	@1327
+GetPrivateObjectSecurity	@1328
+GetSecurityDescriptorControl	@1329
+GetSecurityDescriptorDacl	@1330
+GetSecurityDescriptorGroup	@1331
+GetSecurityDescriptorLength	@1332
+GetSecurityDescriptorOwner	@1333
+GetSecurityDescriptorRMControl	@1334
+GetSecurityDescriptorSacl	@1335
+GetSecurityInfo	@1336
+GetSecurityInfoExA	@1337
+GetSecurityInfoExW	@1338
+GetServiceDisplayNameA	@1339
+GetServiceDisplayNameW	@1340
+GetServiceKeyNameA	@1341
+GetServiceKeyNameW	@1342
+GetSidIdentifierAuthority	@1343
+GetSidLengthRequired	@1344
+GetSidSubAuthority	@1345
+GetSidSubAuthorityCount	@1346
+GetStringConditionFromBinary	@1347
+GetThreadWaitChain	@1348
+GetTokenInformation	@1349
+GetTraceEnableFlags	@1350	ntdll.EtwGetTraceEnableFlags
+GetTraceEnableLevel	@1351	ntdll.EtwGetTraceEnableLevel
+GetTraceLoggerHandle	@1352	ntdll.EtwGetTraceLoggerHandle
+GetTrusteeFormA	@1353
+GetTrusteeFormW	@1354
+GetTrusteeNameA	@1355
+GetTrusteeNameW	@1356
+GetTrusteeTypeA	@1357
+GetTrusteeTypeW	@1358
+GetUserNameA	@1359
+GetUserNameW	@1360
+GetWindowsAccountDomainSid	@1361
+I_QueryTagInformation	@1362	api-ms-win-service-private-l1-1-0.I_QueryTagInformation
+I_ScGetCurrentGroupStateW	@1001
+I_ScIsSecurityProcess	@1363	api-ms-win-service-private-l1-1-0.I_ScIsSecurityProcess
+I_ScPnPGetServiceName	@1364	api-ms-win-service-private-l1-1-0.I_ScPnPGetServiceName
+I_ScQueryServiceConfig	@1365	api-ms-win-service-private-l1-1-0.I_ScQueryServiceConfig
+I_ScRegisterPreshutdownRestart	@1366	api-ms-win-service-private-l1-1-1.I_ScRegisterPreshutdownRestart
+I_ScReparseServiceDatabase	@1367
+I_ScSendPnPMessage	@1368	api-ms-win-service-private-l1-1-0.I_ScSendPnPMessage
+I_ScSendTSMessage	@1369	api-ms-win-service-private-l1-1-0.I_ScSendTSMessage
+I_ScSetServiceBitsA	@1370
+I_ScSetServiceBitsW	@1371
+I_ScValidatePnPService	@1372	api-ms-win-service-private-l1-1-0.I_ScValidatePnPService
+IdentifyCodeAuthzLevelW	@1373
+ImpersonateAnonymousToken	@1374
+ImpersonateLoggedOnUser	@1375
+ImpersonateNamedPipeClient	@1376
+ImpersonateSelf	@1377
+InitializeAcl	@1378
+InitializeSecurityDescriptor	@1379
+InitializeSid	@1380
+InitiateShutdownA	@1381
+InitiateShutdownW	@1382
+InitiateSystemShutdownA	@1383
+InitiateSystemShutdownExA	@1384
+InitiateSystemShutdownExW	@1385
+InitiateSystemShutdownW	@1386
+InstallApplication	@1387
+IsTextUnicode	@1388
+IsTokenRestricted	@1389
+IsTokenUntrusted	@1390
+IsValidAcl	@1391
+IsValidRelativeSecurityDescriptor	@1392	KERNELBASE.IsValidRelativeSecurityDescriptor
+IsValidSecurityDescriptor	@1393
+IsValidSid	@1394
+IsWellKnownSid	@1395
+LockServiceDatabase	@1396
+LogoffSecondaryUserFromSessionW	@1397
+LogonSecondaryUserIntoSessionW	@1398
+LogonUserA	@1399
+LogonUserExA	@1400
+LogonUserExExW	@1401
+LogonUserExW	@1402
+LogonUserW	@1403
+LookupAccountNameA	@1404
+LookupAccountNameW	@1405
+LookupAccountSidA	@1406
+LookupAccountSidW	@1407
+LookupPrivilegeDisplayNameA	@1408
+LookupPrivilegeDisplayNameW	@1409
+LookupPrivilegeNameA	@1410
+LookupPrivilegeNameW	@1411
+LookupPrivilegeValueA	@1412
+LookupPrivilegeValueW	@1413
+LookupSecurityDescriptorPartsA	@1414
+LookupSecurityDescriptorPartsW	@1415
+LsaAddAccountRights	@1416
+LsaAddPrivilegesToAccount	@1417
+LsaClearAuditLog	@1418
+LsaClose	@1419
+LsaConfigureAutoLogonCredentials	@1420
+LsaCreateAccount	@1421
+LsaCreateSecret	@1422
+LsaCreateTrustedDomain	@1423
+LsaCreateTrustedDomainEx	@1424
+LsaDelete	@1425
+LsaDeleteTrustedDomain	@1426
+LsaDisableUserArso	@1427
+LsaEnableUserArso	@1428
+LsaEnumerateAccountRights	@1429
+LsaEnumerateAccounts	@1430
+LsaEnumerateAccountsWithUserRight	@1431
+LsaEnumeratePrivileges	@1432
+LsaEnumeratePrivilegesOfAccount	@1433
+LsaEnumerateTrustedDomains	@1434
+LsaEnumerateTrustedDomainsEx	@1435
+LsaFreeMemory	@1436
+LsaGetAppliedCAPIDs	@1437
+LsaGetDeviceRegistrationInfo	@1438
+LsaGetQuotasForAccount	@1439
+LsaGetRemoteUserName	@1440
+LsaGetSystemAccessAccount	@1441
+LsaGetUserName	@1442
+LsaICLookupNames	@1443
+LsaICLookupNamesWithCreds	@1444
+LsaICLookupSids	@1445
+LsaICLookupSidsWithCreds	@1446
+LsaInvokeTrustScanner	@1447
+LsaIsUserArsoAllowed	@1448
+LsaIsUserArsoEnabled	@1449
+LsaLookupNames	@1450
+LsaLookupNames2	@1451
+LsaLookupPrivilegeDisplayName	@1452
+LsaLookupPrivilegeName	@1453
+LsaLookupPrivilegeValue	@1454
+LsaLookupSids	@1455
+LsaLookupSids2	@1456
+LsaManageSidNameMapping	@1457
+LsaNtStatusToWinError	@1458
+LsaOpenAccount	@1459
+LsaOpenPolicy	@1460
+LsaOpenPolicySce	@1461
+LsaOpenSecret	@1462
+LsaOpenTrustedDomain	@1463
+LsaOpenTrustedDomainByName	@1464
+LsaProfileDeleted	@1465
+LsaPurgeLocalSystemAccessTable	@1466
+LsaQueryCAPs	@1467
+LsaQueryDomainInformationPolicy	@1468
+LsaQueryForestTrustInformation	@1469
+LsaQueryForestTrustInformation2	@1470
+LsaQueryInfoTrustedDomain	@1471
+LsaQueryInformationPolicy	@1472
+LsaQueryLocalSystemAccess	@1473
+LsaQueryLocalSystemAccessAll	@1474
+LsaQuerySecret	@1475
+LsaQuerySecurityObject	@1476
+LsaQueryTrustedDomainInfo	@1477
+LsaQueryTrustedDomainInfoByName	@1478
+LsaRemoveAccountRights	@1479
+LsaRemovePrivilegesFromAccount	@1480
+LsaRetrievePrivateData	@1481
+LsaSetCAPs	@1482
+LsaSetDomainInformationPolicy	@1483
+LsaSetForestTrustInformation	@1484
+LsaSetForestTrustInformation2	@1485
+LsaSetInformationPolicy	@1486
+LsaSetInformationTrustedDomain	@1487
+LsaSetLocalSystemAccess	@1488
+LsaSetQuotasForAccount	@1489
+LsaSetSecret	@1490
+LsaSetSecurityObject	@1491
+LsaSetSystemAccessAccount	@1492
+LsaSetTrustedDomainInfoByName	@1493
+LsaSetTrustedDomainInformation	@1494
+LsaStorePrivateData	@1495
+LsaValidateProcUniqueLuid	@1496
+MD4Final	@1497	NTDLL.MD4Final
+MD4Init	@1498	NTDLL.MD4Init
+MD4Update	@1499	NTDLL.MD4Update
+MD5Final	@1500	NTDLL.MD5Final
+MD5Init	@1501	NTDLL.MD5Init
+MD5Update	@1502	NTDLL.MD5Update
+MIDL_user_free_Ext	@1503
+MSChapSrvChangePassword	@1504
+MSChapSrvChangePassword2	@1505
+MakeAbsoluteSD	@1506
+MakeAbsoluteSD2	@1507
+MakeSelfRelativeSD	@1508
+MapGenericMask	@1509
+NotifyBootConfigStatus	@1510
+NotifyChangeEventLog	@1511
+NotifyServiceStatusChange	@1512
+NotifyServiceStatusChangeA	@1513
+NotifyServiceStatusChangeW	@1514
+NpGetUserName	@1515
+ObjectCloseAuditAlarmA	@1516
+ObjectCloseAuditAlarmW	@1517
+ObjectDeleteAuditAlarmA	@1518
+ObjectDeleteAuditAlarmW	@1519
+ObjectOpenAuditAlarmA	@1520
+ObjectOpenAuditAlarmW	@1521
+ObjectPrivilegeAuditAlarmA	@1522
+ObjectPrivilegeAuditAlarmW	@1523
+OpenBackupEventLogA	@1524
+OpenBackupEventLogW	@1525
+OpenEncryptedFileRawA	@1526
+OpenEncryptedFileRawW	@1527
+OpenEventLogA	@1528
+OpenEventLogW	@1529
+OpenProcessToken	@1530
+OpenSCManagerA	@1531
+OpenSCManagerW	@1532
+OpenServiceA	@1533
+OpenServiceW	@1534
+OpenThreadToken	@1535
+OpenThreadWaitChainSession	@1536
+OpenTraceA	@1537
+OpenTraceW	@1538
+OperationEnd	@1539
+OperationStart	@1540
+PerfAddCounters	@1541
+PerfCloseQueryHandle	@1542
+PerfCreateInstance	@1543	api-ms-win-core-perfcounters-l1-2-0.PerfCreateInstance
+PerfDecrementULongCounterValue	@1544	api-ms-win-core-perfcounters-l1-2-0.PerfDecrementULongCounterValue
+PerfDecrementULongLongCounterValue	@1545	api-ms-win-core-perfcounters-l1-2-0.PerfDecrementULongLongCounterValue
+PerfDeleteCounters	@1546
+PerfDeleteInstance	@1547	api-ms-win-core-perfcounters-l1-2-0.PerfDeleteInstance
+PerfEnumerateCounterSet	@1548
+PerfEnumerateCounterSetInstances	@1549
+PerfIncrementULongCounterValue	@1550	api-ms-win-core-perfcounters-l1-2-0.PerfIncrementULongCounterValue
+PerfIncrementULongLongCounterValue	@1551	api-ms-win-core-perfcounters-l1-2-0.PerfIncrementULongLongCounterValue
+PerfOpenQueryHandle	@1552
+PerfQueryCounterData	@1553
+PerfQueryCounterInfo	@1554
+PerfQueryCounterSetRegistrationInfo	@1555
+PerfQueryInstance	@1556	api-ms-win-core-perfcounters-l1-2-0.PerfQueryInstance
+PerfRegCloseKey	@1557
+PerfRegEnumKey	@1558
+PerfRegEnumValue	@1559
+PerfRegQueryInfoKey	@1560
+PerfRegQueryValue	@1561
+PerfRegSetValue	@1562
+PerfSetCounterRefValue	@1563	api-ms-win-core-perfcounters-l1-2-0.PerfSetCounterRefValue
+PerfSetCounterSetInfo	@1564	api-ms-win-core-perfcounters-l1-2-0.PerfSetCounterSetInfo
+PerfSetULongCounterValue	@1565	api-ms-win-core-perfcounters-l1-2-0.PerfSetULongCounterValue
+PerfSetULongLongCounterValue	@1566	api-ms-win-core-perfcounters-l1-2-0.PerfSetULongLongCounterValue
+PerfStartProvider	@1567	api-ms-win-core-perfcounters-l1-2-0.PerfStartProvider
+PerfStartProviderEx	@1568	api-ms-win-core-perfcounters-l1-2-0.PerfStartProviderEx
+PerfStopProvider	@1569	api-ms-win-core-perfcounters-l1-2-0.PerfStopProvider
+PrivilegeCheck	@1570
+PrivilegedServiceAuditAlarmA	@1571
+PrivilegedServiceAuditAlarmW	@1572
+ProcessIdleTasks	@1573
+ProcessIdleTasksW	@1574
+ProcessTrace	@1575
+QueryAllTracesA	@1576
+QueryAllTracesW	@1577
+QueryLocalUserServiceName	@1578
+QueryRecoveryAgentsOnEncryptedFile	@1579
+QuerySecurityAccessMask	@1580
+QueryServiceConfig2A	@1581
+QueryServiceConfig2W	@1582
+QueryServiceConfigA	@1583
+QueryServiceConfigW	@1584
+QueryServiceDynamicInformation	@1585
+QueryServiceLockStatusA	@1586
+QueryServiceLockStatusW	@1587
+QueryServiceObjectSecurity	@1588
+QueryServiceStatus	@1589
+QueryServiceStatusEx	@1590
+QueryTraceA	@1591
+QueryTraceProcessingHandle	@1592
+QueryTraceW	@1593
+QueryUserServiceName	@1594
+QueryUserServiceNameForContext	@1595
+QueryUsersOnEncryptedFile	@1596
+ReadEncryptedFileRaw	@1597
+ReadEventLogA	@1598
+ReadEventLogW	@1599
+RegCloseKey	@1600
+RegConnectRegistryA	@1601
+RegConnectRegistryExA	@1602
+RegConnectRegistryExW	@1603
+RegConnectRegistryW	@1604
+RegCopyTreeA	@1605
+RegCopyTreeW	@1606
+RegCreateKeyA	@1607
+RegCreateKeyExA	@1608
+RegCreateKeyExW	@1609
+RegCreateKeyTransactedA	@1610
+RegCreateKeyTransactedW	@1611
+RegCreateKeyW	@1612
+RegDeleteKeyA	@1613
+RegDeleteKeyExA	@1614
+RegDeleteKeyExW	@1615
+RegDeleteKeyTransactedA	@1616
+RegDeleteKeyTransactedW	@1617
+RegDeleteKeyValueA	@1618
+RegDeleteKeyValueW	@1619
+RegDeleteKeyW	@1620
+RegDeleteTreeA	@1621
+RegDeleteTreeW	@1622
+RegDeleteValueA	@1623
+RegDeleteValueW	@1624
+RegDisablePredefinedCache	@1625
+RegDisablePredefinedCacheEx	@1626
+RegDisableReflectionKey	@1627
+RegEnableReflectionKey	@1628
+RegEnumKeyA	@1629
+RegEnumKeyExA	@1630
+RegEnumKeyExW	@1631
+RegEnumKeyW	@1632
+RegEnumValueA	@1633
+RegEnumValueW	@1634
+RegFlushKey	@1635
+RegGetKeySecurity	@1636
+RegGetValueA	@1637
+RegGetValueW	@1638
+RegLoadAppKeyA	@1639
+RegLoadAppKeyW	@1640
+RegLoadKeyA	@1641
+RegLoadKeyW	@1642
+RegLoadMUIStringA	@1643
+RegLoadMUIStringW	@1644
+RegNotifyChangeKeyValue	@1645
+RegOpenCurrentUser	@1646
+RegOpenKeyA	@1647
+RegOpenKeyExA	@1648
+RegOpenKeyExW	@1649
+RegOpenKeyTransactedA	@1650
+RegOpenKeyTransactedW	@1651
+RegOpenKeyW	@1652
+RegOpenUserClassesRoot	@1653
+RegOverridePredefKey	@1654
+RegQueryInfoKeyA	@1655
+RegQueryInfoKeyW	@1656
+RegQueryMultipleValuesA	@1657
+RegQueryMultipleValuesW	@1658
+RegQueryReflectionKey	@1659
+RegQueryValueA	@1660
+RegQueryValueExA	@1661
+RegQueryValueExW	@1662
+RegQueryValueW	@1663
+RegRenameKey	@1664
+RegReplaceKeyA	@1665
+RegReplaceKeyW	@1666
+RegRestoreKeyA	@1667
+RegRestoreKeyW	@1668
+RegSaveKeyA	@1669
+RegSaveKeyExA	@1670
+RegSaveKeyExW	@1671
+RegSaveKeyW	@1672
+RegSetKeySecurity	@1673
+RegSetKeyValueA	@1674
+RegSetKeyValueW	@1675
+RegSetValueA	@1676
+RegSetValueExA	@1677
+RegSetValueExW	@1678
+RegSetValueW	@1679
+RegUnLoadKeyA	@1680
+RegUnLoadKeyW	@1681
+RegisterEventSourceA	@1682
+RegisterEventSourceW	@1683
+RegisterIdleTask	@1684
+RegisterServiceCtrlHandlerA	@1685
+RegisterServiceCtrlHandlerExA	@1686
+RegisterServiceCtrlHandlerExW	@1687
+RegisterServiceCtrlHandlerW	@1688
+RegisterTraceGuidsA	@1689	ntdll.EtwRegisterTraceGuidsA
+RegisterTraceGuidsW	@1690	ntdll.EtwRegisterTraceGuidsW
+RegisterWaitChainCOMCallback	@1691
+RemoteRegEnumKeyWrapper	@1692
+RemoteRegEnumValueWrapper	@1693
+RemoteRegQueryInfoKeyWrapper	@1694
+RemoteRegQueryMultipleValues2Wrapper	@1695
+RemoteRegQueryMultipleValuesWrapper	@1696
+RemoteRegQueryValueWrapper	@1697
+RemoveTraceCallback	@1698	sechost.RemoveTraceCallback
+RemoveUsersFromEncryptedFile	@1699
+ReportEventA	@1700
+ReportEventW	@1701
+RevertToSelf	@1702
+SafeBaseRegGetKeySecurity	@1703
+SaferCloseLevel	@1704
+SaferComputeTokenFromLevel	@1705
+SaferCreateLevel	@1706
+SaferGetLevelInformation	@1707
+SaferGetPolicyInformation	@1708
+SaferIdentifyLevel	@1709
+SaferRecordEventLogEntry	@1710
+SaferSetLevelInformation	@1711
+SaferSetPolicyInformation	@1712
+SaferiChangeRegistryScope	@1713
+SaferiCompareTokenLevels	@1714
+SaferiIsDllAllowed	@1715
+SaferiIsExecutableFileType	@1716
+SaferiPopulateDefaultsInRegistry	@1717
+SaferiRecordEventLogEntry	@1718
+SaferiSearchMatchingHashRules	@1719
+SetAclInformation	@1720
+SetEncryptedFileMetadata	@1721
+SetEntriesInAccessListA	@1722
+SetEntriesInAccessListW	@1723
+SetEntriesInAclA	@1724
+SetEntriesInAclW	@1725
+SetEntriesInAuditListA	@1726
+SetEntriesInAuditListW	@1727
+SetFileSecurityA	@1728
+SetFileSecurityW	@1729
+SetInformationCodeAuthzLevelW	@1730
+SetInformationCodeAuthzPolicyW	@1731
+SetKernelObjectSecurity	@1732
+SetNamedSecurityInfoA	@1733
+SetNamedSecurityInfoExA	@1734
+SetNamedSecurityInfoExW	@1735
+SetNamedSecurityInfoW	@1736
+SetPrivateObjectSecurity	@1737
+SetPrivateObjectSecurityEx	@1738
+SetSecurityAccessMask	@1739
+SetSecurityDescriptorControl	@1740
+SetSecurityDescriptorDacl	@1741
+SetSecurityDescriptorGroup	@1742
+SetSecurityDescriptorOwner	@1743
+SetSecurityDescriptorRMControl	@1744
+SetSecurityDescriptorSacl	@1745
+SetSecurityInfo	@1746
+SetSecurityInfoExA	@1747
+SetSecurityInfoExW	@1748
+SetServiceBits	@1749
+SetServiceObjectSecurity	@1750
+SetServiceStatus	@1751
+SetThreadToken	@1752
+SetTokenInformation	@1753
+SetTraceCallback	@1754	sechost.SetTraceCallback
+SetUserFileEncryptionKey	@1755
+SetUserFileEncryptionKeyEx	@1756
+StartServiceA	@1757
+StartServiceCtrlDispatcherA	@1758
+StartServiceCtrlDispatcherW	@1759
+StartServiceW	@1760
+StartTraceA	@1761
+StartTraceW	@1762
+StopTraceA	@1763
+StopTraceW	@1764
+SystemFunction001	@1765	CRYPTBASE.SystemFunction001
+SystemFunction002	@1766	CRYPTBASE.SystemFunction002
+SystemFunction003	@1767	CRYPTBASE.SystemFunction003
+SystemFunction004	@1768	CRYPTBASE.SystemFunction004
+SystemFunction005	@1769	CRYPTBASE.SystemFunction005
+SystemFunction006	@1770	CRYPTSP.SystemFunction006
+SystemFunction007	@1771	CRYPTSP.SystemFunction007
+SystemFunction008	@1772	CRYPTSP.SystemFunction008
+SystemFunction009	@1773	CRYPTSP.SystemFunction009
+SystemFunction010	@1774	CRYPTSP.SystemFunction010
+SystemFunction011	@1775	CRYPTSP.SystemFunction011
+SystemFunction012	@1776	CRYPTSP.SystemFunction012
+SystemFunction013	@1777	CRYPTSP.SystemFunction013
+SystemFunction014	@1778	CRYPTSP.SystemFunction014
+SystemFunction015	@1779	CRYPTSP.SystemFunction015
+SystemFunction016	@1780	CRYPTSP.SystemFunction016
+SystemFunction017	@1781
+SystemFunction018	@1782	CRYPTSP.SystemFunction018
+SystemFunction019	@1783
+SystemFunction020	@1784	CRYPTSP.SystemFunction020
+SystemFunction021	@1785	CRYPTSP.SystemFunction021
+SystemFunction022	@1786	CRYPTSP.SystemFunction022
+SystemFunction023	@1787	CRYPTSP.SystemFunction023
+SystemFunction024	@1788	CRYPTSP.SystemFunction024
+SystemFunction025	@1789	CRYPTSP.SystemFunction025
+SystemFunction026	@1790	CRYPTSP.SystemFunction026
+SystemFunction027	@1791	CRYPTSP.SystemFunction027
+SystemFunction028	@1792	CRYPTBASE.SystemFunction028
+SystemFunction029	@1793	CRYPTBASE.SystemFunction029
+SystemFunction030	@1794	CRYPTSP.SystemFunction030
+SystemFunction031	@1795	CRYPTSP.SystemFunction031
+SystemFunction032	@1796	CRYPTSP.SystemFunction032
+SystemFunction033	@1797	CRYPTSP.SystemFunction033
+SystemFunction034	@1798	CRYPTBASE.SystemFunction034
+SystemFunction035	@1799	CRYPTSP.CheckSignatureInFile
+SystemFunction036	@1800	CRYPTBASE.SystemFunction036
+SystemFunction040	@1801	CRYPTBASE.SystemFunction040
+SystemFunction041	@1802	CRYPTBASE.SystemFunction041
+TraceEvent	@1803	ntdll.EtwLogTraceEvent
+TraceEventInstance	@1804	ntdll.EtwTraceEventInstance
+TraceMessage	@1805	ntdll.EtwTraceMessage
+TraceMessageVa	@1806	ntdll.EtwTraceMessageVa
+TraceQueryInformation	@1807	api-ms-win-eventing-controller-l1-1-0.TraceQueryInformation
+TraceSetInformation	@1808
+TreeResetNamedSecurityInfoA	@1809
+TreeResetNamedSecurityInfoW	@1810
+TreeSetNamedSecurityInfoA	@1811
+TreeSetNamedSecurityInfoW	@1812
+TrusteeAccessToObjectA	@1813
+TrusteeAccessToObjectW	@1814
+UninstallApplication	@1815
+UnlockServiceDatabase	@1816
+UnregisterIdleTask	@1817
+UnregisterTraceGuids	@1818	ntdll.EtwUnregisterTraceGuids
+UpdateTraceA	@1819
+UpdateTraceW	@1820
+UsePinForEncryptedFilesA	@1821
+UsePinForEncryptedFilesW	@1822
+WaitServiceState	@1823
+WmiCloseBlock	@1824
+WmiDevInstToInstanceNameA	@1825
+WmiDevInstToInstanceNameW	@1826
+WmiEnumerateGuids	@1827
+WmiExecuteMethodA	@1828
+WmiExecuteMethodW	@1829
+WmiFileHandleToInstanceNameA	@1830
+WmiFileHandleToInstanceNameW	@1831
+WmiFreeBuffer	@1832
+WmiMofEnumerateResourcesA	@1833
+WmiMofEnumerateResourcesW	@1834
+WmiNotificationRegistrationA	@1835
+WmiNotificationRegistrationW	@1836
+WmiOpenBlock	@1837
+WmiQueryAllDataA	@1838
+WmiQueryAllDataMultipleA	@1839
+WmiQueryAllDataMultipleW	@1840
+WmiQueryAllDataW	@1841
+WmiQueryGuidInformation	@1842
+WmiQuerySingleInstanceA	@1843
+WmiQuerySingleInstanceMultipleA	@1844
+WmiQuerySingleInstanceMultipleW	@1845
+WmiQuerySingleInstanceW	@1846
+WmiReceiveNotificationsA	@1847
+WmiReceiveNotificationsW	@1848
+WmiSetSingleInstanceA	@1849
+WmiSetSingleInstanceW	@1850
+WmiSetSingleItemA	@1851
+WmiSetSingleItemW	@1852
+WriteEncryptedFileRaw	@1853

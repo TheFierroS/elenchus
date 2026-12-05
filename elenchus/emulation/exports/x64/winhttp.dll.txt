@@ -1,93 +1,93 @@
 # winhttp.dll's exports, from Windows 10.0.26100 (System32)
-DllCanUnloadNow
-DllGetClassObject
-Private1
-SvchostPushServiceGlobals
-WinHttpAddRequestHeaders
-WinHttpAddRequestHeadersEx
-WinHttpAutoProxySvcMain
-WinHttpCheckPlatform
-WinHttpCloseHandle
-WinHttpConnect
-WinHttpConnectionDeletePolicyEntries
-WinHttpConnectionDeletePolicyEntriesByAppSid
-WinHttpConnectionDeleteProxyInfo
-WinHttpConnectionFreeNameList
-WinHttpConnectionFreeProxyInfo
-WinHttpConnectionFreeProxyList
-WinHttpConnectionGetNameList
-WinHttpConnectionGetProxyInfo
-WinHttpConnectionGetProxyList
-WinHttpConnectionOnlyConvert
-WinHttpConnectionOnlyReceive
-WinHttpConnectionOnlySend
-WinHttpConnectionSetPolicyEntries
-WinHttpConnectionSetProxyInfo
-WinHttpConnectionUpdateIfIndexTable
-WinHttpCrackUrl
-WinHttpCreateProxyList
-WinHttpCreateProxyManager
-WinHttpCreateProxyResolver
-WinHttpCreateProxyResult
-WinHttpCreateUiCompatibleProxyString
-WinHttpCreateUrl
-WinHttpDetectAutoProxyConfigUrl
-WinHttpFreeProxyResult
-WinHttpFreeProxyResultEx
-WinHttpFreeProxySettings
-WinHttpFreeProxySettingsEx
-WinHttpFreeQueryConnectionGroupResult
-WinHttpGetDefaultProxyConfiguration
-WinHttpGetIEProxyConfigForCurrentUser
-WinHttpGetProxyForUrl
-WinHttpGetProxyForUrlEx
-WinHttpGetProxyForUrlEx2
-WinHttpGetProxyForUrlHvsi
-WinHttpGetProxyResult
-WinHttpGetProxyResultEx
-WinHttpGetProxySettingsEx
-WinHttpGetProxySettingsResultEx
-WinHttpGetProxySettingsVersion
-WinHttpGetTunnelSocket
-WinHttpOpen
-WinHttpOpenRequest
-WinHttpPacJsWorkerMain
-WinHttpProbeConnectivity
-WinHttpProtocolCompleteUpgrade
-WinHttpProtocolReceive
-WinHttpProtocolSend
-WinHttpQueryAuthSchemes
-WinHttpQueryConnectionGroup
-WinHttpQueryDataAvailable
-WinHttpQueryHeaders
-WinHttpQueryHeadersEx
-WinHttpQueryOption
-WinHttpReadData
-WinHttpReadDataEx
-WinHttpReadProxySettings
-WinHttpReadProxySettingsHvsi
-WinHttpReceiveResponse
-WinHttpRefreshProxySettings
-WinHttpRegisterProxyChangeNotification
-WinHttpResetAutoProxy
-WinHttpResolverGetProxyForUrl
-WinHttpSaveProxyCredentials
-WinHttpSendRequest
-WinHttpSetCredentials
-WinHttpSetDefaultProxyConfiguration
-WinHttpSetOption
-WinHttpSetProxySettingsPerUser
-WinHttpSetSecureLegacyServersAppCompat
-WinHttpSetStatusCallback
-WinHttpSetTimeouts
-WinHttpTimeFromSystemTime
-WinHttpTimeToSystemTime
-WinHttpUnregisterProxyChangeNotification
-WinHttpWebSocketClose
-WinHttpWebSocketCompleteUpgrade
-WinHttpWebSocketQueryCloseStatus
-WinHttpWebSocketReceive
-WinHttpWebSocketSend
-WinHttpWebSocketShutdown
-WinHttpWriteData
-WinHttpWriteProxySettings
+DllCanUnloadNow	@1
+DllGetClassObject	@2
+Private1	@3
+SvchostPushServiceGlobals	@4
+WinHttpAddRequestHeaders	@5
+WinHttpAddRequestHeadersEx	@6
+WinHttpAutoProxySvcMain	@7
+WinHttpCheckPlatform	@8
+WinHttpCloseHandle	@9
+WinHttpConnect	@10
+WinHttpConnectionDeletePolicyEntries	@11
+WinHttpConnectionDeletePolicyEntriesByAppSid	@12
+WinHttpConnectionDeleteProxyInfo	@13
+WinHttpConnectionFreeNameList	@14
+WinHttpConnectionFreeProxyInfo	@15
+WinHttpConnectionFreeProxyList	@16
+WinHttpConnectionGetNameList	@17
+WinHttpConnectionGetProxyInfo	@18
+WinHttpConnectionGetProxyList	@19
+WinHttpConnectionOnlyConvert	@20
+WinHttpConnectionOnlyReceive	@21
+WinHttpConnectionOnlySend	@22
+WinHttpConnectionSetPolicyEntries	@23
+WinHttpConnectionSetProxyInfo	@24
+WinHttpConnectionUpdateIfIndexTable	@25
+WinHttpCrackUrl	@26
+WinHttpCreateProxyList	@27
+WinHttpCreateProxyManager	@28
+WinHttpCreateProxyResolver	@29
+WinHttpCreateProxyResult	@30
+WinHttpCreateUiCompatibleProxyString	@31
+WinHttpCreateUrl	@32
+WinHttpDetectAutoProxyConfigUrl	@33
+WinHttpFreeProxyResult	@34
+WinHttpFreeProxyResultEx	@35
+WinHttpFreeProxySettings	@36
+WinHttpFreeProxySettingsEx	@37
+WinHttpFreeQueryConnectionGroupResult	@38
+WinHttpGetDefaultProxyConfiguration	@39
+WinHttpGetIEProxyConfigForCurrentUser	@40
+WinHttpGetProxyForUrl	@41
+WinHttpGetProxyForUrlEx	@42
+WinHttpGetProxyForUrlEx2	@43
+WinHttpGetProxyForUrlHvsi	@44
+WinHttpGetProxyResult	@45
+WinHttpGetProxyResultEx	@46
+WinHttpGetProxySettingsEx	@47
+WinHttpGetProxySettingsResultEx	@48
+WinHttpGetProxySettingsVersion	@49
+WinHttpGetTunnelSocket	@50
+WinHttpOpen	@51
+WinHttpOpenRequest	@52
+WinHttpPacJsWorkerMain	@53
+WinHttpProbeConnectivity	@54
+WinHttpProtocolCompleteUpgrade	@55
+WinHttpProtocolReceive	@56
+WinHttpProtocolSend	@57
+WinHttpQueryAuthSchemes	@58
+WinHttpQueryConnectionGroup	@59
+WinHttpQueryDataAvailable	@60
+WinHttpQueryHeaders	@61
+WinHttpQueryHeadersEx	@62
+WinHttpQueryOption	@63
+WinHttpReadData	@64
+WinHttpReadDataEx	@65
+WinHttpReadProxySettings	@66
+WinHttpReadProxySettingsHvsi	@67
+WinHttpReceiveResponse	@68
+WinHttpRefreshProxySettings	@69
+WinHttpRegisterProxyChangeNotification	@70
+WinHttpResetAutoProxy	@71
+WinHttpResolverGetProxyForUrl	@72
+WinHttpSaveProxyCredentials	@73
+WinHttpSendRequest	@74
+WinHttpSetCredentials	@75
+WinHttpSetDefaultProxyConfiguration	@76
+WinHttpSetOption	@77
+WinHttpSetProxySettingsPerUser	@78
+WinHttpSetSecureLegacyServersAppCompat	@79
+WinHttpSetStatusCallback	@80
+WinHttpSetTimeouts	@81
+WinHttpTimeFromSystemTime	@82
+WinHttpTimeToSystemTime	@83
+WinHttpUnregisterProxyChangeNotification	@84
+WinHttpWebSocketClose	@85
+WinHttpWebSocketCompleteUpgrade	@86
+WinHttpWebSocketQueryCloseStatus	@87
+WinHttpWebSocketReceive	@88
+WinHttpWebSocketSend	@89
+WinHttpWebSocketShutdown	@90
+WinHttpWriteData	@91
+WinHttpWriteProxySettings	@92

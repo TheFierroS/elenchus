@@ -1,996 +1,1010 @@
 # gdi32.dll's exports, from Windows 10.0.26100 (System32)
-AbortDoc
-AbortPath
-AddFontMemResourceEx
-AddFontResourceA
-AddFontResourceExA
-AddFontResourceExW
-AddFontResourceTracking
-AddFontResourceW
-AngleArc
-AnimatePalette
-AnyLinkedFonts
-Arc
-ArcTo
-BRUSHOBJ_hGetColorTransform
-BRUSHOBJ_pvAllocRbrush
-BRUSHOBJ_pvGetRbrush
-BRUSHOBJ_ulGetBrushColor
-BeginGdiRendering
-BeginPath
-BitBlt
-CLIPOBJ_bEnum
-CLIPOBJ_cEnumStart
-CLIPOBJ_ppoGetPath
-CancelDC
-CheckColorsInGamut
-ChoosePixelFormat
-Chord
-ClearBitmapAttributes
-ClearBrushAttributes
-CloseEnhMetaFile
-CloseFigure
-CloseMetaFile
-ColorCorrectPalette
-ColorMatchToTarget
-CombineRgn
-CombineTransform
-ConfigureOPMProtectedOutput
-CopyEnhMetaFileA
-CopyEnhMetaFileW
-CopyMetaFileA
-CopyMetaFileW
-CreateBitmap
-CreateBitmapFromDxSurface
-CreateBitmapFromDxSurface2
-CreateBitmapIndirect
-CreateBrushIndirect
-CreateColorSpaceA
-CreateColorSpaceW
-CreateCompatibleBitmap
-CreateCompatibleDC
-CreateDCA
-CreateDCExW
-CreateDCW
-CreateDIBPatternBrush
-CreateDIBPatternBrushPt
-CreateDIBSection
-CreateDIBitmap
-CreateDPIScaledDIBSection
-CreateDiscardableBitmap
-CreateEllipticRgn
-CreateEllipticRgnIndirect
-CreateEnhMetaFileA
-CreateEnhMetaFileW
-CreateFontA
-CreateFontIndirectA
-CreateFontIndirectExA
-CreateFontIndirectExW
-CreateFontIndirectW
-CreateFontW
-CreateHalftonePalette
-CreateHatchBrush
-CreateICA
-CreateICW
-CreateMetaFileA
-CreateMetaFileW
-CreateOPMProtectedOutput
-CreateOPMProtectedOutputs
-CreatePalette
-CreatePatternBrush
-CreatePen
-CreatePenIndirect
-CreatePolyPolygonRgn
-CreatePolygonRgn
-CreateRectRgn
-CreateRectRgnIndirect
-CreateRoundRectRgn
-CreateScalableFontResourceA
-CreateScalableFontResourceW
-CreateScaledCompatibleBitmap
-CreateSessionMappedDIBSection
-CreateSolidBrush
-D3DKMTAbandonSwapChain	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#154
-D3DKMTAcquireKeyedMutex	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#73
-D3DKMTAcquireKeyedMutex2	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#74
-D3DKMTAcquireSwapChain	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#151
-D3DKMTAddSurfaceToSwapChain	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#194
-D3DKMTAdjustFullscreenGamma	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#123
-D3DKMTCacheHybridQueryValue	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#92
-D3DKMTCancelPresents	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#227
-D3DKMTChangeVideoMemoryReservation	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#132
-D3DKMTCheckExclusiveOwnership	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#63
-D3DKMTCheckMonitorPowerState	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#62
-D3DKMTCheckMultiPlaneOverlaySupport	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#137
-D3DKMTCheckMultiPlaneOverlaySupport2	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#139
-D3DKMTCheckMultiPlaneOverlaySupport3	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#147
-D3DKMTCheckOcclusion	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#60
-D3DKMTCheckSharedResourceAccess	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#79
-D3DKMTCheckSinglePlaneForMultiPlaneOverlaySupport	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#226
-D3DKMTCheckVidPnExclusiveOwnership	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#64
-D3DKMTCloseAdapter	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#36
-D3DKMTConfigureSharedResource	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#77
-D3DKMTConnectDoorbell	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#232
-D3DKMTCreateAllocation	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#1
-D3DKMTCreateAllocation2	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#2
-D3DKMTCreateBundleObject	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#189
-D3DKMTCreateContext	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#16
-D3DKMTCreateContextVirtual	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#119
-D3DKMTCreateDCFromMemory	WIN32U.NtGdiDdDDICreateDCFromMemory
-D3DKMTCreateDevice	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#14
-D3DKMTCreateDoorbell	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#231
-D3DKMTCreateHwContext	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#158
-D3DKMTCreateHwQueue	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#160
-D3DKMTCreateKeyedMutex	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#68
-D3DKMTCreateKeyedMutex2	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#69
-D3DKMTCreateNativeFence	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#229
-D3DKMTCreateOutputDupl	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#82
-D3DKMTCreateOverlay	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#43
-D3DKMTCreatePagingQueue	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#109
-D3DKMTCreateProtectedSession	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#184
-D3DKMTCreateSwapChain	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#149
-D3DKMTCreateSynchronizationObject	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#18
-D3DKMTCreateSynchronizationObject2	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#19
-D3DKMTCreateTrackedWorkload	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#207
-D3DKMTDDisplayEnum	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#178
-D3DKMTDDisplayEnum2	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#242
-D3DKMTDestroyAllocation	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#11
-D3DKMTDestroyAllocation2	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#100
-D3DKMTDestroyContext	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#17
-D3DKMTDestroyDCFromMemory	WIN32U.NtGdiDdDDIDestroyDCFromMemory
-D3DKMTDestroyDevice	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#15
-D3DKMTDestroyDoorbell	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#233
-D3DKMTDestroyHwContext	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#159
-D3DKMTDestroyHwQueue	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#161
-D3DKMTDestroyKeyedMutex	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#72
-D3DKMTDestroyOutputDupl	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#83
-D3DKMTDestroyOverlay	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#46
-D3DKMTDestroyPagingQueue	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#110
-D3DKMTDestroyProtectedSession	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#185
-D3DKMTDestroySynchronizationObject	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#21
-D3DKMTDestroyTrackedWorkload	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#208
-D3DKMTDispMgrCreate	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#179
-D3DKMTDispMgrOperation	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#215
-D3DKMTDispMgrSourceOperation	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#181
-D3DKMTDispMgrTargetOperation	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#180
-D3DKMTDisplayMuxSwitchExecute	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#237
-D3DKMTDisplayMuxSwitchFinish	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#238
-D3DKMTDisplayMuxSwitchPrepare	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#236
-D3DKMTDisplayPortOperation	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#222
-D3DKMTDuplicateHandle	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#216
-D3DKMTEnumAdapters	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#143
-D3DKMTEnumAdapters2	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#144
-D3DKMTEnumAdapters3	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#217
-D3DKMTEnumProcesses	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#228
-D3DKMTEscape	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#38
-D3DKMTEvict	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#102
-D3DKMTExtractBundleObject	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#190
-D3DKMTFlipOverlay	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#45
-D3DKMTFlushHeapTransitions	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#127
-D3DKMTFreeGpuVirtualAddress	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#116
-D3DKMTGetAllocationPriority	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#169
-D3DKMTGetAvailableTrackedWorkloadIndex	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#209
-D3DKMTGetCachedHybridQueryValue	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#91
-D3DKMTGetContextInProcessSchedulingPriority	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#50
-D3DKMTGetContextSchedulingPriority	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#52
-D3DKMTGetDWMVerticalBlankEvent	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#168
-D3DKMTGetDeviceState	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#49
-D3DKMTGetDisplayModeList	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#28
-D3DKMTGetMemoryBudgetTarget	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#177
-D3DKMTGetMultiPlaneOverlayCaps	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#170
-D3DKMTGetMultisampleMethodList	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#30
-D3DKMTGetNativeFenceLogDetail	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#239
-D3DKMTGetOverlayState	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#78
-D3DKMTGetPostCompositionCaps	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#171
-D3DKMTGetPresentHistory	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#41
-D3DKMTGetPresentQueueEvent	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#42
-D3DKMTGetProcessDeviceRemovalSupport	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#192
-D3DKMTGetProcessList	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#203
-D3DKMTGetProcessSchedulingPriorityBand	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#176
-D3DKMTGetProcessSchedulingPriorityClass	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#54
-D3DKMTGetProperties	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#224
-D3DKMTGetResourcePresentPrivateDriverData	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#118
-D3DKMTGetRuntimeData	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#33
-D3DKMTGetScanLine	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#56
-D3DKMTGetSetSwapChainMetadata	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#153
-D3DKMTGetSharedPrimaryHandle	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#37
-D3DKMTGetSharedResourceAdapterLuid	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#89
-D3DKMTGetSwapChainSurfacePhysicalAddress	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#225
-D3DKMTGetTrackedWorkloadStatistics	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#212
-D3DKMTGetYieldPercentage	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#175
-D3DKMTInvalidateActiveVidPn	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#59
-D3DKMTInvalidateCache	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#113
-D3DKMTIsFeatureEnabled	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#235
-D3DKMTLock	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#26
-D3DKMTLock2	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#111
-D3DKMTMakeResident	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#101
-D3DKMTMapGpuVirtualAddress	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#114
-D3DKMTMarkDeviceAsError	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#126
-D3DKMTNetDispGetNextChunkInfo	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#93
-D3DKMTNetDispQueryMiracastDisplayDeviceStatus	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#99
-D3DKMTNetDispQueryMiracastDisplayDeviceSupport	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#94
-D3DKMTNetDispStartMiracastDisplayDevice	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#95
-D3DKMTNetDispStartMiracastDisplayDevice2	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#96
-D3DKMTNetDispStartMiracastDisplayDeviceEx	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#97
-D3DKMTNetDispStopMiracastDisplayDevice	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#98
-D3DKMTNotifyWorkSubmission	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#234
-D3DKMTOfferAllocations	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#80
-D3DKMTOpenAdapterFromDeviceName	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#35
-D3DKMTOpenAdapterFromGdiDisplayName
-D3DKMTOpenAdapterFromHdc
-D3DKMTOpenAdapterFromLuid	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#124
-D3DKMTOpenBundleObjectNtHandleFromName	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#204
-D3DKMTOpenKeyedMutex	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#70
-D3DKMTOpenKeyedMutex2	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#71
-D3DKMTOpenKeyedMutexFromNtHandle	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#197
-D3DKMTOpenNativeFenceFromNtHandle	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#230
-D3DKMTOpenNtHandleFromName	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#6
-D3DKMTOpenProtectedSessionFromNtHandle	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#188
-D3DKMTOpenResource	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#9
-D3DKMTOpenResource2	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#10
-D3DKMTOpenResourceFromNtHandle	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#7
-D3DKMTOpenSwapChain	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#150
-D3DKMTOpenSyncObjectFromNtHandle	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#8
-D3DKMTOpenSyncObjectFromNtHandle2	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#129
-D3DKMTOpenSyncObjectNtHandleFromName	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#130
-D3DKMTOpenSynchronizationObject	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#20
-D3DKMTOutputDuplGetFrameInfo	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#84
-D3DKMTOutputDuplGetMetaData	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#85
-D3DKMTOutputDuplGetPointerShapeData	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#86
-D3DKMTOutputDuplPresent	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#88
-D3DKMTOutputDuplPresentToHwQueue	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#214
-D3DKMTOutputDuplReleaseFrame	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#87
-D3DKMTPinDirectFlipResources	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#135
-D3DKMTPinResources	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#220
-D3DKMTPollDisplayChildren	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#58
-D3DKMTPresent	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#31
-D3DKMTPresentMultiPlaneOverlay	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#138
-D3DKMTPresentMultiPlaneOverlay2	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#140
-D3DKMTPresentMultiPlaneOverlay3	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#148
-D3DKMTPresentRedirected	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#193
-D3DKMTQueryAdapterInfo	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#34
-D3DKMTQueryAllocationResidency	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#13
-D3DKMTQueryClockCalibration	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#142
-D3DKMTQueryFSEBlock	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#157
-D3DKMTQueryFeatureInterface	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#243
-D3DKMTQueryProcessOfferInfo	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#145
-D3DKMTQueryProtectedSessionInfoFromNtHandle	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#187
-D3DKMTQueryProtectedSessionStatus	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#186
-D3DKMTQueryRemoteVidPnSourceFromGdiDisplayName	WIN32U.NtGdiDdDDIQueryRemoteVidPnSourceFromGdiDisplayName
-D3DKMTQueryResourceInfo	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#3
-D3DKMTQueryResourceInfoFromNtHandle	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#4
-D3DKMTQueryStatistics	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#39
-D3DKMTQueryVidPnExclusiveOwnership	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#122
-D3DKMTQueryVideoMemoryInfo	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#131
-D3DKMTReclaimAllocations	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#81
-D3DKMTReclaimAllocations2	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#121
-D3DKMTRegisterTrimNotification	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#133
-D3DKMTRegisterVailProcess	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#198
-D3DKMTReleaseKeyedMutex	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#75
-D3DKMTReleaseKeyedMutex2	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#76
-D3DKMTReleaseProcessVidPnSourceOwners	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#55
-D3DKMTReleaseSwapChain	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#152
-D3DKMTRemoveSurfaceFromSwapChain	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#195
-D3DKMTRender	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#32
-D3DKMTReserveGpuVirtualAddress	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#115
-D3DKMTResetTrackedWorkloadStatistics	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#213
-D3DKMTSetAllocationPriority	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#12
-D3DKMTSetContextInProcessSchedulingPriority	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#205
-D3DKMTSetContextSchedulingPriority	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#51
-D3DKMTSetDisplayMode	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#29
-D3DKMTSetDisplayPrivateDriverFormat	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#65
-D3DKMTSetDodIndirectSwapchain	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#155
-D3DKMTSetFSEBlock	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#156
-D3DKMTSetGammaRamp	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#48
-D3DKMTSetHwProtectionTeardownRecovery	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#128
-D3DKMTSetMemoryBudgetTarget	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#174
-D3DKMTSetMonitorColorSpaceTransform	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#183
-D3DKMTSetProcessDeviceRemovalSupport	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#191
-D3DKMTSetProcessSchedulingPriorityBand	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#173
-D3DKMTSetProcessSchedulingPriorityClass	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#53
-D3DKMTSetProperties	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#223
-D3DKMTSetQueuedLimit	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#57
-D3DKMTSetStablePowerState	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#141
-D3DKMTSetStereoEnabled	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#90
-D3DKMTSetSyncRefreshCountWaitTarget	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#167
-D3DKMTSetVidPnSourceHwProtection	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#125
-D3DKMTSetVidPnSourceOwner	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#40
-D3DKMTSetVidPnSourceOwner1	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#165
-D3DKMTSetVidPnSourceOwner2	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#182
-D3DKMTSetYieldPercentage	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#172
-D3DKMTShareObjects	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#5
-D3DKMTSharedPrimaryLockNotification	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#66
-D3DKMTSharedPrimaryUnLockNotification	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#67
-D3DKMTSignalSynchronizationObject	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#24
-D3DKMTSignalSynchronizationObject2	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#25
-D3DKMTSignalSynchronizationObjectFromCpu	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#105
-D3DKMTSignalSynchronizationObjectFromGpu	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#107
-D3DKMTSignalSynchronizationObjectFromGpu2	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#108
-D3DKMTSubmitCommand	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#120
-D3DKMTSubmitCommandToHwQueue	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#162
-D3DKMTSubmitPresentBltToHwQueue	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#202
-D3DKMTSubmitPresentToHwQueue	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#206
-D3DKMTSubmitSignalSyncObjectsToHwQueue	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#164
-D3DKMTSubmitWaitForSyncObjectsToHwQueue	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#163
-D3DKMTTrimProcessCommitment	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#146
-D3DKMTUnOrderedPresentSwapChain	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#196
-D3DKMTUnlock	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#27
-D3DKMTUnlock2	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#112
-D3DKMTUnpinDirectFlipResources	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#136
-D3DKMTUnpinResources	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#221
-D3DKMTUnregisterTrimNotification	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#134
-D3DKMTUpdateAllocationProperty	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#103
-D3DKMTUpdateGpuVirtualAddress	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#117
-D3DKMTUpdateOverlay	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#44
-D3DKMTUpdateTrackedWorkload	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#210
-D3DKMTVailConnect	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#199
-D3DKMTVailDisconnect	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#200
-D3DKMTVailPromoteCompositionSurface	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#201
-D3DKMTWaitForIdle	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#61
-D3DKMTWaitForSynchronizationObject	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#22
-D3DKMTWaitForSynchronizationObject2	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#23
-D3DKMTWaitForSynchronizationObjectFromCpu	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#104
-D3DKMTWaitForSynchronizationObjectFromGpu	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#106
-D3DKMTWaitForVerticalBlankEvent	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#47
-D3DKMTWaitForVerticalBlankEvent2	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#166
-DDCCIGetCapabilitiesString
-DDCCIGetCapabilitiesStringLength
-DDCCIGetTimingReport
-DDCCIGetVCPFeature
-DDCCISaveCurrentSettings
-DDCCISetVCPFeature
-DPtoLP
-DdCreateFullscreenSprite
-DdDestroyFullscreenSprite
-DdEntry0
-DdEntry1
-DdEntry10
-DdEntry11
-DdEntry12
-DdEntry13
-DdEntry14
-DdEntry15
-DdEntry16
-DdEntry17
-DdEntry18
-DdEntry19
-DdEntry2
-DdEntry20
-DdEntry21
-DdEntry22
-DdEntry23
-DdEntry24
-DdEntry25
-DdEntry26
-DdEntry27
-DdEntry28
-DdEntry29
-DdEntry3
-DdEntry30
-DdEntry31
-DdEntry32
-DdEntry33
-DdEntry34
-DdEntry35
-DdEntry36
-DdEntry37
-DdEntry38
-DdEntry39
-DdEntry4
-DdEntry40
-DdEntry41
-DdEntry42
-DdEntry43
-DdEntry44
-DdEntry45
-DdEntry46
-DdEntry47
-DdEntry48
-DdEntry49
-DdEntry5
-DdEntry50
-DdEntry51
-DdEntry52
-DdEntry53
-DdEntry54
-DdEntry55
-DdEntry56
-DdEntry6
-DdEntry7
-DdEntry8
-DdEntry9
-DdNotifyFullscreenSpriteUpdate
-DdQueryVisRgnUniqueness
-DeleteColorSpace
-DeleteDC
-DeleteEnhMetaFile
-DeleteMetaFile
-DeleteObject
-DescribePixelFormat
-DestroyOPMProtectedOutput
-DestroyPhysicalMonitorInternal
-DeviceCapabilitiesExA
-DeviceCapabilitiesExW	ext-ms-win-gdi-desktop-l1-1-0.DeviceCapabilitiesExA
-DrawEscape
-DwmCreatedBitmapRemotingOutput
-Ellipse
-EnableEUDC
-EndDoc
-EndFormPage
-EndGdiRendering
-EndPage
-EndPath
-EngAcquireSemaphore
-EngAlphaBlend
-EngAssociateSurface
-EngBitBlt
-EngCheckAbort
-EngComputeGlyphSet
-EngCopyBits
-EngCreateBitmap
-EngCreateClip
-EngCreateDeviceBitmap
-EngCreateDeviceSurface
-EngCreatePalette
-EngCreateSemaphore
-EngDeleteClip
-EngDeletePalette
-EngDeletePath
-EngDeleteSemaphore
-EngDeleteSurface
-EngEraseSurface
-EngFillPath
-EngFindResource
-EngFreeModule
-EngGetCurrentCodePage
-EngGetDriverName
-EngGetPrinterDataFileName
-EngGradientFill
-EngLineTo
-EngLoadModule
-EngLockSurface
-EngMarkBandingSurface
-EngMultiByteToUnicodeN
-EngMultiByteToWideChar
-EngPaint
-EngPlgBlt
-EngQueryEMFInfo
-EngQueryLocalTime
-EngReleaseSemaphore
-EngStretchBlt
-EngStretchBltROP
-EngStrokeAndFillPath
-EngStrokePath
-EngTextOut
-EngTransparentBlt
-EngUnicodeToMultiByteN
-EngUnlockSurface
-EngWideCharToMultiByte
-EnumEnhMetaFile
-EnumFontFamiliesA
-EnumFontFamiliesExA
-EnumFontFamiliesExW
-EnumFontFamiliesW
-EnumFontsA
-EnumFontsW
-EnumICMProfilesA
-EnumICMProfilesW
-EnumMetaFile
-EnumObjects
-EqualRgn
-Escape
-EudcLoadLinkW
-EudcUnloadLinkW
-ExcludeClipRect
-ExtCreatePen
-ExtCreateRegion
-ExtEscape
-ExtFloodFill
-ExtSelectClipRgn
-ExtTextOutA
-ExtTextOutW
-FONTOBJ_cGetAllGlyphHandles
-FONTOBJ_cGetGlyphs
-FONTOBJ_pQueryGlyphAttrs
-FONTOBJ_pfdg
-FONTOBJ_pifi
-FONTOBJ_pvTrueTypeFontFile
-FONTOBJ_pxoGetXform
-FONTOBJ_vGetInfo
-FillPath
-FillRgn
-FixBrushOrgEx
-FlattenPath
-FloodFill
-FontIsLinked
-FrameRgn
-Gdi32DllInitialize
-GdiAddFontResourceW
-GdiAddGlsBounds
-GdiAddGlsRecord
-GdiAddInitialFonts
-GdiAlphaBlend
-GdiArtificialDecrementDriver
-GdiBatchLimit
-GdiCleanCacheDC
-GdiComment
-GdiConsoleTextOut
-GdiConvertAndCheckDC
-GdiConvertBitmap
-GdiConvertBitmapV5
-GdiConvertBrush
-GdiConvertDC
-GdiConvertEnhMetaFile
-GdiConvertFont
-GdiConvertMetaFilePict
-GdiConvertPalette
-GdiConvertRegion
-GdiConvertToDevmodeW
-GdiCreateLocalEnhMetaFile
-GdiCreateLocalMetaFilePict
-GdiCurrentProcessSplWow64
-GdiDeleteLocalDC
-GdiDeleteSpoolFileHandle
-GdiDescribePixelFormat
-GdiDisableUMPDSandboxing
-GdiDllInitialize
-GdiDrawStream
-GdiEndDocEMF
-GdiEndPageEMF
-GdiEntry1
-GdiEntry10
-GdiEntry11
-GdiEntry12
-GdiEntry13
-GdiEntry14
-GdiEntry15
-GdiEntry16
-GdiEntry2
-GdiEntry3
-GdiEntry4
-GdiEntry5
-GdiEntry6
-GdiEntry7
-GdiEntry8
-GdiEntry9
-GdiFixUpHandle
-GdiFlush
-GdiFullscreenControl
-GdiGetBatchLimit
-GdiGetBitmapBitsSize
-GdiGetCharDimensions
-GdiGetCodePage
-GdiGetDC
-GdiGetDevmodeForPage
-GdiGetEntry
-GdiGetLocalBrush
-GdiGetLocalDC
-GdiGetLocalFont
-GdiGetPageCount
-GdiGetPageHandle
-GdiGetSpoolFileHandle
-GdiGetSpoolMessage
-GdiGetVariationStoreDelta
-GdiGradientFill
-GdiHandleBeingTracked
-GdiInitSpool
-GdiInitializeLanguagePack
-GdiIsMetaFileDC
-GdiIsMetaPrintDC
-GdiIsPlayMetafileDC
-GdiIsScreenDC
-GdiIsUMPDSandboxingEnabled
-GdiLoadType1Fonts
-GdiPlayDCScript
-GdiPlayEMF
-GdiPlayJournal
-GdiPlayPageEMF
-GdiPlayPrivatePageEMF
-GdiPlayScript
-GdiPrinterThunk
-GdiProcessSetup
-GdiQueryFonts
-GdiQueryTable
-GdiRealizationInfo
-GdiReleaseDC
-GdiReleaseLocalDC
-GdiResetDCEMF
-GdiSetAttrs
-GdiSetBatchLimit
-GdiSetLastError
-GdiSetPixelFormat
-GdiSetServerAttr
-GdiStartDocEMF
-GdiStartPageEMF
-GdiSupportsFontChangeEvent
-GdiSwapBuffers
-GdiTrackHCreate
-GdiTrackHDelete
-GdiTransparentBlt
-GdiValidateHandle
-GdiWaitForTextReady
-GdipIsAssertEnabled
-GditGetCallerTLStorage
-GditPopCallerInfo
-GditPushCallerInfo
-GetArcDirection
-GetAspectRatioFilterEx
-GetBitmapAttributes
-GetBitmapBits
-GetBitmapDimensionEx
-GetBitmapDpiScaleValue
-GetBkColor
-GetBkMode
-GetBoundsRect
-GetBrushAttributes
-GetBrushOrgEx
-GetCOPPCompatibleOPMInformation
-GetCertificate
-GetCertificateByHandle
-GetCertificateSize
-GetCertificateSizeByHandle
-GetCharABCWidthsA
-GetCharABCWidthsFloatA
-GetCharABCWidthsFloatI
-GetCharABCWidthsFloatW
-GetCharABCWidthsI
-GetCharABCWidthsW
-GetCharWidth32A
-GetCharWidth32W
-GetCharWidthA
-GetCharWidthFloatA
-GetCharWidthFloatW
-GetCharWidthI
-GetCharWidthInfo
-GetCharWidthW
-GetCharacterPlacementA
-GetCharacterPlacementW
-GetClipBox
-GetClipRgn
-GetColorAdjustment
-GetColorSpace
-GetCurrentDpiInfo
-GetCurrentObject
-GetCurrentPositionEx
-GetDCBrushColor
-GetDCDpiScaleValue
-GetDCOrgEx
-GetDCPenColor
-GetDIBColorTable
-GetDIBits
-GetDeviceCaps
-GetDeviceGammaRamp
-GetETM
-GetEUDCTimeStamp
-GetEUDCTimeStampExW
-GetEnhMetaFileA
-GetEnhMetaFileBits
-GetEnhMetaFileDescriptionA
-GetEnhMetaFileDescriptionW
-GetEnhMetaFileHeader
-GetEnhMetaFilePaletteEntries
-GetEnhMetaFilePixelFormat
-GetEnhMetaFileW
-GetFontAssocStatus
-GetFontData
-GetFontFileData
-GetFontFileInfo
-GetFontLanguageInfo
-GetFontRealizationInfo
-GetFontResourceInfoW
-GetFontUnicodeRanges
-GetGlyphIndicesA
-GetGlyphIndicesW
-GetGlyphOutline
-GetGlyphOutlineA
-GetGlyphOutlineW
-GetGlyphOutlineWow
-GetGraphicsMode
-GetHFONT
-GetICMProfileA
-GetICMProfileW
-GetKerningPairs
-GetKerningPairsA
-GetKerningPairsW
-GetLayout
-GetLogColorSpaceA
-GetLogColorSpaceW
-GetMapMode
-GetMetaFileA
-GetMetaFileBitsEx
-GetMetaFileW
-GetMetaRgn
-GetMiterLimit
-GetNearestColor
-GetNearestPaletteIndex
-GetNumberOfPhysicalMonitors
-GetOPMInformation
-GetOPMRandomNumber
-GetObjectA
-GetObjectType
-GetObjectW
-GetOutlineTextMetricsA
-GetOutlineTextMetricsW
-GetPaletteEntries
-GetPath
-GetPhysicalMonitorDescription
-GetPhysicalMonitorFromTargetInternal
-GetPhysicalMonitors
-GetPixel
-GetPixelFormat
-GetPolyFillMode
-GetProcessSessionFonts
-GetROP2
-GetRandomRgn
-GetRasterizerCaps
-GetRegionData
-GetRelAbs
-GetRgnBox
-GetStockObject
-GetStretchBltMode
-GetStringBitmapA
-GetStringBitmapW
-GetSuggestedOPMProtectedOutputArraySize
-GetSystemPaletteEntries
-GetSystemPaletteUse
-GetTextAlign
-GetTextCharacterExtra
-GetTextCharset
-GetTextCharsetInfo
-GetTextColor
-GetTextExtentExPointA
-GetTextExtentExPointI
-GetTextExtentExPointW
-GetTextExtentExPointWPri
-GetTextExtentPoint32A
-GetTextExtentPoint32W
-GetTextExtentPointA
-GetTextExtentPointI
-GetTextExtentPointW
-GetTextFaceA
-GetTextFaceAliasW
-GetTextFaceW
-GetTextMetricsA
-GetTextMetricsW
-GetTransform
-GetViewportExtEx
-GetViewportOrgEx
-GetWinMetaFileBits
-GetWindowExtEx
-GetWindowOrgEx
-GetWorldTransform
-HT_Get8BPPFormatPalette
-HT_Get8BPPMaskPalette
-InternalDeleteDC
-InternalDeleteObject
-IntersectClipRect
-InvertRgn
-IsValidEnhMetaRecord
-IsValidEnhMetaRecordOffExt
-LPtoDP
-LineDDA
-LineTo
-LpkDrawTextEx	ext-ms-win-gdi-internal-desktop-l1-1-0.LpkDrawTextEx
-LpkEditControl
-LpkExtTextOut	ext-ms-win-gdi-internal-desktop-l1-1-0.LpkExtTextOut
-LpkGetCharacterPlacement	ext-ms-win-gdi-internal-desktop-l1-1-0.LpkGetCharacterPlacement
-LpkGetEditControl
-LpkGetTextExtentExPoint	ext-ms-win-gdi-internal-desktop-l1-1-0.LpkGetTextExtentExPoint
-LpkInitialize	ext-ms-win-gdi-internal-desktop-l1-1-0.LpkInitialize
-LpkPSMTextOut	ext-ms-win-gdi-internal-desktop-l1-1-0.LpkPSMTextOut
-LpkPresent	ext-ms-win-gdi-internal-desktop-l1-1-0.LpkPresent
-LpkTabbedTextOut	ext-ms-win-gdi-internal-desktop-l1-1-0.LpkTabbedTextOut
-LpkUseGDIWidthCache	ext-ms-win-gdi-internal-desktop-l1-1-0.LpkUseGDIWidthCache
-LpkpEditControlSize
-LpkpInitializeEditControl
-MaskBlt
-MirrorRgn
-ModerncoreCreateICW
-ModerncoreDeleteDC
-ModerncoreGdiInit
-ModifyWorldTransform
-MoveToEx
-NamedEscape
-OffsetClipRgn
-OffsetRgn
-OffsetViewportOrgEx
-OffsetWindowOrgEx
-PATHOBJ_bEnum
-PATHOBJ_bEnumClipLines
-PATHOBJ_vEnumStart
-PATHOBJ_vEnumStartClipLines
-PATHOBJ_vGetBounds
-PaintRgn
-PatBlt
-PathToRegion
-Pie
-PlayEnhMetaFile
-PlayEnhMetaFileRecord
-PlayMetaFile
-PlayMetaFileRecord
-PlgBlt
-PolyBezier
-PolyBezierTo
-PolyDraw
-PolyPatBlt
-PolyPolygon
-PolyPolyline
-PolyTextOutA
-PolyTextOutW
-Polygon
-Polyline
-PolylineTo
-PtInRegion
-PtVisible
-QueryFontAssocStatus
-RealizePalette
-RectInRegion
-RectVisible
-Rectangle
-RemoveFontMemResourceEx
-RemoveFontResourceA
-RemoveFontResourceExA
-RemoveFontResourceExW
-RemoveFontResourceTracking
-RemoveFontResourceW
-ResetDCA
-ResetDCW
-ResizePalette
-RestoreDC
-RoundRect
-STROBJ_bEnum
-STROBJ_bEnumPositionsOnly
-STROBJ_bGetAdvanceWidths
-STROBJ_dwGetCodePage
-STROBJ_vEnumStart
-SaveDC
-ScaleRgn
-ScaleValues
-ScaleViewportExtEx
-ScaleWindowExtEx
-ScriptApplyDigitSubstitution	ext-ms-win-gdi-internal-desktop-l1-1-0.ScriptApplyDigitSubstitution
-ScriptApplyLogicalWidth	ext-ms-win-gdi-internal-desktop-l1-1-0.ScriptApplyLogicalWidth
-ScriptBreak	ext-ms-win-usp10-l1-1-0.ScriptBreak
-ScriptCPtoX	ext-ms-win-gdi-internal-desktop-l1-1-0.ScriptCPtoX
-ScriptCacheGetHeight	ext-ms-win-gdi-internal-desktop-l1-1-0.ScriptCacheGetHeight
-ScriptFreeCache	ext-ms-win-usp10-l1-1-0.ScriptFreeCache
-ScriptGetCMap	ext-ms-win-usp10-l1-1-0.ScriptGetCMap
-ScriptGetFontAlternateGlyphs	ext-ms-win-gdi-internal-desktop-l1-1-0.ScriptGetFontAlternateGlyphs
-ScriptGetFontFeatureTags	ext-ms-win-gdi-internal-desktop-l1-1-0.ScriptGetFontFeatureTags
-ScriptGetFontLanguageTags	ext-ms-win-gdi-internal-desktop-l1-1-0.ScriptGetFontLanguageTags
-ScriptGetFontProperties	ext-ms-win-gdi-internal-desktop-l1-1-0.ScriptGetFontProperties
-ScriptGetFontScriptTags	ext-ms-win-gdi-internal-desktop-l1-1-0.ScriptGetFontScriptTags
-ScriptGetGlyphABCWidth	ext-ms-win-gdi-internal-desktop-l1-1-0.ScriptGetGlyphABCWidth
-ScriptGetLogicalWidths	ext-ms-win-usp10-l1-1-0.ScriptGetLogicalWidths
-ScriptGetProperties	ext-ms-win-usp10-l1-1-0.ScriptGetProperties
-ScriptIsComplex	ext-ms-win-gdi-internal-desktop-l1-1-0.ScriptIsComplex
-ScriptItemize	ext-ms-win-usp10-l1-1-0.ScriptItemize
-ScriptItemizeOpenType	ext-ms-win-gdi-internal-desktop-l1-1-0.ScriptItemizeOpenType
-ScriptJustify	ext-ms-win-gdi-internal-desktop-l1-1-0.ScriptJustify
-ScriptLayout	ext-ms-win-gdi-internal-desktop-l1-1-0.ScriptLayout
-ScriptPlace	ext-ms-win-usp10-l1-1-0.ScriptPlace
-ScriptPlaceOpenType	ext-ms-win-gdi-internal-desktop-l1-1-0.ScriptPlaceOpenType
-ScriptPositionSingleGlyph	ext-ms-win-gdi-internal-desktop-l1-1-0.ScriptPositionSingleGlyph
-ScriptRecordDigitSubstitution	ext-ms-win-gdi-internal-desktop-l1-1-0.ScriptRecordDigitSubstitution
-ScriptShape	ext-ms-win-usp10-l1-1-0.ScriptShape
-ScriptShapeOpenType	ext-ms-win-gdi-internal-desktop-l1-1-0.ScriptShapeOpenType
-ScriptStringAnalyse	ext-ms-win-usp10-l1-1-0.ScriptStringAnalyse
-ScriptStringCPtoX	ext-ms-win-gdi-internal-desktop-l1-1-0.ScriptStringCPtoX
-ScriptStringFree	ext-ms-win-usp10-l1-1-0.ScriptStringFree
-ScriptStringGetLogicalWidths	ext-ms-win-gdi-internal-desktop-l1-1-0.ScriptStringGetLogicalWidths
-ScriptStringGetOrder	ext-ms-win-gdi-internal-desktop-l1-1-0.ScriptStringGetOrder
-ScriptStringOut	ext-ms-win-gdi-internal-desktop-l1-1-0.ScriptStringOut
-ScriptStringValidate	ext-ms-win-usp10-l1-1-0.ScriptStringValidate
-ScriptStringXtoCP	ext-ms-win-gdi-internal-desktop-l1-1-0.ScriptStringXtoCP
-ScriptString_pLogAttr	ext-ms-win-usp10-l1-1-0.ScriptString_pLogAttr
-ScriptString_pSize	ext-ms-win-gdi-internal-desktop-l1-1-0.ScriptString_pSize
-ScriptString_pcOutChars	ext-ms-win-gdi-internal-desktop-l1-1-0.ScriptString_pcOutChars
-ScriptSubstituteSingleGlyph	ext-ms-win-usp10-l1-1-0.ScriptSubstituteSingleGlyph
-ScriptTextOut	ext-ms-win-usp10-l1-1-0.ScriptTextOut
-ScriptXtoCP	ext-ms-win-gdi-internal-desktop-l1-1-0.ScriptXtoCP
-SelectBrushLocal
-SelectClipPath
-SelectClipRgn
-SelectFontLocal
-SelectObject
-SelectPalette
-SetAbortProc
-SetArcDirection
-SetBitmapAttributes
-SetBitmapBits
-SetBitmapDimensionEx
-SetBkColor
-SetBkMode
-SetBoundsRect
-SetBrushAttributes
-SetBrushOrgEx
-SetColorAdjustment
-SetColorSpace
-SetDCBrushColor
-SetDCPenColor
-SetDIBColorTable
-SetDIBits
-SetDIBitsToDevice
-SetDeviceGammaRamp
-SetEnhMetaFileBits
-SetFontEnumeration
-SetGraphicsMode
-SetICMMode
-SetICMProfileA
-SetICMProfileW
-SetLayout
-SetLayoutWidth
-SetMagicColors
-SetMapMode
-SetMapperFlags
-SetMetaFileBitsEx
-SetMetaRgn
-SetMiterLimit
-SetOPMSigningKeyAndSequenceNumbers
-SetPaletteEntries
-SetPixel
-SetPixelFormat
-SetPixelV
-SetPolyFillMode
-SetROP2
-SetRectRgn
-SetRelAbs
-SetStretchBltMode
-SetSystemPaletteUse
-SetTextAlign
-SetTextCharacterExtra
-SetTextColor
-SetTextJustification
-SetViewportExtEx
-SetViewportOrgEx
-SetVirtualResolution
-SetWinMetaFileBits
-SetWindowExtEx
-SetWindowOrgEx
-SetWorldTransform
-StartDocA
-StartDocW
-StartFormPage
-StartPage
-StretchBlt
-StretchDIBits
-StrokeAndFillPath
-StrokePath
-SwapBuffers
-TextOutA
-TextOutW
-TranslateCharsetInfo
-UnloadNetworkFonts
-UnrealizeObject
-UpdateColors
-UpdateICMRegKeyA
-UpdateICMRegKeyW
-UspAllocCache	ext-ms-win-gdi-internal-desktop-l1-1-0.UspAllocCache
-UspAllocTemp	ext-ms-win-gdi-internal-desktop-l1-1-0.UspAllocTemp
-UspFreeMem	ext-ms-win-gdi-internal-desktop-l1-1-0.UspFreeMem
-WidenPath
-XFORMOBJ_bApplyXform
-XFORMOBJ_iGetXform
-XLATEOBJ_cGetPalette
-XLATEOBJ_hGetColorTransform
-XLATEOBJ_iXlate
-XLATEOBJ_piVector
-bCreateDCW
-bDeleteLDC
-bInitSystemAndFontsDirectoriesW
-bMakePathNameW
-cGetTTFFromFOT
-fpClosePrinter
-ftsWordBreak	ext-ms-win-gdi-internal-desktop-l1-1-0.ftsWordBreak
-gCookie
-gMaxGdiHandleCount
-gW32PID
-g_systemCallFilterId
-gdiPlaySpoolStream
-ghICM
-hGetPEBHandle
-pGdiDevCaps
-pGdiSharedHandleTable
-pGdiSharedMemory
-pldcGet
-vSetPldc
+	@1000
+	@1001
+	@1002
+	@1003
+	@1004
+	@1005
+	@1006
+	@1007
+	@1008
+	@1009
+	@1010
+	@1013
+	@1015
+	@1016
+AbortDoc	@1011
+AbortPath	@1012
+AddFontMemResourceEx	@1017
+AddFontResourceA	@1018
+AddFontResourceExA	@1019
+AddFontResourceExW	@1020
+AddFontResourceTracking	@1021
+AddFontResourceW	@1022
+AngleArc	@1023
+AnimatePalette	@1024
+AnyLinkedFonts	@1025
+Arc	@1026
+ArcTo	@1027
+BRUSHOBJ_hGetColorTransform	@1028
+BRUSHOBJ_pvAllocRbrush	@1029
+BRUSHOBJ_pvGetRbrush	@1030
+BRUSHOBJ_ulGetBrushColor	@1031
+BeginGdiRendering	@1032
+BeginPath	@1033
+BitBlt	@1034
+CLIPOBJ_bEnum	@1035
+CLIPOBJ_cEnumStart	@1036
+CLIPOBJ_ppoGetPath	@1037
+CancelDC	@1038
+CheckColorsInGamut	@1039
+ChoosePixelFormat	@1040
+Chord	@1041
+ClearBitmapAttributes	@1042
+ClearBrushAttributes	@1043
+CloseEnhMetaFile	@1044
+CloseFigure	@1045
+CloseMetaFile	@1046
+ColorCorrectPalette	@1047
+ColorMatchToTarget	@1048
+CombineRgn	@1049
+CombineTransform	@1050
+ConfigureOPMProtectedOutput	@1051
+CopyEnhMetaFileA	@1052
+CopyEnhMetaFileW	@1053
+CopyMetaFileA	@1054
+CopyMetaFileW	@1055
+CreateBitmap	@1056
+CreateBitmapFromDxSurface	@1057
+CreateBitmapFromDxSurface2	@1058
+CreateBitmapIndirect	@1059
+CreateBrushIndirect	@1060
+CreateColorSpaceA	@1061
+CreateColorSpaceW	@1062
+CreateCompatibleBitmap	@1063
+CreateCompatibleDC	@1064
+CreateDCA	@1065
+CreateDCExW	@2000
+CreateDCW	@1066
+CreateDIBPatternBrush	@1067
+CreateDIBPatternBrushPt	@1068
+CreateDIBSection	@1069
+CreateDIBitmap	@1070
+CreateDPIScaledDIBSection	@1071
+CreateDiscardableBitmap	@1072
+CreateEllipticRgn	@1073
+CreateEllipticRgnIndirect	@1074
+CreateEnhMetaFileA	@1075
+CreateEnhMetaFileW	@1076
+CreateFontA	@1077
+CreateFontIndirectA	@1078
+CreateFontIndirectExA	@1079
+CreateFontIndirectExW	@1080
+CreateFontIndirectW	@1081
+CreateFontW	@1082
+CreateHalftonePalette	@1083
+CreateHatchBrush	@1084
+CreateICA	@1085
+CreateICW	@1086
+CreateMetaFileA	@1087
+CreateMetaFileW	@1088
+CreateOPMProtectedOutput	@1089
+CreateOPMProtectedOutputs	@1090
+CreatePalette	@1091
+CreatePatternBrush	@1092
+CreatePen	@1093
+CreatePenIndirect	@1094
+CreatePolyPolygonRgn	@1095
+CreatePolygonRgn	@1096
+CreateRectRgn	@1097
+CreateRectRgnIndirect	@1098
+CreateRoundRectRgn	@1099
+CreateScalableFontResourceA	@1100
+CreateScalableFontResourceW	@1101
+CreateScaledCompatibleBitmap	@1102
+CreateSessionMappedDIBSection	@1103
+CreateSolidBrush	@1104
+D3DKMTAbandonSwapChain	@1105	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#154
+D3DKMTAcquireKeyedMutex	@1106	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#73
+D3DKMTAcquireKeyedMutex2	@1107	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#74
+D3DKMTAcquireSwapChain	@1108	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#151
+D3DKMTAddSurfaceToSwapChain	@1109	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#194
+D3DKMTAdjustFullscreenGamma	@1110	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#123
+D3DKMTCacheHybridQueryValue	@1111	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#92
+D3DKMTCancelPresents	@1112	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#227
+D3DKMTChangeVideoMemoryReservation	@1113	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#132
+D3DKMTCheckExclusiveOwnership	@1114	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#63
+D3DKMTCheckMonitorPowerState	@1115	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#62
+D3DKMTCheckMultiPlaneOverlaySupport	@1116	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#137
+D3DKMTCheckMultiPlaneOverlaySupport2	@1117	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#139
+D3DKMTCheckMultiPlaneOverlaySupport3	@1118	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#147
+D3DKMTCheckOcclusion	@1119	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#60
+D3DKMTCheckSharedResourceAccess	@1120	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#79
+D3DKMTCheckSinglePlaneForMultiPlaneOverlaySupport	@1121	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#226
+D3DKMTCheckVidPnExclusiveOwnership	@1122	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#64
+D3DKMTCloseAdapter	@1123	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#36
+D3DKMTConfigureSharedResource	@1124	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#77
+D3DKMTConnectDoorbell	@1125	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#232
+D3DKMTCreateAllocation	@1126	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#1
+D3DKMTCreateAllocation2	@1127	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#2
+D3DKMTCreateBundleObject	@1128	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#189
+D3DKMTCreateContext	@1129	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#16
+D3DKMTCreateContextVirtual	@1130	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#119
+D3DKMTCreateDCFromMemory	@1131	WIN32U.NtGdiDdDDICreateDCFromMemory
+D3DKMTCreateDevice	@1132	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#14
+D3DKMTCreateDoorbell	@1133	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#231
+D3DKMTCreateHwContext	@1134	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#158
+D3DKMTCreateHwQueue	@1135	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#160
+D3DKMTCreateKeyedMutex	@1136	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#68
+D3DKMTCreateKeyedMutex2	@1137	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#69
+D3DKMTCreateNativeFence	@1138	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#229
+D3DKMTCreateOutputDupl	@1139	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#82
+D3DKMTCreateOverlay	@1140	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#43
+D3DKMTCreatePagingQueue	@1141	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#109
+D3DKMTCreateProtectedSession	@1142	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#184
+D3DKMTCreateSwapChain	@1143	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#149
+D3DKMTCreateSynchronizationObject	@1144	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#18
+D3DKMTCreateSynchronizationObject2	@1145	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#19
+D3DKMTCreateTrackedWorkload	@1146	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#207
+D3DKMTDDisplayEnum	@1147	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#178
+D3DKMTDDisplayEnum2	@1148	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#242
+D3DKMTDestroyAllocation	@1149	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#11
+D3DKMTDestroyAllocation2	@1150	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#100
+D3DKMTDestroyContext	@1151	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#17
+D3DKMTDestroyDCFromMemory	@1152	WIN32U.NtGdiDdDDIDestroyDCFromMemory
+D3DKMTDestroyDevice	@1153	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#15
+D3DKMTDestroyDoorbell	@1154	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#233
+D3DKMTDestroyHwContext	@1155	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#159
+D3DKMTDestroyHwQueue	@1156	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#161
+D3DKMTDestroyKeyedMutex	@1157	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#72
+D3DKMTDestroyOutputDupl	@1158	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#83
+D3DKMTDestroyOverlay	@1159	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#46
+D3DKMTDestroyPagingQueue	@1160	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#110
+D3DKMTDestroyProtectedSession	@1161	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#185
+D3DKMTDestroySynchronizationObject	@1162	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#21
+D3DKMTDestroyTrackedWorkload	@1163	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#208
+D3DKMTDispMgrCreate	@1164	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#179
+D3DKMTDispMgrOperation	@1165	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#215
+D3DKMTDispMgrSourceOperation	@1166	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#181
+D3DKMTDispMgrTargetOperation	@1167	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#180
+D3DKMTDisplayMuxSwitchExecute	@1168	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#237
+D3DKMTDisplayMuxSwitchFinish	@1169	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#238
+D3DKMTDisplayMuxSwitchPrepare	@1170	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#236
+D3DKMTDisplayPortOperation	@1171	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#222
+D3DKMTDuplicateHandle	@1172	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#216
+D3DKMTEnumAdapters	@1173	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#143
+D3DKMTEnumAdapters2	@1174	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#144
+D3DKMTEnumAdapters3	@1175	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#217
+D3DKMTEnumProcesses	@1176	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#228
+D3DKMTEscape	@1177	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#38
+D3DKMTEvict	@1178	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#102
+D3DKMTExtractBundleObject	@1179	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#190
+D3DKMTFlipOverlay	@1180	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#45
+D3DKMTFlushHeapTransitions	@1181	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#127
+D3DKMTFreeGpuVirtualAddress	@1182	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#116
+D3DKMTGetAllocationPriority	@1183	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#169
+D3DKMTGetAvailableTrackedWorkloadIndex	@1184	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#209
+D3DKMTGetCachedHybridQueryValue	@1185	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#91
+D3DKMTGetContextInProcessSchedulingPriority	@1186	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#50
+D3DKMTGetContextSchedulingPriority	@1187	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#52
+D3DKMTGetDWMVerticalBlankEvent	@1188	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#168
+D3DKMTGetDeviceState	@1189	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#49
+D3DKMTGetDisplayModeList	@1190	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#28
+D3DKMTGetMemoryBudgetTarget	@1191	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#177
+D3DKMTGetMultiPlaneOverlayCaps	@1192	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#170
+D3DKMTGetMultisampleMethodList	@1193	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#30
+D3DKMTGetNativeFenceLogDetail	@1194	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#239
+D3DKMTGetOverlayState	@1195	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#78
+D3DKMTGetPostCompositionCaps	@1196	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#171
+D3DKMTGetPresentHistory	@1197	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#41
+D3DKMTGetPresentQueueEvent	@1198	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#42
+D3DKMTGetProcessDeviceRemovalSupport	@1199	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#192
+D3DKMTGetProcessList	@1200	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#203
+D3DKMTGetProcessSchedulingPriorityBand	@1201	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#176
+D3DKMTGetProcessSchedulingPriorityClass	@1202	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#54
+D3DKMTGetProperties	@1203	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#224
+D3DKMTGetResourcePresentPrivateDriverData	@1204	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#118
+D3DKMTGetRuntimeData	@1205	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#33
+D3DKMTGetScanLine	@1206	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#56
+D3DKMTGetSetSwapChainMetadata	@1207	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#153
+D3DKMTGetSharedPrimaryHandle	@1208	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#37
+D3DKMTGetSharedResourceAdapterLuid	@1209	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#89
+D3DKMTGetSwapChainSurfacePhysicalAddress	@1210	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#225
+D3DKMTGetTrackedWorkloadStatistics	@1211	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#212
+D3DKMTGetYieldPercentage	@1212	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#175
+D3DKMTInvalidateActiveVidPn	@1213	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#59
+D3DKMTInvalidateCache	@1214	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#113
+D3DKMTIsFeatureEnabled	@1215	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#235
+D3DKMTLock	@1216	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#26
+D3DKMTLock2	@1217	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#111
+D3DKMTMakeResident	@1218	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#101
+D3DKMTMapGpuVirtualAddress	@1219	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#114
+D3DKMTMarkDeviceAsError	@1220	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#126
+D3DKMTNetDispGetNextChunkInfo	@1221	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#93
+D3DKMTNetDispQueryMiracastDisplayDeviceStatus	@1222	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#99
+D3DKMTNetDispQueryMiracastDisplayDeviceSupport	@1223	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#94
+D3DKMTNetDispStartMiracastDisplayDevice	@1224	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#95
+D3DKMTNetDispStartMiracastDisplayDevice2	@1225	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#96
+D3DKMTNetDispStartMiracastDisplayDeviceEx	@1226	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#97
+D3DKMTNetDispStopMiracastDisplayDevice	@1227	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#98
+D3DKMTNotifyWorkSubmission	@1228	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#234
+D3DKMTOfferAllocations	@1229	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#80
+D3DKMTOpenAdapterFromDeviceName	@1230	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#35
+D3DKMTOpenAdapterFromGdiDisplayName	@1231
+D3DKMTOpenAdapterFromHdc	@1232
+D3DKMTOpenAdapterFromLuid	@1233	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#124
+D3DKMTOpenBundleObjectNtHandleFromName	@1234	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#204
+D3DKMTOpenKeyedMutex	@1235	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#70
+D3DKMTOpenKeyedMutex2	@1236	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#71
+D3DKMTOpenKeyedMutexFromNtHandle	@1237	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#197
+D3DKMTOpenNativeFenceFromNtHandle	@1238	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#230
+D3DKMTOpenNtHandleFromName	@1239	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#6
+D3DKMTOpenProtectedSessionFromNtHandle	@1240	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#188
+D3DKMTOpenResource	@1241	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#9
+D3DKMTOpenResource2	@1242	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#10
+D3DKMTOpenResourceFromNtHandle	@1243	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#7
+D3DKMTOpenSwapChain	@1244	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#150
+D3DKMTOpenSyncObjectFromNtHandle	@1245	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#8
+D3DKMTOpenSyncObjectFromNtHandle2	@1246	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#129
+D3DKMTOpenSyncObjectNtHandleFromName	@1247	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#130
+D3DKMTOpenSynchronizationObject	@1248	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#20
+D3DKMTOutputDuplGetFrameInfo	@1249	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#84
+D3DKMTOutputDuplGetMetaData	@1250	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#85
+D3DKMTOutputDuplGetPointerShapeData	@1251	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#86
+D3DKMTOutputDuplPresent	@1252	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#88
+D3DKMTOutputDuplPresentToHwQueue	@1253	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#214
+D3DKMTOutputDuplReleaseFrame	@1254	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#87
+D3DKMTPinDirectFlipResources	@1255	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#135
+D3DKMTPinResources	@1256	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#220
+D3DKMTPollDisplayChildren	@1257	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#58
+D3DKMTPresent	@1258	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#31
+D3DKMTPresentMultiPlaneOverlay	@1259	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#138
+D3DKMTPresentMultiPlaneOverlay2	@1260	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#140
+D3DKMTPresentMultiPlaneOverlay3	@1261	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#148
+D3DKMTPresentRedirected	@1262	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#193
+D3DKMTQueryAdapterInfo	@1263	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#34
+D3DKMTQueryAllocationResidency	@1264	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#13
+D3DKMTQueryClockCalibration	@1265	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#142
+D3DKMTQueryFSEBlock	@1266	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#157
+D3DKMTQueryFeatureInterface	@1267	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#243
+D3DKMTQueryProcessOfferInfo	@1268	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#145
+D3DKMTQueryProtectedSessionInfoFromNtHandle	@1269	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#187
+D3DKMTQueryProtectedSessionStatus	@1270	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#186
+D3DKMTQueryRemoteVidPnSourceFromGdiDisplayName	@1271	WIN32U.NtGdiDdDDIQueryRemoteVidPnSourceFromGdiDisplayName
+D3DKMTQueryResourceInfo	@1272	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#3
+D3DKMTQueryResourceInfoFromNtHandle	@1273	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#4
+D3DKMTQueryStatistics	@1274	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#39
+D3DKMTQueryVidPnExclusiveOwnership	@1275	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#122
+D3DKMTQueryVideoMemoryInfo	@1276	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#131
+D3DKMTReclaimAllocations	@1277	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#81
+D3DKMTReclaimAllocations2	@1278	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#121
+D3DKMTRegisterTrimNotification	@1279	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#133
+D3DKMTRegisterVailProcess	@1280	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#198
+D3DKMTReleaseKeyedMutex	@1281	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#75
+D3DKMTReleaseKeyedMutex2	@1282	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#76
+D3DKMTReleaseProcessVidPnSourceOwners	@1283	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#55
+D3DKMTReleaseSwapChain	@1284	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#152
+D3DKMTRemoveSurfaceFromSwapChain	@1285	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#195
+D3DKMTRender	@1286	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#32
+D3DKMTReserveGpuVirtualAddress	@1287	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#115
+D3DKMTResetTrackedWorkloadStatistics	@1288	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#213
+D3DKMTSetAllocationPriority	@1289	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#12
+D3DKMTSetContextInProcessSchedulingPriority	@1290	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#205
+D3DKMTSetContextSchedulingPriority	@1291	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#51
+D3DKMTSetDisplayMode	@1292	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#29
+D3DKMTSetDisplayPrivateDriverFormat	@1293	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#65
+D3DKMTSetDodIndirectSwapchain	@1294	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#155
+D3DKMTSetFSEBlock	@1295	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#156
+D3DKMTSetGammaRamp	@1296	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#48
+D3DKMTSetHwProtectionTeardownRecovery	@1297	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#128
+D3DKMTSetMemoryBudgetTarget	@1298	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#174
+D3DKMTSetMonitorColorSpaceTransform	@1299	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#183
+D3DKMTSetProcessDeviceRemovalSupport	@1300	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#191
+D3DKMTSetProcessSchedulingPriorityBand	@1301	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#173
+D3DKMTSetProcessSchedulingPriorityClass	@1302	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#53
+D3DKMTSetProperties	@1303	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#223
+D3DKMTSetQueuedLimit	@1304	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#57
+D3DKMTSetStablePowerState	@1305	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#141
+D3DKMTSetStereoEnabled	@1306	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#90
+D3DKMTSetSyncRefreshCountWaitTarget	@1307	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#167
+D3DKMTSetVidPnSourceHwProtection	@1308	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#125
+D3DKMTSetVidPnSourceOwner	@1309	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#40
+D3DKMTSetVidPnSourceOwner1	@1310	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#165
+D3DKMTSetVidPnSourceOwner2	@1311	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#182
+D3DKMTSetYieldPercentage	@1312	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#172
+D3DKMTShareObjects	@1313	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#5
+D3DKMTSharedPrimaryLockNotification	@1314	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#66
+D3DKMTSharedPrimaryUnLockNotification	@1315	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#67
+D3DKMTSignalSynchronizationObject	@1316	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#24
+D3DKMTSignalSynchronizationObject2	@1317	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#25
+D3DKMTSignalSynchronizationObjectFromCpu	@1318	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#105
+D3DKMTSignalSynchronizationObjectFromGpu	@1319	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#107
+D3DKMTSignalSynchronizationObjectFromGpu2	@1320	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#108
+D3DKMTSubmitCommand	@1321	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#120
+D3DKMTSubmitCommandToHwQueue	@1322	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#162
+D3DKMTSubmitPresentBltToHwQueue	@1323	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#202
+D3DKMTSubmitPresentToHwQueue	@1324	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#206
+D3DKMTSubmitSignalSyncObjectsToHwQueue	@1325	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#164
+D3DKMTSubmitWaitForSyncObjectsToHwQueue	@1326	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#163
+D3DKMTTrimProcessCommitment	@1327	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#146
+D3DKMTUnOrderedPresentSwapChain	@1328	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#196
+D3DKMTUnlock	@1329	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#27
+D3DKMTUnlock2	@1330	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#112
+D3DKMTUnpinDirectFlipResources	@1331	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#136
+D3DKMTUnpinResources	@1332	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#221
+D3DKMTUnregisterTrimNotification	@1333	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#134
+D3DKMTUpdateAllocationProperty	@1334	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#103
+D3DKMTUpdateGpuVirtualAddress	@1335	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#117
+D3DKMTUpdateOverlay	@1336	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#44
+D3DKMTUpdateTrackedWorkload	@1337	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#210
+D3DKMTVailConnect	@1338	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#199
+D3DKMTVailDisconnect	@1339	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#200
+D3DKMTVailPromoteCompositionSurface	@1340	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#201
+D3DKMTWaitForIdle	@1341	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#61
+D3DKMTWaitForSynchronizationObject	@1342	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#22
+D3DKMTWaitForSynchronizationObject2	@1343	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#23
+D3DKMTWaitForSynchronizationObjectFromCpu	@1344	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#104
+D3DKMTWaitForSynchronizationObjectFromGpu	@1345	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#106
+D3DKMTWaitForVerticalBlankEvent	@1346	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#47
+D3DKMTWaitForVerticalBlankEvent2	@1347	ext-ms-win-dx-d3dkmt-dxcore-l1-1-5.#166
+DDCCIGetCapabilitiesString	@1348
+DDCCIGetCapabilitiesStringLength	@1349
+DDCCIGetTimingReport	@1350
+DDCCIGetVCPFeature	@1351
+DDCCISaveCurrentSettings	@1352
+DDCCISetVCPFeature	@1353
+DPtoLP	@1354
+DdCreateFullscreenSprite	@1355
+DdDestroyFullscreenSprite	@1356
+DdEntry0	@1357
+DdEntry1	@1358
+DdEntry10	@1359
+DdEntry11	@1360
+DdEntry12	@1361
+DdEntry13	@1362
+DdEntry14	@1363
+DdEntry15	@1364
+DdEntry16	@1365
+DdEntry17	@1366
+DdEntry18	@1367
+DdEntry19	@1368
+DdEntry2	@1369
+DdEntry20	@1370
+DdEntry21	@1371
+DdEntry22	@1372
+DdEntry23	@1373
+DdEntry24	@1374
+DdEntry25	@1375
+DdEntry26	@1376
+DdEntry27	@1377
+DdEntry28	@1378
+DdEntry29	@1379
+DdEntry3	@1380
+DdEntry30	@1381
+DdEntry31	@1382
+DdEntry32	@1383
+DdEntry33	@1384
+DdEntry34	@1385
+DdEntry35	@1386
+DdEntry36	@1387
+DdEntry37	@1388
+DdEntry38	@1389
+DdEntry39	@1390
+DdEntry4	@1391
+DdEntry40	@1392
+DdEntry41	@1393
+DdEntry42	@1394
+DdEntry43	@1395
+DdEntry44	@1396
+DdEntry45	@1397
+DdEntry46	@1398
+DdEntry47	@1399
+DdEntry48	@1400
+DdEntry49	@1401
+DdEntry5	@1402
+DdEntry50	@1403
+DdEntry51	@1404
+DdEntry52	@1405
+DdEntry53	@1406
+DdEntry54	@1407
+DdEntry55	@1408
+DdEntry56	@1409
+DdEntry6	@1410
+DdEntry7	@1411
+DdEntry8	@1412
+DdEntry9	@1413
+DdNotifyFullscreenSpriteUpdate	@1414
+DdQueryVisRgnUniqueness	@1415
+DeleteColorSpace	@1416
+DeleteDC	@1417
+DeleteEnhMetaFile	@1418
+DeleteMetaFile	@1419
+DeleteObject	@1420
+DescribePixelFormat	@1421
+DestroyOPMProtectedOutput	@1422
+DestroyPhysicalMonitorInternal	@1423
+DeviceCapabilitiesExA	@1424
+DeviceCapabilitiesExW	@1425	ext-ms-win-gdi-desktop-l1-1-0.DeviceCapabilitiesExA
+DrawEscape	@1426
+DwmCreatedBitmapRemotingOutput	@1014
+Ellipse	@1427
+EnableEUDC	@1428
+EndDoc	@1429
+EndFormPage	@1430
+EndGdiRendering	@1431
+EndPage	@1432
+EndPath	@1433
+EngAcquireSemaphore	@1434
+EngAlphaBlend	@1435
+EngAssociateSurface	@1436
+EngBitBlt	@1437
+EngCheckAbort	@1438
+EngComputeGlyphSet	@1439
+EngCopyBits	@1440
+EngCreateBitmap	@1441
+EngCreateClip	@1442
+EngCreateDeviceBitmap	@1443
+EngCreateDeviceSurface	@1444
+EngCreatePalette	@1445
+EngCreateSemaphore	@1446
+EngDeleteClip	@1447
+EngDeletePalette	@1448
+EngDeletePath	@1449
+EngDeleteSemaphore	@1450
+EngDeleteSurface	@1451
+EngEraseSurface	@1452
+EngFillPath	@1453
+EngFindResource	@1454
+EngFreeModule	@1455
+EngGetCurrentCodePage	@1456
+EngGetDriverName	@1457
+EngGetPrinterDataFileName	@1458
+EngGradientFill	@1459
+EngLineTo	@1460
+EngLoadModule	@1461
+EngLockSurface	@1462
+EngMarkBandingSurface	@1463
+EngMultiByteToUnicodeN	@1464
+EngMultiByteToWideChar	@1465
+EngPaint	@1466
+EngPlgBlt	@1467
+EngQueryEMFInfo	@1468
+EngQueryLocalTime	@1469
+EngReleaseSemaphore	@1470
+EngStretchBlt	@1471
+EngStretchBltROP	@1472
+EngStrokeAndFillPath	@1473
+EngStrokePath	@1474
+EngTextOut	@1475
+EngTransparentBlt	@1476
+EngUnicodeToMultiByteN	@1477
+EngUnlockSurface	@1478
+EngWideCharToMultiByte	@1479
+EnumEnhMetaFile	@1480
+EnumFontFamiliesA	@1481
+EnumFontFamiliesExA	@1482
+EnumFontFamiliesExW	@1483
+EnumFontFamiliesW	@1484
+EnumFontsA	@1485
+EnumFontsW	@1486
+EnumICMProfilesA	@1487
+EnumICMProfilesW	@1488
+EnumMetaFile	@1489
+EnumObjects	@1490
+EqualRgn	@1491
+Escape	@1492
+EudcLoadLinkW	@1493
+EudcUnloadLinkW	@1494
+ExcludeClipRect	@1495
+ExtCreatePen	@1496
+ExtCreateRegion	@1497
+ExtEscape	@1498
+ExtFloodFill	@1499
+ExtSelectClipRgn	@1500
+ExtTextOutA	@1501
+ExtTextOutW	@1502
+FONTOBJ_cGetAllGlyphHandles	@1503
+FONTOBJ_cGetGlyphs	@1504
+FONTOBJ_pQueryGlyphAttrs	@1505
+FONTOBJ_pfdg	@1506
+FONTOBJ_pifi	@1507
+FONTOBJ_pvTrueTypeFontFile	@1508
+FONTOBJ_pxoGetXform	@1509
+FONTOBJ_vGetInfo	@1510
+FillPath	@1511
+FillRgn	@1512
+FixBrushOrgEx	@1513
+FlattenPath	@1514
+FloodFill	@1515
+FontIsLinked	@1516
+FrameRgn	@1517
+Gdi32DllInitialize	@1518
+GdiAddFontResourceW	@1519
+GdiAddGlsBounds	@1520
+GdiAddGlsRecord	@1521
+GdiAddInitialFonts	@1522
+GdiAlphaBlend	@1523
+GdiArtificialDecrementDriver	@1524
+GdiBatchLimit	@1525
+GdiCleanCacheDC	@1526
+GdiComment	@1527
+GdiConsoleTextOut	@1528
+GdiConvertAndCheckDC	@1529
+GdiConvertBitmap	@1530
+GdiConvertBitmapV5	@1531
+GdiConvertBrush	@1532
+GdiConvertDC	@1533
+GdiConvertEnhMetaFile	@1534
+GdiConvertFont	@1535
+GdiConvertMetaFilePict	@1536
+GdiConvertPalette	@1537
+GdiConvertRegion	@1538
+GdiConvertToDevmodeW	@1539
+GdiCreateLocalEnhMetaFile	@1540
+GdiCreateLocalMetaFilePict	@1541
+GdiCurrentProcessSplWow64	@1542
+GdiDeleteLocalDC	@1543
+GdiDeleteSpoolFileHandle	@1544
+GdiDescribePixelFormat	@1545
+GdiDisableUMPDSandboxing	@1546
+GdiDllInitialize	@1547
+GdiDrawStream	@1548
+GdiEndDocEMF	@1549
+GdiEndPageEMF	@1550
+GdiEntry1	@1551
+GdiEntry10	@1552
+GdiEntry11	@1553
+GdiEntry12	@1554
+GdiEntry13	@1555
+GdiEntry14	@1556
+GdiEntry15	@1557
+GdiEntry16	@1558
+GdiEntry2	@1559
+GdiEntry3	@1560
+GdiEntry4	@1561
+GdiEntry5	@1562
+GdiEntry6	@1563
+GdiEntry7	@1564
+GdiEntry8	@1565
+GdiEntry9	@1566
+GdiFixUpHandle	@1567
+GdiFlush	@1568
+GdiFullscreenControl	@1569
+GdiGetBatchLimit	@1570
+GdiGetBitmapBitsSize	@1571
+GdiGetCharDimensions	@1572
+GdiGetCodePage	@1573
+GdiGetDC	@1574
+GdiGetDevmodeForPage	@1575
+GdiGetEntry	@1576
+GdiGetLocalBrush	@1577
+GdiGetLocalDC	@1578
+GdiGetLocalFont	@1579
+GdiGetPageCount	@1580
+GdiGetPageHandle	@1581
+GdiGetSpoolFileHandle	@1582
+GdiGetSpoolMessage	@1583
+GdiGetVariationStoreDelta	@1584
+GdiGradientFill	@1585
+GdiHandleBeingTracked	@1586
+GdiInitSpool	@1587
+GdiInitializeLanguagePack	@1588
+GdiIsMetaFileDC	@1589
+GdiIsMetaPrintDC	@1590
+GdiIsPlayMetafileDC	@1591
+GdiIsScreenDC	@1592
+GdiIsUMPDSandboxingEnabled	@1593
+GdiLoadType1Fonts	@1594
+GdiPlayDCScript	@1595
+GdiPlayEMF	@1596
+GdiPlayJournal	@1597
+GdiPlayPageEMF	@1598
+GdiPlayPrivatePageEMF	@1599
+GdiPlayScript	@1600
+GdiPrinterThunk	@1601
+GdiProcessSetup	@1602
+GdiQueryFonts	@1603
+GdiQueryTable	@1604
+GdiRealizationInfo	@1605
+GdiReleaseDC	@1606
+GdiReleaseLocalDC	@1607
+GdiResetDCEMF	@1608
+GdiSetAttrs	@1609
+GdiSetBatchLimit	@1610
+GdiSetLastError	@1611
+GdiSetPixelFormat	@1612
+GdiSetServerAttr	@1613
+GdiStartDocEMF	@1614
+GdiStartPageEMF	@1615
+GdiSupportsFontChangeEvent	@1616
+GdiSwapBuffers	@1617
+GdiTrackHCreate	@1618
+GdiTrackHDelete	@1619
+GdiTransparentBlt	@1620
+GdiValidateHandle	@1621
+GdiWaitForTextReady	@1622
+GdipIsAssertEnabled	@1623
+GditGetCallerTLStorage	@1624
+GditPopCallerInfo	@1625
+GditPushCallerInfo	@1626
+GetArcDirection	@1627
+GetAspectRatioFilterEx	@1628
+GetBitmapAttributes	@1629
+GetBitmapBits	@1630
+GetBitmapDimensionEx	@1631
+GetBitmapDpiScaleValue	@1632
+GetBkColor	@1633
+GetBkMode	@1634
+GetBoundsRect	@1635
+GetBrushAttributes	@1636
+GetBrushOrgEx	@1637
+GetCOPPCompatibleOPMInformation	@1638
+GetCertificate	@1639
+GetCertificateByHandle	@1640
+GetCertificateSize	@1641
+GetCertificateSizeByHandle	@1642
+GetCharABCWidthsA	@1643
+GetCharABCWidthsFloatA	@1644
+GetCharABCWidthsFloatI	@1645
+GetCharABCWidthsFloatW	@1646
+GetCharABCWidthsI	@1647
+GetCharABCWidthsW	@1648
+GetCharWidth32A	@1649
+GetCharWidth32W	@1650
+GetCharWidthA	@1651
+GetCharWidthFloatA	@1652
+GetCharWidthFloatW	@1653
+GetCharWidthI	@1654
+GetCharWidthInfo	@1655
+GetCharWidthW	@1656
+GetCharacterPlacementA	@1657
+GetCharacterPlacementW	@1658
+GetClipBox	@1659
+GetClipRgn	@1660
+GetColorAdjustment	@1661
+GetColorSpace	@1662
+GetCurrentDpiInfo	@1663
+GetCurrentObject	@1664
+GetCurrentPositionEx	@1665
+GetDCBrushColor	@1666
+GetDCDpiScaleValue	@1667
+GetDCOrgEx	@1668
+GetDCPenColor	@1669
+GetDIBColorTable	@1670
+GetDIBits	@1671
+GetDeviceCaps	@1672
+GetDeviceGammaRamp	@1673
+GetETM	@1674
+GetEUDCTimeStamp	@1675
+GetEUDCTimeStampExW	@1676
+GetEnhMetaFileA	@1677
+GetEnhMetaFileBits	@1678
+GetEnhMetaFileDescriptionA	@1679
+GetEnhMetaFileDescriptionW	@1680
+GetEnhMetaFileHeader	@1681
+GetEnhMetaFilePaletteEntries	@1682
+GetEnhMetaFilePixelFormat	@1683
+GetEnhMetaFileW	@1684
+GetFontAssocStatus	@1685
+GetFontData	@1686
+GetFontFileData	@1687
+GetFontFileInfo	@1688
+GetFontLanguageInfo	@1689
+GetFontRealizationInfo	@1690
+GetFontResourceInfoW	@1691
+GetFontUnicodeRanges	@1692
+GetGlyphIndicesA	@1693
+GetGlyphIndicesW	@1694
+GetGlyphOutline	@1695
+GetGlyphOutlineA	@1696
+GetGlyphOutlineW	@1697
+GetGlyphOutlineWow	@1698
+GetGraphicsMode	@1699
+GetHFONT	@1700
+GetICMProfileA	@1701
+GetICMProfileW	@1702
+GetKerningPairs	@1703
+GetKerningPairsA	@1704
+GetKerningPairsW	@1705
+GetLayout	@1706
+GetLogColorSpaceA	@1707
+GetLogColorSpaceW	@1708
+GetMapMode	@1709
+GetMetaFileA	@1710
+GetMetaFileBitsEx	@1711
+GetMetaFileW	@1712
+GetMetaRgn	@1713
+GetMiterLimit	@1714
+GetNearestColor	@1715
+GetNearestPaletteIndex	@1716
+GetNumberOfPhysicalMonitors	@1717
+GetOPMInformation	@1718
+GetOPMRandomNumber	@1719
+GetObjectA	@1720
+GetObjectType	@1721
+GetObjectW	@1722
+GetOutlineTextMetricsA	@1723
+GetOutlineTextMetricsW	@1724
+GetPaletteEntries	@1725
+GetPath	@1726
+GetPhysicalMonitorDescription	@1727
+GetPhysicalMonitorFromTargetInternal	@1728
+GetPhysicalMonitors	@1729
+GetPixel	@1730
+GetPixelFormat	@1731
+GetPolyFillMode	@1732
+GetProcessSessionFonts	@1733
+GetROP2	@1734
+GetRandomRgn	@1735
+GetRasterizerCaps	@1736
+GetRegionData	@1737
+GetRelAbs	@1738
+GetRgnBox	@1739
+GetStockObject	@1740
+GetStretchBltMode	@1741
+GetStringBitmapA	@1742
+GetStringBitmapW	@1743
+GetSuggestedOPMProtectedOutputArraySize	@1744
+GetSystemPaletteEntries	@1745
+GetSystemPaletteUse	@1746
+GetTextAlign	@1747
+GetTextCharacterExtra	@1748
+GetTextCharset	@1749
+GetTextCharsetInfo	@1750
+GetTextColor	@1751
+GetTextExtentExPointA	@1752
+GetTextExtentExPointI	@1753
+GetTextExtentExPointW	@1754
+GetTextExtentExPointWPri	@1755
+GetTextExtentPoint32A	@1756
+GetTextExtentPoint32W	@1757
+GetTextExtentPointA	@1758
+GetTextExtentPointI	@1759
+GetTextExtentPointW	@1760
+GetTextFaceA	@1761
+GetTextFaceAliasW	@1762
+GetTextFaceW	@1763
+GetTextMetricsA	@1764
+GetTextMetricsW	@1765
+GetTransform	@1766
+GetViewportExtEx	@1767
+GetViewportOrgEx	@1768
+GetWinMetaFileBits	@1769
+GetWindowExtEx	@1770
+GetWindowOrgEx	@1771
+GetWorldTransform	@1772
+HT_Get8BPPFormatPalette	@1773
+HT_Get8BPPMaskPalette	@1774
+InternalDeleteDC	@1775
+InternalDeleteObject	@1776
+IntersectClipRect	@1777
+InvertRgn	@1778
+IsValidEnhMetaRecord	@1779
+IsValidEnhMetaRecordOffExt	@1780
+LPtoDP	@1781
+LineDDA	@1782
+LineTo	@1783
+LpkDrawTextEx	@1784	ext-ms-win-gdi-internal-desktop-l1-1-0.LpkDrawTextEx
+LpkEditControl	@1785
+LpkExtTextOut	@1786	ext-ms-win-gdi-internal-desktop-l1-1-0.LpkExtTextOut
+LpkGetCharacterPlacement	@1787	ext-ms-win-gdi-internal-desktop-l1-1-0.LpkGetCharacterPlacement
+LpkGetEditControl	@1788
+LpkGetTextExtentExPoint	@1789	ext-ms-win-gdi-internal-desktop-l1-1-0.LpkGetTextExtentExPoint
+LpkInitialize	@1790	ext-ms-win-gdi-internal-desktop-l1-1-0.LpkInitialize
+LpkPSMTextOut	@1791	ext-ms-win-gdi-internal-desktop-l1-1-0.LpkPSMTextOut
+LpkPresent	@1792	ext-ms-win-gdi-internal-desktop-l1-1-0.LpkPresent
+LpkTabbedTextOut	@1793	ext-ms-win-gdi-internal-desktop-l1-1-0.LpkTabbedTextOut
+LpkUseGDIWidthCache	@1794	ext-ms-win-gdi-internal-desktop-l1-1-0.LpkUseGDIWidthCache
+LpkpEditControlSize	@1795
+LpkpInitializeEditControl	@1796
+MaskBlt	@1797
+MirrorRgn	@1798
+ModerncoreCreateICW	@1799
+ModerncoreDeleteDC	@1800
+ModerncoreGdiInit	@1801
+ModifyWorldTransform	@1802
+MoveToEx	@1803
+NamedEscape	@1804
+OffsetClipRgn	@1805
+OffsetRgn	@1806
+OffsetViewportOrgEx	@1807
+OffsetWindowOrgEx	@1808
+PATHOBJ_bEnum	@1809
+PATHOBJ_bEnumClipLines	@1810
+PATHOBJ_vEnumStart	@1811
+PATHOBJ_vEnumStartClipLines	@1812
+PATHOBJ_vGetBounds	@1813
+PaintRgn	@1814
+PatBlt	@1815
+PathToRegion	@1816
+Pie	@1817
+PlayEnhMetaFile	@1818
+PlayEnhMetaFileRecord	@1819
+PlayMetaFile	@1820
+PlayMetaFileRecord	@1821
+PlgBlt	@1822
+PolyBezier	@1823
+PolyBezierTo	@1824
+PolyDraw	@1825
+PolyPatBlt	@1826
+PolyPolygon	@1827
+PolyPolyline	@1828
+PolyTextOutA	@1829
+PolyTextOutW	@1830
+Polygon	@1831
+Polyline	@1832
+PolylineTo	@1833
+PtInRegion	@1834
+PtVisible	@1835
+QueryFontAssocStatus	@1836
+RealizePalette	@1837
+RectInRegion	@1838
+RectVisible	@1839
+Rectangle	@1840
+RemoveFontMemResourceEx	@1841
+RemoveFontResourceA	@1842
+RemoveFontResourceExA	@1843
+RemoveFontResourceExW	@1844
+RemoveFontResourceTracking	@1845
+RemoveFontResourceW	@1846
+ResetDCA	@1847
+ResetDCW	@1848
+ResizePalette	@1849
+RestoreDC	@1850
+RoundRect	@1851
+STROBJ_bEnum	@1852
+STROBJ_bEnumPositionsOnly	@1853
+STROBJ_bGetAdvanceWidths	@1854
+STROBJ_dwGetCodePage	@1855
+STROBJ_vEnumStart	@1856
+SaveDC	@1857
+ScaleRgn	@1858
+ScaleValues	@1859
+ScaleViewportExtEx	@1860
+ScaleWindowExtEx	@1861
+ScriptApplyDigitSubstitution	@1862	ext-ms-win-gdi-internal-desktop-l1-1-0.ScriptApplyDigitSubstitution
+ScriptApplyLogicalWidth	@1863	ext-ms-win-gdi-internal-desktop-l1-1-0.ScriptApplyLogicalWidth
+ScriptBreak	@1864	ext-ms-win-usp10-l1-1-0.ScriptBreak
+ScriptCPtoX	@1865	ext-ms-win-gdi-internal-desktop-l1-1-0.ScriptCPtoX
+ScriptCacheGetHeight	@1866	ext-ms-win-gdi-internal-desktop-l1-1-0.ScriptCacheGetHeight
+ScriptFreeCache	@1867	ext-ms-win-usp10-l1-1-0.ScriptFreeCache
+ScriptGetCMap	@1868	ext-ms-win-usp10-l1-1-0.ScriptGetCMap
+ScriptGetFontAlternateGlyphs	@1869	ext-ms-win-gdi-internal-desktop-l1-1-0.ScriptGetFontAlternateGlyphs
+ScriptGetFontFeatureTags	@1870	ext-ms-win-gdi-internal-desktop-l1-1-0.ScriptGetFontFeatureTags
+ScriptGetFontLanguageTags	@1871	ext-ms-win-gdi-internal-desktop-l1-1-0.ScriptGetFontLanguageTags
+ScriptGetFontProperties	@1872	ext-ms-win-gdi-internal-desktop-l1-1-0.ScriptGetFontProperties
+ScriptGetFontScriptTags	@1873	ext-ms-win-gdi-internal-desktop-l1-1-0.ScriptGetFontScriptTags
+ScriptGetGlyphABCWidth	@1874	ext-ms-win-gdi-internal-desktop-l1-1-0.ScriptGetGlyphABCWidth
+ScriptGetLogicalWidths	@1875	ext-ms-win-usp10-l1-1-0.ScriptGetLogicalWidths
+ScriptGetProperties	@1876	ext-ms-win-usp10-l1-1-0.ScriptGetProperties
+ScriptIsComplex	@1877	ext-ms-win-gdi-internal-desktop-l1-1-0.ScriptIsComplex
+ScriptItemize	@1878	ext-ms-win-usp10-l1-1-0.ScriptItemize
+ScriptItemizeOpenType	@1879	ext-ms-win-gdi-internal-desktop-l1-1-0.ScriptItemizeOpenType
+ScriptJustify	@1880	ext-ms-win-gdi-internal-desktop-l1-1-0.ScriptJustify
+ScriptLayout	@1881	ext-ms-win-gdi-internal-desktop-l1-1-0.ScriptLayout
+ScriptPlace	@1882	ext-ms-win-usp10-l1-1-0.ScriptPlace
+ScriptPlaceOpenType	@1883	ext-ms-win-gdi-internal-desktop-l1-1-0.ScriptPlaceOpenType
+ScriptPositionSingleGlyph	@1884	ext-ms-win-gdi-internal-desktop-l1-1-0.ScriptPositionSingleGlyph
+ScriptRecordDigitSubstitution	@1885	ext-ms-win-gdi-internal-desktop-l1-1-0.ScriptRecordDigitSubstitution
+ScriptShape	@1886	ext-ms-win-usp10-l1-1-0.ScriptShape
+ScriptShapeOpenType	@1887	ext-ms-win-gdi-internal-desktop-l1-1-0.ScriptShapeOpenType
+ScriptStringAnalyse	@1888	ext-ms-win-usp10-l1-1-0.ScriptStringAnalyse
+ScriptStringCPtoX	@1889	ext-ms-win-gdi-internal-desktop-l1-1-0.ScriptStringCPtoX
+ScriptStringFree	@1890	ext-ms-win-usp10-l1-1-0.ScriptStringFree
+ScriptStringGetLogicalWidths	@1891	ext-ms-win-gdi-internal-desktop-l1-1-0.ScriptStringGetLogicalWidths
+ScriptStringGetOrder	@1892	ext-ms-win-gdi-internal-desktop-l1-1-0.ScriptStringGetOrder
+ScriptStringOut	@1893	ext-ms-win-gdi-internal-desktop-l1-1-0.ScriptStringOut
+ScriptStringValidate	@1894	ext-ms-win-usp10-l1-1-0.ScriptStringValidate
+ScriptStringXtoCP	@1895	ext-ms-win-gdi-internal-desktop-l1-1-0.ScriptStringXtoCP
+ScriptString_pLogAttr	@1896	ext-ms-win-usp10-l1-1-0.ScriptString_pLogAttr
+ScriptString_pSize	@1897	ext-ms-win-gdi-internal-desktop-l1-1-0.ScriptString_pSize
+ScriptString_pcOutChars	@1898	ext-ms-win-gdi-internal-desktop-l1-1-0.ScriptString_pcOutChars
+ScriptSubstituteSingleGlyph	@1899	ext-ms-win-usp10-l1-1-0.ScriptSubstituteSingleGlyph
+ScriptTextOut	@1900	ext-ms-win-usp10-l1-1-0.ScriptTextOut
+ScriptXtoCP	@1901	ext-ms-win-gdi-internal-desktop-l1-1-0.ScriptXtoCP
+SelectBrushLocal	@1902
+SelectClipPath	@1903
+SelectClipRgn	@1904
+SelectFontLocal	@1905
+SelectObject	@1906
+SelectPalette	@1907
+SetAbortProc	@1908
+SetArcDirection	@1909
+SetBitmapAttributes	@1910
+SetBitmapBits	@1911
+SetBitmapDimensionEx	@1912
+SetBkColor	@1913
+SetBkMode	@1914
+SetBoundsRect	@1915
+SetBrushAttributes	@1916
+SetBrushOrgEx	@1917
+SetColorAdjustment	@1918
+SetColorSpace	@1919
+SetDCBrushColor	@1920
+SetDCPenColor	@1921
+SetDIBColorTable	@1922
+SetDIBits	@1923
+SetDIBitsToDevice	@1924
+SetDeviceGammaRamp	@1925
+SetEnhMetaFileBits	@1926
+SetFontEnumeration	@1927
+SetGraphicsMode	@1928
+SetICMMode	@1929
+SetICMProfileA	@1930
+SetICMProfileW	@1931
+SetLayout	@1932
+SetLayoutWidth	@1933
+SetMagicColors	@1934
+SetMapMode	@1935
+SetMapperFlags	@1936
+SetMetaFileBitsEx	@1937
+SetMetaRgn	@1938
+SetMiterLimit	@1939
+SetOPMSigningKeyAndSequenceNumbers	@1940
+SetPaletteEntries	@1941
+SetPixel	@1942
+SetPixelFormat	@1943
+SetPixelV	@1944
+SetPolyFillMode	@1945
+SetROP2	@1946
+SetRectRgn	@1947
+SetRelAbs	@1948
+SetStretchBltMode	@1949
+SetSystemPaletteUse	@1950
+SetTextAlign	@1951
+SetTextCharacterExtra	@1952
+SetTextColor	@1953
+SetTextJustification	@1954
+SetViewportExtEx	@1955
+SetViewportOrgEx	@1956
+SetVirtualResolution	@1957
+SetWinMetaFileBits	@1958
+SetWindowExtEx	@1959
+SetWindowOrgEx	@1960
+SetWorldTransform	@1961
+StartDocA	@1962
+StartDocW	@1963
+StartFormPage	@1964
+StartPage	@1965
+StretchBlt	@1966
+StretchDIBits	@1967
+StrokeAndFillPath	@1968
+StrokePath	@1969
+SwapBuffers	@1970
+TextOutA	@1971
+TextOutW	@1972
+TranslateCharsetInfo	@1973
+UnloadNetworkFonts	@1974
+UnrealizeObject	@1975
+UpdateColors	@1976
+UpdateICMRegKeyA	@1977
+UpdateICMRegKeyW	@1978
+UspAllocCache	@1979	ext-ms-win-gdi-internal-desktop-l1-1-0.UspAllocCache
+UspAllocTemp	@1980	ext-ms-win-gdi-internal-desktop-l1-1-0.UspAllocTemp
+UspFreeMem	@1981	ext-ms-win-gdi-internal-desktop-l1-1-0.UspFreeMem
+WidenPath	@1982
+XFORMOBJ_bApplyXform	@1983
+XFORMOBJ_iGetXform	@1984
+XLATEOBJ_cGetPalette	@1985
+XLATEOBJ_hGetColorTransform	@1986
+XLATEOBJ_iXlate	@1987
+XLATEOBJ_piVector	@1988
+bCreateDCW	@1989
+bDeleteLDC	@1990
+bInitSystemAndFontsDirectoriesW	@1991
+bMakePathNameW	@1992
+cGetTTFFromFOT	@1993
+fpClosePrinter	@1994
+ftsWordBreak	@1995	ext-ms-win-gdi-internal-desktop-l1-1-0.ftsWordBreak
+gCookie	@1996
+gMaxGdiHandleCount	@1997
+gW32PID	@1998
+g_systemCallFilterId	@1999
+gdiPlaySpoolStream	@2001
+ghICM	@2002
+hGetPEBHandle	@2003
+pGdiDevCaps	@2004
+pGdiSharedHandleTable	@2005
+pGdiSharedMemory	@2006
+pldcGet	@2007
+vSetPldc	@2008
