@@ -317,9 +317,21 @@ def _seen(observations) -> list:
         kinds.setdefault(o["kind"], []).append(o)
     for kind, items in kinds.items():
         lines.append(f"  {kind}")
+        # One line per thing seen, at the first place it was seen; how many
+        # times, and at how many places, after it. --json has every place.
+        merged: dict = {}
         for o in items:
-            times = f" (x{o['count']})" if o["count"] > 1 else ""
-            lines.append(f"    {o['address']}  {o['what']}{times}")
+            entry = merged.setdefault(o["what"], [o["address"], 0, 0])
+            entry[1] += o["count"]
+            entry[2] += 1
+        for what, (address, count, places) in merged.items():
+            more = []
+            if count > 1:
+                more.append(f"x{count}")
+            if places > 1:
+                more.append(f"at {places} places")
+            times = f" ({', '.join(more)})" if more else ""
+            lines.append(f"    {address}  {what}{times}")
     return lines
 
 

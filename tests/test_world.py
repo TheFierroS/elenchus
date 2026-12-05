@@ -360,3 +360,16 @@ def test_a_claim_on_a_protected_function_is_judged(tmp_path, target, compiler,
     old, new = WRONG[function]
     assert old in SOURCE
     assert verify(SOURCE.replace(old, new))["verdict"] == "refuted"
+
+
+def test_the_summary_says_each_thing_once_with_its_places():
+    from elenchus.explore import _seen
+    observations = [
+        {"address": "0x10", "kind": world.MODULE_LIST, "what": "walks", "count": 3},
+        {"address": "0x20", "kind": world.MODULE_LIST, "what": "walks", "count": 2},
+        {"address": "0x30", "kind": world.IMPORT, "what": "finds X", "count": 1},
+    ]
+    lines = _seen(observations)
+    assert "    0x10  walks (x5, at 2 places)" in lines
+    assert "    0x30  finds X" in lines
+    assert _seen(()) == []
