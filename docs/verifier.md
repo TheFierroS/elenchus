@@ -350,6 +350,16 @@ processors, not being debugged, on bare metal.
   that dropped a check's branch - and a refutation names the world
   (`world`). Only functions that looked pay for it.
 
+- **Built strings (M4).** Every store that holds text is kept with its
+  writer; at the end of the run, the text still in memory that the
+  function wrote is reported (`strings.py`): ASCII, and UTF-16 only where
+  it was stored in 16-bit units with zero high halves - the last letter of
+  an ASCII string beside its terminator is not UTF-16. What the run
+  supplied is left out: the binary's, the world's and the DLLs' bytes, the
+  input's buffers, strings, globals and integer arguments; and a string
+  only one seed built. A certificate's strings come from two runs with the
+  binary's own data on the first input, not from the comparison's runs.
+
 What the function does to see any of it - every read of the process
 block, every cpuid and rdtsc, every call of a debugger, timing or
 dynamic-import API, every store into its own code, every step of a walk

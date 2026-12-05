@@ -176,6 +176,17 @@ worlds     the same input on the machines it looked for:
                    parts after the block at 0x1400014a1: clean goes to 0x1400014b8, virtual machine to 0x1400014ef
 ```
 
+And it says what text the function built while it ran - decoded,
+assembled on the stack, formatted - with the instruction that wrote it:
+
+```
+strings    built while it ran (not in the binary or its input):
+    0x1400014da  'kernel32.dll' (stack)
+    0x1400014fd  'Software\\Run' (stack)
+    0x140001520  'Software\\Run' (stack, UTF-16)
+    0x1400014b1  'http://example.test/gate.php' (stack)
+```
+
 `elenchus verify` judges a claim on those machines too: a decompilation
 that dropped a check agrees on a clean machine and is refuted on the one
 the check was for, and the certificate names it. Its system DLLs are in memory with their export tables, so code

@@ -390,9 +390,21 @@ no documented answer, and says exactly what it was.
   structures are laid out as the SDK headers lay them, measured per
   pointer width; what a world cannot say is declined. iphlpapi.dll joins
   the loaded DLLs.
-- M4. Decoded strings: after a run, the readable strings the function wrote
-  that were not in its input, with the instruction that wrote each - stack
-  strings and decoders, FLOSS's question asked of every run.
+- M4. *Done 5 December (`elenchus/emulation/strings.py`).* Built strings:
+  every store that holds text is kept with the instruction that made it,
+  and when the run ends the text still in memory that the function wrote -
+  ASCII, and UTF-16 stored in 16-bit units - is reported with that
+  instruction and where it lies: decoders, stack strings, sprintf's
+  output. FLOSS's question, asked of every run. Left out, as the run's
+  own: text in the binary, the world or a DLL's image, in the input (its
+  buffers' invented bytes, its strings, its globals, the bytes of its
+  integer arguments), and anything the run's other seed did not build too.
+  `elenchus run` lists them; a certificate carries those of a run with the
+  binary's own data - the comparison gives globals invented contents, and
+  a decoder decoding invented bytes builds nothing worth reading. Stores
+  are filtered for text at C speed and the writer read from the
+  instruction hook already running: about 7% on the most store-heavy
+  function measured.
 - M5. Exceptions handled: SEH on x86 and the table-based unwinding of x64,
   so a function that raises one to its own handler runs through; the
   system-call numbers of one named Windows build, mapped to the same stubs.
