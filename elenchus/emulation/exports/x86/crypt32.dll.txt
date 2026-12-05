@@ -1,4 +1,4 @@
-# crypt32.dll's exports, from mingw-w64 11.0.1-3build1's import library
+# crypt32.dll's exports, from Windows 10.0.26100 (SysWOW64)
 CertAddCRLContextToStore
 CertAddCRLLinkToStore
 CertAddCTLContextToStore
@@ -198,7 +198,7 @@ CryptObjectLocatorInitialize
 CryptObjectLocatorIsChanged
 CryptObjectLocatorRelease
 CryptProtectData
-CryptProtectMemory
+CryptProtectMemory	DPAPI.CryptProtectMemory
 CryptQueryObject
 CryptRegisterDefaultOIDFunction
 CryptRegisterOIDFunction
@@ -230,11 +230,11 @@ CryptStringToBinaryA
 CryptStringToBinaryW
 CryptUninstallDefaultContext
 CryptUnprotectData
-CryptUnprotectMemory
+CryptUnprotectMemory	DPAPI.CryptUnprotectMemory
 CryptUnregisterDefaultOIDFunction
 CryptUnregisterOIDFunction
 CryptUnregisterOIDInfo
-CryptUpdateProtectedState
+CryptUpdateProtectedState	DPAPI.CryptUpdateProtectedState
 CryptVerifyCertificateSignature
 CryptVerifyCertificateSignatureEx
 CryptVerifyDetachedMessageHash
@@ -252,6 +252,7 @@ I_CertProtectFunction
 I_CertSrvProtectFunction
 I_CertSyncStore
 I_CertUpdateStore
+I_CertWnfEnableFlushCache
 I_CryptAddRefLruEntry
 I_CryptAddSmartCardCertToStore
 I_CryptAllocTls
@@ -290,6 +291,8 @@ I_CryptUninstallAsn1Module
 I_CryptUninstallOssGlobal
 I_CryptUnregisterSmartCardStore
 I_CryptWalkAllLruCacheEntries
+I_PFXDecrypt
+I_PFXHMAC
 I_PFXImportCertStoreEx
 PFXExportCertStore
 PFXExportCertStore2

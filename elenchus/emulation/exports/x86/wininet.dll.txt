@@ -1,4 +1,4 @@
-# wininet.dll's exports, from mingw-w64 11.0.1-3build1's import library
+# wininet.dll's exports, from Windows 10.0.26100 (SysWOW64)
 AppCacheCheckManifest
 AppCacheCloseHandle
 AppCacheCreateAndCommitFile
@@ -37,9 +37,11 @@ DeleteUrlCacheGroup
 DeleteWpadCacheForNetworks
 DetectAutoProxyUrl
 DispatchAPICall
-DoConnectoidsExist
-ExportCookieFileA
-ExportCookieFileW
+DllCanUnloadNow
+DllGetClassObject
+DllInstall
+DllRegisterServer
+DllUnregisterServer
 FindCloseUrlCache
 FindFirstUrlCacheContainerA
 FindFirstUrlCacheContainerW
@@ -55,10 +57,8 @@ FindNextUrlCacheEntryExA
 FindNextUrlCacheEntryExW
 FindNextUrlCacheEntryW
 FindNextUrlCacheGroup
-FindP3PPolicySymbol
 ForceNexusLookup
 ForceNexusLookupExW
-FreeP3PObject
 FreeUrlCacheSpaceA
 FreeUrlCacheSpaceW
 FtpCommandA
@@ -86,9 +86,7 @@ FtpRenameFileA
 FtpRenameFileW
 FtpSetCurrentDirectoryA
 FtpSetCurrentDirectoryW
-GetDiskInfoA
-GetP3PPolicy
-GetP3PRequestStatus
+GetProxyDllInfo
 GetUrlCacheConfigInfoA
 GetUrlCacheConfigInfoW
 GetUrlCacheEntryBinaryBlob
@@ -112,8 +110,6 @@ GopherOpenFileW
 HttpAddRequestHeadersA
 HttpAddRequestHeadersW
 HttpCheckDavCompliance
-HttpCheckDavComplianceA
-HttpCheckDavComplianceW
 HttpCloseDependencyHandle
 HttpDuplicateDependencyHandle
 HttpEndRequestA
@@ -140,8 +136,6 @@ HttpWebSocketQueryCloseStatus
 HttpWebSocketReceive
 HttpWebSocketSend
 HttpWebSocketShutdown
-ImportCookieFileA
-ImportCookieFileW
 IncrementUrlCacheHeaderData
 InternetAlgIdToStringA
 InternetAlgIdToStringW
@@ -231,6 +225,7 @@ InternetSetOptionExW
 InternetSetOptionW
 InternetSetPerSiteCookieDecisionA
 InternetSetPerSiteCookieDecisionW
+InternetSetSecureLegacyServersAppCompat
 InternetSetStatusCallback
 InternetSetStatusCallbackA
 InternetSetStatusCallbackW
@@ -247,16 +242,11 @@ InternetUnlockRequestFile
 InternetWriteFile
 InternetWriteFileExA
 InternetWriteFileExW
-IsDomainLegalCookieDomainA
-IsDomainLegalCookieDomainW
 IsHostInProxyBypassList
-IsProfilesEnabled
 IsUrlCacheEntryExpiredA
 IsUrlCacheEntryExpiredW
 LoadUrlCacheContent
-MapResourceToPolicy
 ParseX509EncodedCertificateForListBoxEntry
-PerformOperationOverUrlCacheA
 PrivacyGetZonePreferenceW
 PrivacySetZonePreferenceW
 ReadUrlCacheEntryStream

@@ -1,4 +1,4 @@
-# oleaut32.dll's exports, from mingw-w64 11.0.1-3build1's import library
+# oleaut32.dll's exports, from Windows 10.0.26100 (System32)
 BSTR_UserFree
 BSTR_UserFree64
 BSTR_UserMarshal
@@ -23,13 +23,20 @@ DllGetClassObject
 DllRegisterServer
 DllUnregisterServer
 DosDateTimeToVariantTime
-F_64
 GetActiveObject
 GetAltMonthNames
 GetErrorInfo
 GetRecordInfoFromGuids
 GetRecordInfoFromTypeInfo
 GetVarConversionLocaleSetting
+HWND_UserFree	COMBASE.HWND_UserFree
+HWND_UserFree64	COMBASE.HWND_UserFree64
+HWND_UserMarshal	COMBASE.HWND_UserMarshal
+HWND_UserMarshal64	COMBASE.HWND_UserMarshal64
+HWND_UserSize	COMBASE.HWND_UserSize
+HWND_UserSize64	COMBASE.HWND_UserSize64
+HWND_UserUnmarshal	COMBASE.HWND_UserUnmarshal
+HWND_UserUnmarshal64	COMBASE.HWND_UserUnmarshal64
 LHashValOfNameSys
 LHashValOfNameSysA
 LPSAFEARRAY_Marshal
@@ -68,6 +75,7 @@ RegisterTypeLib
 RegisterTypeLibForUser
 RevokeActiveObject
 SafeArrayAccessData
+SafeArrayAddRef
 SafeArrayAllocData
 SafeArrayAllocDescriptor
 SafeArrayAllocDescriptorEx
@@ -92,6 +100,8 @@ SafeArrayLock
 SafeArrayPtrOfIndex
 SafeArrayPutElement
 SafeArrayRedim
+SafeArrayReleaseData
+SafeArrayReleaseDescriptor
 SafeArraySetIID
 SafeArraySetRecordInfo
 SafeArrayUnaccessData
@@ -99,12 +109,14 @@ SafeArrayUnlock
 SetErrorInfo
 SetOaNoCache
 SetVarConversionLocaleSetting
+SysAddRefString
 SysAllocString
 SysAllocStringByteLen
 SysAllocStringLen
 SysFreeString
 SysReAllocString
 SysReAllocStringLen
+SysReleaseString
 SysStringByteLen
 SysStringLen
 SystemTimeToVariantTime

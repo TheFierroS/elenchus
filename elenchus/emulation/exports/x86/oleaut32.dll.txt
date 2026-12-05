@@ -1,4 +1,4 @@
-# oleaut32.dll's exports, from mingw-w64 11.0.1-3build1's import library
+# oleaut32.dll's exports, from Windows 10.0.26100 (SysWOW64)
 BSTR_UserFree
 BSTR_UserMarshal
 BSTR_UserSize
@@ -14,6 +14,7 @@ DispCallFunc
 DispGetIDsOfNames
 DispGetParam
 DispInvoke
+DllCanUnloadNow
 DllGetClassObject
 DllRegisterServer
 DllUnregisterServer
@@ -24,6 +25,10 @@ GetErrorInfo
 GetRecordInfoFromGuids
 GetRecordInfoFromTypeInfo
 GetVarConversionLocaleSetting
+HWND_UserFree	COMBASE.HWND_UserFree
+HWND_UserMarshal	COMBASE.HWND_UserMarshal
+HWND_UserSize	COMBASE.HWND_UserSize
+HWND_UserUnmarshal	COMBASE.HWND_UserUnmarshal
 LHashValOfNameSys
 LHashValOfNameSysA
 LPSAFEARRAY_Marshal
@@ -58,6 +63,7 @@ RegisterTypeLib
 RegisterTypeLibForUser
 RevokeActiveObject
 SafeArrayAccessData
+SafeArrayAddRef
 SafeArrayAllocData
 SafeArrayAllocDescriptor
 SafeArrayAllocDescriptorEx
@@ -82,6 +88,8 @@ SafeArrayLock
 SafeArrayPtrOfIndex
 SafeArrayPutElement
 SafeArrayRedim
+SafeArrayReleaseData
+SafeArrayReleaseDescriptor
 SafeArraySetIID
 SafeArraySetRecordInfo
 SafeArrayUnaccessData
@@ -89,37 +97,19 @@ SafeArrayUnlock
 SetErrorInfo
 SetOaNoCache
 SetVarConversionLocaleSetting
+SysAddRefString
 SysAllocString
 SysAllocStringByteLen
 SysAllocStringLen
 SysFreeString
 SysReAllocString
 SysReAllocStringLen
+SysReleaseString
 SysStringByteLen
 SysStringLen
 SystemTimeToVariantTime
 UnRegisterTypeLib
 UnRegisterTypeLibForUser
-UserBSTR_free_inst
-UserBSTR_free_local
-UserBSTR_from_local
-UserBSTR_to_local
-UserEXCEPINFO_free_inst
-UserEXCEPINFO_free_local
-UserEXCEPINFO_from_local
-UserEXCEPINFO_to_local
-UserHWND_free_inst
-UserHWND_free_local
-UserHWND_from_local
-UserHWND_to_local
-UserMSG_free_inst
-UserMSG_free_local
-UserMSG_from_local
-UserMSG_to_local
-UserVARIANT_free_inst
-UserVARIANT_free_local
-UserVARIANT_from_local
-UserVARIANT_to_local
 VARIANT_UserFree
 VARIANT_UserMarshal
 VARIANT_UserSize

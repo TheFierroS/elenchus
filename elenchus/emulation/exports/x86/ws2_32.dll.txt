@@ -1,4 +1,4 @@
-# ws2_32.dll's exports, from mingw-w64 11.0.1-3build1's import library
+# ws2_32.dll's exports, from Windows 10.0.26100 (SysWOW64)
 FreeAddrInfoEx
 FreeAddrInfoExW
 FreeAddrInfoW
@@ -11,7 +11,7 @@ GetHostNameW
 GetNameInfoW
 InetNtopW
 InetPtonW
-ProcessSocketNotifications
+ProcessSocketNotifications	mswsock.ProcessSocketNotifications
 SetAddrInfoExA
 SetAddrInfoExW
 WEP

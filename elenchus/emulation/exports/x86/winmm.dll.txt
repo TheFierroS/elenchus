@@ -1,4 +1,4 @@
-# winmm.dll's exports, from mingw-w64 11.0.1-3build1's import library
+# winmm.dll's exports, from Windows 10.0.26100 (SysWOW64)
 CloseDriver
 DefDriverProc
 DriverCallback
@@ -190,6 +190,4 @@ waveOutSetVolume
 waveOutUnprepareHeader
 waveOutWrite
 wid32Message
-winmmDbgOut
-winmmSetDebugLevel
 wod32Message

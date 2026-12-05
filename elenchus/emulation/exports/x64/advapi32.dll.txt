@@ -1,7 +1,7 @@
-# advapi32.dll's exports, from mingw-w64 11.0.1-3build1's import library
-A_SHAFinal
-A_SHAInit
-A_SHAUpdate
+# advapi32.dll's exports, from Windows 10.0.26100 (System32)
+A_SHAFinal	NTDLL.A_SHAFinal
+A_SHAInit	NTDLL.A_SHAInit
+A_SHAUpdate	NTDLL.A_SHAUpdate
 AbortSystemShutdownA
 AbortSystemShutdownW
 AccessCheck
@@ -26,7 +26,7 @@ AddAuditAccessAce
 AddAuditAccessAceEx
 AddAuditAccessObjectAce
 AddConditionalAce
-AddMandatoryAce
+AddMandatoryAce	KERNELBASE.AddMandatoryAce
 AddUsersToEncryptedFile
 AddUsersToEncryptedFileEx
 AdjustTokenGroups
@@ -145,7 +145,7 @@ CreateRestrictedToken
 CreateServiceA
 CreateServiceEx
 CreateServiceW
-CreateTraceInstanceId
+CreateTraceInstanceId	ntdll.EtwCreateTraceInstanceId
 CreateWellKnownSid
 CredBackupCredentials
 CredDeleteA
@@ -231,7 +231,7 @@ CryptSignHashA
 CryptSignHashW
 CryptVerifySignatureA
 CryptVerifySignatureW
-CveEventWrite
+CveEventWrite	KERNELBASE.CveEventWrite
 DecryptFileA
 DecryptFileW
 DeleteAce
@@ -241,27 +241,6 @@ DestroyPrivateObjectSecurity
 DuplicateEncryptionInfoFile
 DuplicateToken
 DuplicateTokenEx
-ElfBackupEventLogFileA
-ElfBackupEventLogFileW
-ElfChangeNotify
-ElfClearEventLogFileA
-ElfClearEventLogFileW
-ElfCloseEventLog
-ElfDeregisterEventSource
-ElfFlushEventLog
-ElfNumberOfRecords
-ElfOldestRecord
-ElfOpenBackupEventLogA
-ElfOpenBackupEventLogW
-ElfOpenEventLogA
-ElfOpenEventLogW
-ElfReadEventLogA
-ElfReadEventLogW
-ElfRegisterEventSourceA
-ElfRegisterEventSourceW
-ElfReportEventA
-ElfReportEventAndSourceW
-ElfReportEventW
 EnableTrace
 EnableTraceEx
 EnableTraceEx2
@@ -282,22 +261,21 @@ EnumerateTraceGuidsEx
 EqualDomainSid
 EqualPrefixSid
 EqualSid
-EtwLogSysConfigExtension
 EventAccessControl
 EventAccessQuery
 EventAccessRemove
-EventActivityIdControl
-EventEnabled
-EventProviderEnabled
-EventRegister
-EventSetInformation
-EventUnregister
-EventWrite
-EventWriteEndScenario
-EventWriteEx
-EventWriteStartScenario
-EventWriteString
-EventWriteTransfer
+EventActivityIdControl	ntdll.EtwEventActivityIdControl
+EventEnabled	ntdll.EtwEventEnabled
+EventProviderEnabled	ntdll.EtwEventProviderEnabled
+EventRegister	ntdll.EtwEventRegister
+EventSetInformation	ntdll.EtwEventSetInformation
+EventUnregister	ntdll.EtwEventUnregister
+EventWrite	ntdll.EtwEventWrite
+EventWriteEndScenario	ntdll.EtwEventWriteEndScenario
+EventWriteEx	ntdll.EtwEventWriteEx
+EventWriteStartScenario	ntdll.EtwEventWriteStartScenario
+EventWriteString	ntdll.EtwEventWriteString
+EventWriteTransfer	ntdll.EtwEventWriteTransfer
 FileEncryptionStatusA
 FileEncryptionStatusW
 FindFirstFreeAce
@@ -369,9 +347,9 @@ GetSidSubAuthorityCount
 GetStringConditionFromBinary
 GetThreadWaitChain
 GetTokenInformation
-GetTraceEnableFlags
-GetTraceEnableLevel
-GetTraceLoggerHandle
+GetTraceEnableFlags	ntdll.EtwGetTraceEnableFlags
+GetTraceEnableLevel	ntdll.EtwGetTraceEnableLevel
+GetTraceLoggerHandle	ntdll.EtwGetTraceLoggerHandle
 GetTrusteeFormA
 GetTrusteeFormW
 GetTrusteeNameA
@@ -381,17 +359,18 @@ GetTrusteeTypeW
 GetUserNameA
 GetUserNameW
 GetWindowsAccountDomainSid
-I_QueryTagInformation
+I_QueryTagInformation	api-ms-win-service-private-l1-1-0.I_QueryTagInformation
 I_ScGetCurrentGroupStateW
-I_ScIsSecurityProcess
-I_ScPnPGetServiceName
-I_ScQueryServiceConfig
-I_ScRegisterPreshutdownRestart
-I_ScSendPnPMessage
-I_ScSendTSMessage
+I_ScIsSecurityProcess	api-ms-win-service-private-l1-1-0.I_ScIsSecurityProcess
+I_ScPnPGetServiceName	api-ms-win-service-private-l1-1-0.I_ScPnPGetServiceName
+I_ScQueryServiceConfig	api-ms-win-service-private-l1-1-0.I_ScQueryServiceConfig
+I_ScRegisterPreshutdownRestart	api-ms-win-service-private-l1-1-1.I_ScRegisterPreshutdownRestart
+I_ScReparseServiceDatabase
+I_ScSendPnPMessage	api-ms-win-service-private-l1-1-0.I_ScSendPnPMessage
+I_ScSendTSMessage	api-ms-win-service-private-l1-1-0.I_ScSendTSMessage
 I_ScSetServiceBitsA
 I_ScSetServiceBitsW
-I_ScValidatePnPService
+I_ScValidatePnPService	api-ms-win-service-private-l1-1-0.I_ScValidatePnPService
 IdentifyCodeAuthzLevelW
 ImpersonateAnonymousToken
 ImpersonateLoggedOnUser
@@ -411,11 +390,13 @@ IsTextUnicode
 IsTokenRestricted
 IsTokenUntrusted
 IsValidAcl
-IsValidRelativeSecurityDescriptor
+IsValidRelativeSecurityDescriptor	KERNELBASE.IsValidRelativeSecurityDescriptor
 IsValidSecurityDescriptor
 IsValidSid
 IsWellKnownSid
 LockServiceDatabase
+LogoffSecondaryUserFromSessionW
+LogonSecondaryUserIntoSessionW
 LogonUserA
 LogonUserExA
 LogonUserExExW
@@ -437,12 +418,15 @@ LsaAddAccountRights
 LsaAddPrivilegesToAccount
 LsaClearAuditLog
 LsaClose
+LsaConfigureAutoLogonCredentials
 LsaCreateAccount
 LsaCreateSecret
 LsaCreateTrustedDomain
 LsaCreateTrustedDomainEx
 LsaDelete
 LsaDeleteTrustedDomain
+LsaDisableUserArso
+LsaEnableUserArso
 LsaEnumerateAccountRights
 LsaEnumerateAccounts
 LsaEnumerateAccountsWithUserRight
@@ -452,6 +436,7 @@ LsaEnumerateTrustedDomains
 LsaEnumerateTrustedDomainsEx
 LsaFreeMemory
 LsaGetAppliedCAPIDs
+LsaGetDeviceRegistrationInfo
 LsaGetQuotasForAccount
 LsaGetRemoteUserName
 LsaGetSystemAccessAccount
@@ -460,6 +445,9 @@ LsaICLookupNames
 LsaICLookupNamesWithCreds
 LsaICLookupSids
 LsaICLookupSidsWithCreds
+LsaInvokeTrustScanner
+LsaIsUserArsoAllowed
+LsaIsUserArsoEnabled
 LsaLookupNames
 LsaLookupNames2
 LsaLookupPrivilegeDisplayName
@@ -475,11 +463,16 @@ LsaOpenPolicySce
 LsaOpenSecret
 LsaOpenTrustedDomain
 LsaOpenTrustedDomainByName
+LsaProfileDeleted
+LsaPurgeLocalSystemAccessTable
 LsaQueryCAPs
 LsaQueryDomainInformationPolicy
 LsaQueryForestTrustInformation
+LsaQueryForestTrustInformation2
 LsaQueryInfoTrustedDomain
 LsaQueryInformationPolicy
+LsaQueryLocalSystemAccess
+LsaQueryLocalSystemAccessAll
 LsaQuerySecret
 LsaQuerySecurityObject
 LsaQueryTrustedDomainInfo
@@ -490,8 +483,10 @@ LsaRetrievePrivateData
 LsaSetCAPs
 LsaSetDomainInformationPolicy
 LsaSetForestTrustInformation
+LsaSetForestTrustInformation2
 LsaSetInformationPolicy
 LsaSetInformationTrustedDomain
+LsaSetLocalSystemAccess
 LsaSetQuotasForAccount
 LsaSetSecret
 LsaSetSecurityObject
@@ -499,12 +494,13 @@ LsaSetSystemAccessAccount
 LsaSetTrustedDomainInfoByName
 LsaSetTrustedDomainInformation
 LsaStorePrivateData
-MD4Final
-MD4Init
-MD4Update
-MD5Final
-MD5Init
-MD5Update
+LsaValidateProcUniqueLuid
+MD4Final	NTDLL.MD4Final
+MD4Init	NTDLL.MD4Init
+MD4Update	NTDLL.MD4Update
+MD5Final	NTDLL.MD5Final
+MD5Init	NTDLL.MD5Init
+MD5Update	NTDLL.MD5Update
 MIDL_user_free_Ext
 MSChapSrvChangePassword
 MSChapSrvChangePassword2
@@ -545,33 +541,33 @@ OperationEnd
 OperationStart
 PerfAddCounters
 PerfCloseQueryHandle
-PerfCreateInstance
-PerfDecrementULongCounterValue
-PerfDecrementULongLongCounterValue
+PerfCreateInstance	api-ms-win-core-perfcounters-l1-2-0.PerfCreateInstance
+PerfDecrementULongCounterValue	api-ms-win-core-perfcounters-l1-2-0.PerfDecrementULongCounterValue
+PerfDecrementULongLongCounterValue	api-ms-win-core-perfcounters-l1-2-0.PerfDecrementULongLongCounterValue
 PerfDeleteCounters
-PerfDeleteInstance
+PerfDeleteInstance	api-ms-win-core-perfcounters-l1-2-0.PerfDeleteInstance
 PerfEnumerateCounterSet
 PerfEnumerateCounterSetInstances
-PerfIncrementULongCounterValue
-PerfIncrementULongLongCounterValue
+PerfIncrementULongCounterValue	api-ms-win-core-perfcounters-l1-2-0.PerfIncrementULongCounterValue
+PerfIncrementULongLongCounterValue	api-ms-win-core-perfcounters-l1-2-0.PerfIncrementULongLongCounterValue
 PerfOpenQueryHandle
 PerfQueryCounterData
 PerfQueryCounterInfo
 PerfQueryCounterSetRegistrationInfo
-PerfQueryInstance
+PerfQueryInstance	api-ms-win-core-perfcounters-l1-2-0.PerfQueryInstance
 PerfRegCloseKey
 PerfRegEnumKey
 PerfRegEnumValue
 PerfRegQueryInfoKey
 PerfRegQueryValue
 PerfRegSetValue
-PerfSetCounterRefValue
-PerfSetCounterSetInfo
-PerfSetULongCounterValue
-PerfSetULongLongCounterValue
-PerfStartProvider
-PerfStartProviderEx
-PerfStopProvider
+PerfSetCounterRefValue	api-ms-win-core-perfcounters-l1-2-0.PerfSetCounterRefValue
+PerfSetCounterSetInfo	api-ms-win-core-perfcounters-l1-2-0.PerfSetCounterSetInfo
+PerfSetULongCounterValue	api-ms-win-core-perfcounters-l1-2-0.PerfSetULongCounterValue
+PerfSetULongLongCounterValue	api-ms-win-core-perfcounters-l1-2-0.PerfSetULongLongCounterValue
+PerfStartProvider	api-ms-win-core-perfcounters-l1-2-0.PerfStartProvider
+PerfStartProviderEx	api-ms-win-core-perfcounters-l1-2-0.PerfStartProviderEx
+PerfStopProvider	api-ms-win-core-perfcounters-l1-2-0.PerfStopProvider
 PrivilegeCheck
 PrivilegedServiceAuditAlarmA
 PrivilegedServiceAuditAlarmW
@@ -691,8 +687,8 @@ RegisterServiceCtrlHandlerA
 RegisterServiceCtrlHandlerExA
 RegisterServiceCtrlHandlerExW
 RegisterServiceCtrlHandlerW
-RegisterTraceGuidsA
-RegisterTraceGuidsW
+RegisterTraceGuidsA	ntdll.EtwRegisterTraceGuidsA
+RegisterTraceGuidsW	ntdll.EtwRegisterTraceGuidsW
 RegisterWaitChainCOMCallback
 RemoteRegEnumKeyWrapper
 RemoteRegEnumValueWrapper
@@ -700,7 +696,7 @@ RemoteRegQueryInfoKeyWrapper
 RemoteRegQueryMultipleValues2Wrapper
 RemoteRegQueryMultipleValuesWrapper
 RemoteRegQueryValueWrapper
-RemoveTraceCallback
+RemoveTraceCallback	sechost.RemoveTraceCallback
 RemoveUsersFromEncryptedFile
 ReportEventA
 ReportEventW
@@ -721,7 +717,6 @@ SaferiIsDllAllowed
 SaferiIsExecutableFileType
 SaferiPopulateDefaultsInRegistry
 SaferiRecordEventLogEntry
-SaferiReplaceProcessThreadTokens
 SaferiSearchMatchingHashRules
 SetAclInformation
 SetEncryptedFileMetadata
@@ -757,7 +752,7 @@ SetServiceObjectSecurity
 SetServiceStatus
 SetThreadToken
 SetTokenInformation
-SetTraceCallback
+SetTraceCallback	sechost.SetTraceCallback
 SetUserFileEncryptionKey
 SetUserFileEncryptionKeyEx
 StartServiceA
@@ -768,49 +763,49 @@ StartTraceA
 StartTraceW
 StopTraceA
 StopTraceW
-SystemFunction001
-SystemFunction002
-SystemFunction003
-SystemFunction004
-SystemFunction005
-SystemFunction006
-SystemFunction007
-SystemFunction008
-SystemFunction009
-SystemFunction010
-SystemFunction011
-SystemFunction012
-SystemFunction013
-SystemFunction014
-SystemFunction015
-SystemFunction016
+SystemFunction001	CRYPTBASE.SystemFunction001
+SystemFunction002	CRYPTBASE.SystemFunction002
+SystemFunction003	CRYPTBASE.SystemFunction003
+SystemFunction004	CRYPTBASE.SystemFunction004
+SystemFunction005	CRYPTBASE.SystemFunction005
+SystemFunction006	CRYPTSP.SystemFunction006
+SystemFunction007	CRYPTSP.SystemFunction007
+SystemFunction008	CRYPTSP.SystemFunction008
+SystemFunction009	CRYPTSP.SystemFunction009
+SystemFunction010	CRYPTSP.SystemFunction010
+SystemFunction011	CRYPTSP.SystemFunction011
+SystemFunction012	CRYPTSP.SystemFunction012
+SystemFunction013	CRYPTSP.SystemFunction013
+SystemFunction014	CRYPTSP.SystemFunction014
+SystemFunction015	CRYPTSP.SystemFunction015
+SystemFunction016	CRYPTSP.SystemFunction016
 SystemFunction017
-SystemFunction018
+SystemFunction018	CRYPTSP.SystemFunction018
 SystemFunction019
-SystemFunction020
-SystemFunction021
-SystemFunction022
-SystemFunction023
-SystemFunction024
-SystemFunction025
-SystemFunction026
-SystemFunction027
-SystemFunction028
-SystemFunction029
-SystemFunction030
-SystemFunction031
-SystemFunction032
-SystemFunction033
-SystemFunction034
-SystemFunction035
-SystemFunction036
-SystemFunction040
-SystemFunction041
-TraceEvent
-TraceEventInstance
-TraceMessage
-TraceMessageVa
-TraceQueryInformation
+SystemFunction020	CRYPTSP.SystemFunction020
+SystemFunction021	CRYPTSP.SystemFunction021
+SystemFunction022	CRYPTSP.SystemFunction022
+SystemFunction023	CRYPTSP.SystemFunction023
+SystemFunction024	CRYPTSP.SystemFunction024
+SystemFunction025	CRYPTSP.SystemFunction025
+SystemFunction026	CRYPTSP.SystemFunction026
+SystemFunction027	CRYPTSP.SystemFunction027
+SystemFunction028	CRYPTBASE.SystemFunction028
+SystemFunction029	CRYPTBASE.SystemFunction029
+SystemFunction030	CRYPTSP.SystemFunction030
+SystemFunction031	CRYPTSP.SystemFunction031
+SystemFunction032	CRYPTSP.SystemFunction032
+SystemFunction033	CRYPTSP.SystemFunction033
+SystemFunction034	CRYPTBASE.SystemFunction034
+SystemFunction035	CRYPTSP.CheckSignatureInFile
+SystemFunction036	CRYPTBASE.SystemFunction036
+SystemFunction040	CRYPTBASE.SystemFunction040
+SystemFunction041	CRYPTBASE.SystemFunction041
+TraceEvent	ntdll.EtwLogTraceEvent
+TraceEventInstance	ntdll.EtwTraceEventInstance
+TraceMessage	ntdll.EtwTraceMessage
+TraceMessageVa	ntdll.EtwTraceMessageVa
+TraceQueryInformation	api-ms-win-eventing-controller-l1-1-0.TraceQueryInformation
 TraceSetInformation
 TreeResetNamedSecurityInfoA
 TreeResetNamedSecurityInfoW
@@ -821,16 +816,13 @@ TrusteeAccessToObjectW
 UninstallApplication
 UnlockServiceDatabase
 UnregisterIdleTask
-UnregisterTraceGuids
+UnregisterTraceGuids	ntdll.EtwUnregisterTraceGuids
 UpdateTraceA
 UpdateTraceW
 UsePinForEncryptedFilesA
 UsePinForEncryptedFilesW
 WaitServiceState
-WdmWmiServiceMain
 WmiCloseBlock
-WmiCloseTraceWithCursor
-WmiConvertTimestamp
 WmiDevInstToInstanceNameA
 WmiDevInstToInstanceNameW
 WmiEnumerateGuids
@@ -839,16 +831,11 @@ WmiExecuteMethodW
 WmiFileHandleToInstanceNameA
 WmiFileHandleToInstanceNameW
 WmiFreeBuffer
-WmiGetFirstTraceOffset
-WmiGetNextEvent
-WmiGetTraceHeader
 WmiMofEnumerateResourcesA
 WmiMofEnumerateResourcesW
 WmiNotificationRegistrationA
 WmiNotificationRegistrationW
 WmiOpenBlock
-WmiOpenTraceWithCursor
-WmiParseTraceEvent
 WmiQueryAllDataA
 WmiQueryAllDataMultipleA
 WmiQueryAllDataMultipleW
@@ -864,6 +851,4 @@ WmiSetSingleInstanceA
 WmiSetSingleInstanceW
 WmiSetSingleItemA
 WmiSetSingleItemW
-Wow64Win32ApiEntry
 WriteEncryptedFileRaw
-ord_1000

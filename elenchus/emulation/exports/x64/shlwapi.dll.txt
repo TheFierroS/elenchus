@@ -1,4 +1,4 @@
-# shlwapi.dll's exports, from mingw-w64 11.0.1-3build1's import library
+# shlwapi.dll's exports, from Windows 10.0.26100 (System32)
 AssocCreate
 AssocGetPerceivedType
 AssocIsDangerous
@@ -15,8 +15,9 @@ ColorHLSToRGB
 ColorRGBToHLS
 ConnectToConnectionPoint
 DelayLoadFailureHook
+DllGetClassObject
 DllGetVersion
-GUIDFromStringW
+GUIDFromStringW	SHCORE.#200
 GetAcceptLanguagesA
 GetAcceptLanguagesW
 GetMenuPosFromID
@@ -44,7 +45,6 @@ IsCharSpaceA
 IsCharSpaceW
 IsInternetESCEnabled
 IsOS
-MLFreeLibrary
 MLLoadLibraryA
 MLLoadLibraryW
 ParseURLA
@@ -175,7 +175,7 @@ SHCreateShellPalette
 SHCreateStreamOnFileA
 SHCreateStreamOnFileEx
 SHCreateStreamOnFileW
-SHCreateStreamWrapper
+SHCreateStreamWrapper	SHUNIMPL.#471
 SHCreateThread
 SHCreateThreadRef
 SHCreateThreadWithHandle
@@ -184,8 +184,8 @@ SHDeleteEmptyKeyA
 SHDeleteEmptyKeyW
 SHDeleteKeyA
 SHDeleteKeyW
-SHDeleteOrphanKeyA
-SHDeleteOrphanKeyW
+SHDeleteOrphanKeyA	SHUNIMPL.#446
+SHDeleteOrphanKeyW	SHUNIMPL.#447
 SHDeleteValueA
 SHDeleteValueW
 SHEnumKeyExA
@@ -267,10 +267,11 @@ SHStrDupW
 SHStripMneumonicA
 SHStripMneumonicW
 SHUnicodeToAnsi
-SHUnicodeToAnsiCP
+SHUnicodeToAnsiCP	SHCORE.#151
 SHUnicodeToUnicode
 SHUnlockShared
 ShellMessageBoxA
+ShellMessageBoxInternal
 ShellMessageBoxW
 StrCSpnA
 StrCSpnIA

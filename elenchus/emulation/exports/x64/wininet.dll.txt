@@ -1,4 +1,4 @@
-# wininet.dll's exports, from mingw-w64 11.0.1-3build1's import library
+# wininet.dll's exports, from Windows 10.0.26100 (System32)
 AppCacheCheckManifest
 AppCacheCloseHandle
 AppCacheCreateAndCommitFile
@@ -37,6 +37,11 @@ DeleteUrlCacheGroup
 DeleteWpadCacheForNetworks
 DetectAutoProxyUrl
 DispatchAPICall
+DllCanUnloadNow
+DllGetClassObject
+DllInstall
+DllRegisterServer
+DllUnregisterServer
 FindCloseUrlCache
 FindFirstUrlCacheContainerA
 FindFirstUrlCacheContainerW
@@ -220,6 +225,7 @@ InternetSetOptionExW
 InternetSetOptionW
 InternetSetPerSiteCookieDecisionA
 InternetSetPerSiteCookieDecisionW
+InternetSetSecureLegacyServersAppCompat
 InternetSetStatusCallback
 InternetSetStatusCallbackA
 InternetSetStatusCallbackW

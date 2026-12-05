@@ -1,4 +1,4 @@
-# shlwapi.dll's exports, from mingw-w64 11.0.1-3build1's import library
+# shlwapi.dll's exports, from Windows 10.0.26100 (SysWOW64)
 AssocCreate
 AssocGetPerceivedType
 AssocIsDangerous
@@ -15,7 +15,9 @@ ColorHLSToRGB
 ColorRGBToHLS
 ConnectToConnectionPoint
 DelayLoadFailureHook
+DllGetClassObject
 DllGetVersion
+GUIDFromStringW	SHCORE.#200
 GetAcceptLanguagesA
 GetAcceptLanguagesW
 GetMenuPosFromID
@@ -30,9 +32,11 @@ IStream_Write
 IStream_WritePidl
 IStream_WriteStr
 IUnknown_AtomicRelease
+IUnknown_Exec
 IUnknown_GetSite
 IUnknown_GetWindow
 IUnknown_QueryService
+IUnknown_QueryStatus
 IUnknown_Set
 IUnknown_SetSite
 IntlStrEqWorkerA
@@ -41,7 +45,6 @@ IsCharSpaceA
 IsCharSpaceW
 IsInternetESCEnabled
 IsOS
-MLFreeLibrary
 MLLoadLibraryA
 MLLoadLibraryW
 ParseURLA
@@ -68,6 +71,7 @@ PathCreateFromUrlA
 PathCreateFromUrlAlloc
 PathCreateFromUrlW
 PathFileExistsA
+PathFileExistsAndAttributesW
 PathFileExistsW
 PathFindExtensionA
 PathFindExtensionW
@@ -171,16 +175,17 @@ SHCreateShellPalette
 SHCreateStreamOnFileA
 SHCreateStreamOnFileEx
 SHCreateStreamOnFileW
-SHCreateStreamWrapper
+SHCreateStreamWrapper	SHUNIMPL.#471
 SHCreateThread
 SHCreateThreadRef
 SHCreateThreadWithHandle
+SHCreateWorkerWindowW
 SHDeleteEmptyKeyA
 SHDeleteEmptyKeyW
 SHDeleteKeyA
 SHDeleteKeyW
-SHDeleteOrphanKeyA
-SHDeleteOrphanKeyW
+SHDeleteOrphanKeyA	SHUNIMPL.#446
+SHDeleteOrphanKeyW	SHUNIMPL.#447
 SHDeleteValueA
 SHDeleteValueW
 SHEnumKeyExA
@@ -205,6 +210,8 @@ SHOpenRegStream2A
 SHOpenRegStream2W
 SHOpenRegStreamA
 SHOpenRegStreamW
+SHPackDispParamsV
+SHPinDllOfCLSID
 SHPropertyBag_ReadStrAlloc
 SHPropertyBag_WriteBSTR
 SHQueryInfoKeyA
@@ -225,12 +232,14 @@ SHRegEnumUSValueA
 SHRegEnumUSValueW
 SHRegGetBoolUSValueA
 SHRegGetBoolUSValueW
+SHRegGetBoolValueFromHKCUHKLM
 SHRegGetIntW
 SHRegGetPathA
 SHRegGetPathW
 SHRegGetUSValueA
 SHRegGetUSValueW
 SHRegGetValueA
+SHRegGetValueFromHKCUHKLM
 SHRegGetValueW
 SHRegOpenUSKeyA
 SHRegOpenUSKeyW
@@ -258,9 +267,11 @@ SHStrDupW
 SHStripMneumonicA
 SHStripMneumonicW
 SHUnicodeToAnsi
+SHUnicodeToAnsiCP	SHCORE.#151
 SHUnicodeToUnicode
 SHUnlockShared
 ShellMessageBoxA
+ShellMessageBoxInternal
 ShellMessageBoxW
 StrCSpnA
 StrCSpnIA

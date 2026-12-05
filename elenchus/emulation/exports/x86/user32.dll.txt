@@ -1,4 +1,4 @@
-# user32.dll's exports, from mingw-w64 11.0.1-3build1's import library
+# user32.dll's exports, from Windows 10.0.26100 (SysWOW64)
 ActivateKeyboardLayout
 AddClipboardFormatListener
 AddVisualIdentifier
@@ -12,6 +12,7 @@ AnimateWindow
 AnyPopup
 AppendMenuA
 AppendMenuW
+ApplyWindowAction
 AreDpiAwarenessContextsEqual
 ArrangeIconicWindows
 AttachThreadInput
@@ -25,7 +26,6 @@ BroadcastSystemMessageExA
 BroadcastSystemMessageExW
 BroadcastSystemMessageW
 BuildReasonArray
-CalcChildScroll
 CalcMenuBar
 CalculatePopupWindowPosition
 CallMsgFilter
@@ -66,7 +66,6 @@ CharUpperBuffW
 CharUpperW
 CheckBannedOneCoreTransformApi
 CheckDBCSEnabledExt
-CheckDesktopByThreadId
 CheckDlgButton
 CheckMenuItem
 CheckMenuRadioItem
@@ -88,6 +87,8 @@ CloseWindow
 CloseWindowStation
 ConsoleControl
 ControlMagnification
+ConvertPrimaryPointerToMouseDrag
+ConvertToInterceptWindow
 CopyAcceleratorTableA
 CopyAcceleratorTableW
 CopyIcon
@@ -112,11 +113,13 @@ CreateIcon
 CreateIconFromResource
 CreateIconFromResourceEx
 CreateIconIndirect
+CreateLayoutSyncForHwnd
 CreateMDIWindowA
 CreateMDIWindowW
 CreateMenu
 CreatePopupMenu
 CreateSyntheticPointerDevice
+CreateSyntheticPointerDevice2
 CreateSystemThreads
 CreateWindowExA
 CreateWindowExW
@@ -160,15 +163,15 @@ DdeSetQualityOfService
 DdeSetUserHandle
 DdeUnaccessData
 DdeUninitialize
-DefDlgProcA
-DefDlgProcW
+DefDlgProcA	NTDLL.NtdllDialogWndProc_A
+DefDlgProcW	NTDLL.NtdllDialogWndProc_W
 DefFrameProcA
 DefFrameProcW
 DefMDIChildProcA
 DefMDIChildProcW
 DefRawInputProc
-DefWindowProcA
-DefWindowProcW
+DefWindowProcA	NTDLL.NtdllDefWindowProc_A
+DefWindowProcW	NTDLL.NtdllDefWindowProc_W
 DeferWindowPos
 DeferWindowPosAndBand
 DelegateInput
@@ -183,7 +186,6 @@ DestroyMenu
 DestroyReasons
 DestroySyntheticPointerDevice
 DestroyWindow
-DeviceEventWorker
 DialogBoxIndirectParamA
 DialogBoxIndirectParamAorW
 DialogBoxIndirectParamW
@@ -232,9 +234,8 @@ DwmGetRemoteSessionOcclusionState
 DwmKernelShutdown
 DwmKernelStartup
 DwmLockScreenUpdates
-DwmStartRedirection
-DwmStopRedirection
 DwmValidateWindow
+DwmWindowNotificationsEnabled
 EditWndProc
 EmptyClipboard
 EnableMenuItem
@@ -243,13 +244,16 @@ EnableNonClientDpiScaling
 EnableOneCoreTransformMode
 EnableScrollBar
 EnableSessionForMMCSS
+EnableSynchronizedLayout
 EnableWindow
+EnableWindowShellWindowManagementBehavior
 EndDeferWindowPos
 EndDeferWindowPosEx
 EndDialog
 EndMenu
 EndPaint
 EndTask
+EnterMoveSizeLoop
 EnterReaderModeHelper
 EnumChildWindows
 EnumClipboardFormats
@@ -315,17 +319,20 @@ GetClipboardAccessToken
 GetClipboardData
 GetClipboardFormatNameA
 GetClipboardFormatNameW
+GetClipboardMetadata
 GetClipboardOwner
 GetClipboardSequenceNumber
 GetClipboardViewer
 GetComboBoxInfo
 GetCurrentInputMessageSource
+GetCurrentMonitorTopologyId
 GetCursor
 GetCursorFrameInfo
 GetCursorInfo
 GetCursorPos
 GetDC
 GetDCEx
+GetDCompositionHwndBitmap
 GetDesktopID
 GetDesktopWindow
 GetDialogBaseUnits
@@ -375,7 +382,9 @@ GetLayeredWindowAttributes
 GetListBoxInfo
 GetMagnificationDesktopColorEffect
 GetMagnificationDesktopMagnification
+GetMagnificationDesktopMonitorMagnification
 GetMagnificationDesktopSamplingMode
+GetMagnificationInputTransformForMonitor
 GetMagnificationLensCtxInformation
 GetMenu
 GetMenuBarInfo
@@ -420,6 +429,8 @@ GetPointerFramePenInfoHistory
 GetPointerFrameTimes
 GetPointerFrameTouchInfo
 GetPointerFrameTouchInfoHistory
+GetPointerFrameTouchpadInfo
+GetPointerFrameTouchpadInfoHistory
 GetPointerInfo
 GetPointerInfoHistory
 GetPointerInputTransform
@@ -427,6 +438,8 @@ GetPointerPenInfo
 GetPointerPenInfoHistory
 GetPointerTouchInfo
 GetPointerTouchInfoHistory
+GetPointerTouchpadInfo
+GetPointerTouchpadInfoHistory
 GetPointerType
 GetPriorityClipboardFormat
 GetProcessDefaultLayout
@@ -531,7 +544,6 @@ InitializeLpkHooks
 InitializePointerDeviceInjection
 InitializePointerDeviceInjectionEx
 InitializeTouchInjection
-InitializeWin32EntryTable
 InjectDeviceInput
 InjectGenericHidInput
 InjectKeyboardInput
@@ -539,6 +551,7 @@ InjectMouseInput
 InjectPointerInput
 InjectSyntheticPointerInput
 InjectTouchInput
+InjectTouchpadAction
 InputSpaceRegionFromPoint
 InsertMenuA
 InsertMenuItemA
@@ -569,12 +582,11 @@ IsHungAppWindow
 IsIconic
 IsImmersiveProcess
 IsInDesktopWindowBand
+IsInterceptWindow
 IsMenu
 IsMouseInPointerEnabled
 IsOneCoreTransformMode
-IsProcess16Bit
 IsProcessDPIAware
-IsQueueAttached
 IsRectEmpty
 IsSETEnabled
 IsServerSideWindow
@@ -587,6 +599,7 @@ IsValidDpiAwarenessContext
 IsWinEventHookInstalled
 IsWindow
 IsWindowArranged
+IsWindowDisplayChangeSuppressed
 IsWindowEnabled
 IsWindowInDestroy
 IsWindowRedirectedForPrint
@@ -594,7 +607,6 @@ IsWindowUnicode
 IsWindowVisible
 IsWow64Message
 IsZoomed
-KillSystemTimer
 KillTimer
 LoadAcceleratorsA
 LoadAcceleratorsW
@@ -631,8 +643,6 @@ MBToWCSEx
 MBToWCSExt
 MB_GetString
 MITGetCursorUpdateHandle
-MITSetForegroundRoutingInfo
-MITSetInputDelegationMode
 MITSetLastInputRecipient
 MITSynthesizeTouchInput
 MakeThreadTSFEventAware
@@ -700,13 +710,10 @@ PrivateExtractIconExW
 PrivateExtractIconsA
 PrivateExtractIconsW
 PrivateRegisterICSProc
-PrivateSetDbgTag
-PrivateSetRipFlags
 PtInRect
 QueryBSDRWindow
 QueryDisplayConfig
 QuerySendMessage
-QueryUserCounters
 RIMAddInputObserver
 RIMAreSiblingDevices
 RIMDeviceIoControl
@@ -719,16 +726,19 @@ RIMGetDevicePropertiesLockfree
 RIMGetPhysicalDeviceRect
 RIMGetSourceProcessId
 RIMObserveNextInput
+RIMOnAsyncPnpWorkNotification
 RIMOnPnpNotification
 RIMOnTimerNotification
 RIMQueryDevicePath
 RIMReadInput
 RIMRegisterForInput
+RIMRegisterForInputEx
 RIMRemoveInputObserver
 RIMSetExtendedDeviceProperty
 RIMSetTestModeStatus
 RIMUnregisterForInput
 RIMUpdateInputObserverRegistration
+RaiseLowerShellWindow
 RealChildWindowFromPoint
 RealGetWindowClass
 RealGetWindowClassA
@@ -744,10 +754,13 @@ RegisterClassExW
 RegisterClassW
 RegisterClipboardFormatA
 RegisterClipboardFormatW
+RegisterCloakedNotification
 RegisterDManipHook
 RegisterDeviceNotificationA
 RegisterDeviceNotificationW
 RegisterErrorReportingDialog
+RegisterForCustomDockTargets
+RegisterForTooltipDismissNotification
 RegisterFrostWindow
 RegisterGhostWindow
 RegisterHotKey
@@ -766,6 +779,8 @@ RegisterSystemThread
 RegisterTasklist
 RegisterTouchHitTestingWindow
 RegisterTouchWindow
+RegisterTouchpadCapableThread
+RegisterTouchpadCapableWindow
 RegisterUserApiHook
 RegisterWindowMessageA
 RegisterWindowMessageW
@@ -781,6 +796,7 @@ RemoveThreadTSFEventAwareness
 RemoveVisualIdentifier
 ReplyMessage
 ReportInertia
+ReportWindowContentInertia
 ResolveDesktopForWOW
 ReuseDDElParam
 ScreenToClient
@@ -802,6 +818,7 @@ SendMessageW
 SendNotifyMessageA
 SendNotifyMessageW
 SetActiveWindow
+SetAdditionalForegroundBoostProcesses
 SetCapture
 SetCaretBlinkTime
 SetCaretPos
@@ -811,8 +828,8 @@ SetClassWord
 SetClipboardData
 SetClipboardViewer
 SetCoalescableTimer
-SetConsoleReserveKeys
 SetCoreWindow
+SetCoveredWindowStates
 SetCursor
 SetCursorContents
 SetCursorPos
@@ -829,20 +846,22 @@ SetDlgItemTextW
 SetDoubleClickTime
 SetFeatureReportResponse
 SetFocus
+SetForegroundRedirectionForActivationObject
 SetForegroundWindow
 SetFullscreenMagnifierOffsetsDWMUpdated
 SetGestureConfig
-SetImmersiveBackgroundWindow
 SetInternalWindowPos
 SetKeyboardState
 SetLastErrorEx
 SetLayeredWindowAttributes
-SetLogonNotifyWindow
 SetMagnificationDesktopColorEffect
 SetMagnificationDesktopMagnification
 SetMagnificationDesktopMagnifierOffsetsDWMUpdated
+SetMagnificationDesktopMonitorTransformList
 SetMagnificationDesktopSamplingMode
+SetMagnificationInputTransformList
 SetMagnificationLensCtxInformation
+SetMaxTouchpadSensitivity
 SetMenu
 SetMenuContextHelpId
 SetMenuDefaultItem
@@ -860,6 +879,7 @@ SetProcessDPIAware
 SetProcessDefaultLayout
 SetProcessDpiAwarenessContext
 SetProcessDpiAwarenessInternal
+SetProcessLaunchForegroundPolicy
 SetProcessRestrictionExemption
 SetProcessWindowStation
 SetProgmanWindow
@@ -877,13 +897,14 @@ SetSysColors
 SetSysColorsTemp
 SetSystemCursor
 SetSystemMenu
-SetSystemTimer
 SetTaskmanWindow
+SetThreadCursorCreationScaling
 SetThreadDesktop
 SetThreadDpiAwarenessContext
 SetThreadDpiHostingBehavior
 SetThreadInputBlocked
 SetTimer
+SetUserObjectCapability
 SetUserObjectInformationA
 SetUserObjectInformationW
 SetUserObjectSecurity
@@ -896,6 +917,7 @@ SetWindowDisplayAffinity
 SetWindowFeedbackSetting
 SetWindowLongA
 SetWindowLongW
+SetWindowMessageCapability
 SetWindowPlacement
 SetWindowPos
 SetWindowRgn
@@ -909,14 +931,13 @@ SetWindowsHookExA
 SetWindowsHookExAW
 SetWindowsHookExW
 SetWindowsHookW
-SfmDxBindSwapChain
-SfmDxGetSwapChainStats
-SfmDxOpenSwapChain
-SfmDxQuerySwapChainBindingStatus
-SfmDxReleaseSwapChain
-SfmDxReportPendingBindingsToDwm
-SfmDxSetSwapChainBindingStatus
-SfmDxSetSwapChainStats
+ShellForegroundBoostProcess
+ShellHandwritingDelegateInput
+ShellHandwritingHandleDelegatedInput
+ShellHandwritingUndelegateInput
+ShellMigrateWindow
+ShellRegisterHotKey
+ShellSetWindowPos
 ShowCaret
 ShowCursor
 ShowOwnedPopups
@@ -933,6 +954,7 @@ SkipPointerFrameMessages
 SoftModalMessageBox
 SoundSentry
 SubtractRect
+SuppressWindowDisplayChange
 SwapMouseButton
 SwitchDesktop
 SwitchDesktopWithFade
@@ -983,7 +1005,6 @@ UpdateLayeredWindowIndirect
 UpdatePerUserSystemParameters
 UpdateWindow
 UpdateWindowInputSinkHints
-UpdateWindowTransform
 User32InitializeImmEntryTable
 UserClientDllInitialize
 UserHandleGrantAccess
@@ -1006,7 +1027,6 @@ WINNLSGetIMEHotkey
 WaitForInputIdle
 WaitForRedirectionStartComplete
 WaitMessage
-Win32PoolAllocationStats
 WinHelpA
 WinHelpW
 WindowFromDC

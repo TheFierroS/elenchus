@@ -1,13 +1,14 @@
-# kernel32.dll's exports, from mingw-w64 11.0.1-3build1's import library
-AcquireSRWLockExclusive
-AcquireSRWLockShared
+# kernel32.dll's exports, from Windows 10.0.26100 (System32)
+AcquireSRWLockExclusive	NTDLL.RtlAcquireSRWLockExclusive
+AcquireSRWLockShared	NTDLL.RtlAcquireSRWLockShared
 ActivateActCtx
 ActivateActCtxWorker
+ActivatePackageVirtualizationContext
 AddAtomA
 AddAtomW
 AddConsoleAliasA
 AddConsoleAliasW
-AddDllDirectory
+AddDllDirectory	api-ms-win-core-libraryloader-l1-1-0.AddDllDirectory
 AddIntegrityLabelToBoundaryDescriptor
 AddLocalAlternateComputerNameA
 AddLocalAlternateComputerNameW
@@ -17,35 +18,38 @@ AddResourceAttributeAce
 AddSIDToBoundaryDescriptor
 AddScopedPolicyIDAce
 AddSecureMemoryCacheCallback
-AddVectoredContinueHandler
-AddVectoredExceptionHandler
+AddVectoredContinueHandler	NTDLL.RtlAddVectoredContinueHandler
+AddVectoredExceptionHandler	NTDLL.RtlAddVectoredExceptionHandler
 AdjustCalendarDate
 AllocConsole
+AllocConsoleWithOptions
 AllocateUserPhysicalPages
 AllocateUserPhysicalPagesNuma
-AppPolicyGetClrCompat
-AppPolicyGetCreateFileAccess
-AppPolicyGetLifecycleManagement
-AppPolicyGetMediaFoundationCodecLoading
-AppPolicyGetProcessTerminationMethod
-AppPolicyGetShowDeveloperDiagnostic
-AppPolicyGetThreadInitializationType
-AppPolicyGetWindowingModel
-AppXGetOSMaxVersionTested
+AppPolicyGetClrCompat	kernelbase.AppPolicyGetClrCompat
+AppPolicyGetCreateFileAccess	kernelbase.AppPolicyGetCreateFileAccess
+AppPolicyGetLifecycleManagement	kernelbase.AppPolicyGetLifecycleManagement
+AppPolicyGetMediaFoundationCodecLoading	kernelbase.AppPolicyGetMediaFoundationCodecLoading
+AppPolicyGetProcessTerminationMethod	kernelbase.AppPolicyGetProcessTerminationMethod
+AppPolicyGetShowDeveloperDiagnostic	kernelbase.AppPolicyGetShowDeveloperDiagnostic
+AppPolicyGetThreadInitializationType	kernelbase.AppPolicyGetThreadInitializationType
+AppPolicyGetWindowingModel	kernelbase.AppPolicyGetWindowingModel
+AppXGetOSMaxVersionTested	kernelbase.AppXGetOSMaxVersionTested
 ApplicationRecoveryFinished
 ApplicationRecoveryInProgress
 AreFileApisANSI
+AreShortNamesEnabled
 AssignProcessToJobObject
 AttachConsole
 BackupRead
+BackupReadEx
 BackupSeek
 BackupWrite
+BackupWriteEx
 BaseCheckAppcompatCache
 BaseCheckAppcompatCacheEx
 BaseCheckAppcompatCacheExWorker
 BaseCheckAppcompatCacheWorker
 BaseCheckElevation
-BaseCheckRunApp
 BaseCleanupAppcompatCacheSupport
 BaseCleanupAppcompatCacheSupportWorker
 BaseDestroyVDMEnvironment
@@ -65,34 +69,42 @@ BaseInitAppcompatCacheSupportWorker
 BaseIsAppcompatInfrastructureDisabled
 BaseIsAppcompatInfrastructureDisabledWorker
 BaseIsDosApplication
-BaseProcessInitPostImport
-BaseProcessStart
+BaseMarkProcessTokenForInstallers
 BaseQueryModuleData
 BaseReadAppCompatDataForProcessWorker
 BaseSetLastNTError
 BaseThreadInitThunk
-BaseThreadStart
 BaseUpdateAppcompatCache
 BaseUpdateAppcompatCacheWorker
 BaseUpdateVDMEntry
-BaseVerifyUnicodeString
 BaseWriteErrorElevationRequiredEvent
 Basep8BitStringToDynamicUnicodeString
 BasepAllocateActivationContextActivationBlock
 BasepAnsiStringToDynamicUnicodeString
 BasepAppContainerEnvironmentExtension
 BasepAppXExtension
+BasepBrokerSandboxedCreateProcess
 BasepCheckAppCompat
-BasepCheckBadapp
+BasepCheckPplSupport
 BasepCheckWebBladeHashes
 BasepCheckWinSaferRestrictions
 BasepConstructSxsCreateProcessMessage
 BasepCopyEncryption
+BasepCreateProcessAsUserInsideSecurityEnvironment
+BasepFinishPackageActivation
+BasepFinishPackageActivationForSxS
 BasepFreeActivationContextActivationBlock
+BasepFreeActivationTokenInfo
 BasepFreeAppCompatData
 BasepGetAppCompatData
 BasepGetComputerNameFromNtPath
 BasepGetExeArchType
+BasepGetPackageActivationTokenForFilePath
+BasepGetPackageActivationTokenForFilePath2
+BasepGetPackageActivationTokenForSxS
+BasepGetPackageActivationTokenForSxS2
+BasepGetPackageActivationTokenForSxS3
+BasepGetPackagedAppInfoForFile
 BasepInitAppCompatData
 BasepIsProcessAllowed
 BasepMapModuleHandle
@@ -102,8 +114,11 @@ BasepProcessInvalidImage
 BasepQueryAppCompat
 BasepQueryModuleChpeSettings
 BasepReleaseAppXContext
+BasepReleasePackagedAppInfo
 BasepReleaseSxsCreateProcessUtilityStruct
 BasepReportFault
+BasepSandboxEngineCreateProcessHooks_IsSandboxedLaunchSignaled
+BasepSandboxEngineCreateProcessHooks_SetMsixPackageSignal
 BasepSetFileEncryptionCompression
 Beep
 BeginUpdateResourceA
@@ -113,18 +128,25 @@ BuildCommDCBA
 BuildCommDCBAndTimeoutsA
 BuildCommDCBAndTimeoutsW
 BuildCommDCBW
+BuildIoRingCancelRequest	api-ms-win-core-ioring-l1-1-0.BuildIoRingCancelRequest
+BuildIoRingFlushFile	api-ms-win-core-ioring-l1-1-1.BuildIoRingFlushFile
+BuildIoRingReadFile	api-ms-win-core-ioring-l1-1-0.BuildIoRingReadFile
+BuildIoRingReadFileScatter	api-ms-win-core-ioring-l1-1-2.BuildIoRingReadFileScatter
+BuildIoRingRegisterBuffers	api-ms-win-core-ioring-l1-1-0.BuildIoRingRegisterBuffers
+BuildIoRingRegisterFileHandles	api-ms-win-core-ioring-l1-1-0.BuildIoRingRegisterFileHandles
+BuildIoRingWriteFile	api-ms-win-core-ioring-l1-1-1.BuildIoRingWriteFile
+BuildIoRingWriteFileGather	api-ms-win-core-ioring-l1-1-2.BuildIoRingWriteFileGather
 CallNamedPipeA
 CallNamedPipeW
 CallbackMayRunLong
-CalloutOnFiberStack
 CancelDeviceWakeupRequest
 CancelIo
 CancelIoEx
 CancelSynchronousIo
-CancelThreadpoolIo
+CancelThreadpoolIo	NTDLL.TpCancelAsyncIoOperation
 CancelTimerQueueTimer
 CancelWaitableTimer
-CeipIsOptedIn
+CeipIsOptedIn	kernelbase.CeipIsOptedIn
 ChangeTimerQueueTimer
 CheckAllowDecryptedRemoteDestinationPolicy
 CheckElevation
@@ -140,18 +162,19 @@ ClearCommBreak
 ClearCommError
 CloseConsoleHandle
 CloseHandle
-ClosePackageInfo
+CloseIoRing	api-ms-win-core-ioring-l1-1-0.CloseIoRing
+ClosePackageInfo	kernelbase.ClosePackageInfo
 ClosePrivateNamespace
 CloseProfileUserMapping
 ClosePseudoConsole
-CloseState
-CloseThreadpool
-CloseThreadpoolCleanupGroup
-CloseThreadpoolCleanupGroupMembers
-CloseThreadpoolIo
-CloseThreadpoolTimer
-CloseThreadpoolWait
-CloseThreadpoolWork
+CloseState	kernelbase.CloseState
+CloseThreadpool	NTDLL.TpReleasePool
+CloseThreadpoolCleanupGroup	NTDLL.TpReleaseCleanupGroup
+CloseThreadpoolCleanupGroupMembers	NTDLL.TpReleaseCleanupGroupMembers
+CloseThreadpoolIo	NTDLL.TpReleaseIoCompletion
+CloseThreadpoolTimer	NTDLL.TpReleaseTimer
+CloseThreadpoolWait	NTDLL.TpReleaseWait
+CloseThreadpoolWork	NTDLL.TpReleaseWork
 CmdBatNotification
 CommConfigDialogA
 CommConfigDialogW
@@ -162,7 +185,6 @@ CompareStringEx
 CompareStringOrdinal
 CompareStringW
 ConnectNamedPipe
-ConsoleIMERoutine
 ConsoleMenuControl
 ContinueDebugEvent
 ConvertCalDateTimeToSystemTime
@@ -173,7 +195,6 @@ ConvertSystemTimeToCalDateTime
 ConvertThreadToFiber
 ConvertThreadToFiberEx
 CopyContext
-CopyExtendedContext
 CopyFile2
 CopyFileA
 CopyFileExA
@@ -188,13 +209,15 @@ CreateActCtxWWorker
 CreateBoundaryDescriptorA
 CreateBoundaryDescriptorW
 CreateConsoleScreenBuffer
+CreateDirectory2A
+CreateDirectory2W
 CreateDirectoryA
 CreateDirectoryExA
 CreateDirectoryExW
 CreateDirectoryTransactedA
 CreateDirectoryTransactedW
 CreateDirectoryW
-CreateEnclave
+CreateEnclave	api-ms-win-core-enclave-l1-1-0.CreateEnclave
 CreateEventA
 CreateEventExA
 CreateEventExW
@@ -202,9 +225,10 @@ CreateEventW
 CreateFiber
 CreateFiberEx
 CreateFile2
+CreateFile3
 CreateFileA
 CreateFileMappingA
-CreateFileMappingFromApp
+CreateFileMappingFromApp	api-ms-win-core-memory-l1-1-1.CreateFileMappingFromApp
 CreateFileMappingNumaA
 CreateFileMappingNumaW
 CreateFileMappingW
@@ -216,6 +240,7 @@ CreateHardLinkTransactedA
 CreateHardLinkTransactedW
 CreateHardLinkW
 CreateIoCompletionPort
+CreateIoRing	api-ms-win-core-ioring-l1-1-0.CreateIoRing
 CreateJobObjectA
 CreateJobObjectW
 CreateJobSet
@@ -228,17 +253,19 @@ CreateMutexExW
 CreateMutexW
 CreateNamedPipeA
 CreateNamedPipeW
-CreateNlsSecurityDescriptor
+CreatePackageVirtualizationContext
 CreatePipe
 CreatePrivateNamespaceA
 CreatePrivateNamespaceW
 CreateProcessA
+CreateProcessAsUserA
+CreateProcessAsUserW
 CreateProcessInternalA
 CreateProcessInternalW
 CreateProcessW
 CreatePseudoConsole
 CreateRemoteThread
-CreateRemoteThreadEx
+CreateRemoteThreadEx	api-ms-win-core-processthreads-l1-1-0.CreateRemoteThreadEx
 CreateSemaphoreA
 CreateSemaphoreExA
 CreateSemaphoreExW
@@ -264,28 +291,31 @@ CreateWaitableTimerA
 CreateWaitableTimerExA
 CreateWaitableTimerExW
 CreateWaitableTimerW
-CtrlRoutine
+CtrlRoutine	kernelbase.CtrlRoutine
 DeactivateActCtx
 DeactivateActCtxWorker
+DeactivatePackageVirtualizationContext
 DebugActiveProcess
 DebugActiveProcessStop
 DebugBreak
 DebugBreakProcess
 DebugSetProcessKillOnExit
-DecodePointer
-DecodeSystemPointer
+DecodePointer	NTDLL.RtlDecodePointer
+DecodeSystemPointer	NTDLL.RtlDecodeSystemPointer
 DefineDosDeviceA
 DefineDosDeviceW
 DelayLoadFailureHook
 DeleteAtom
 DeleteBoundaryDescriptor
-DeleteCriticalSection
+DeleteCriticalSection	NTDLL.RtlDeleteCriticalSection
 DeleteFiber
+DeleteFile2A
+DeleteFile2W
 DeleteFileA
 DeleteFileTransactedA
 DeleteFileTransactedW
 DeleteFileW
-DeleteProcThreadAttributeList
+DeleteProcThreadAttributeList	api-ms-win-core-processthreads-l1-1-0.DeleteProcThreadAttributeList
 DeleteSynchronizationBarrier
 DeleteTimerQueue
 DeleteTimerQueueEx
@@ -298,8 +328,8 @@ DequeueUmsCompletionListItems
 DeviceIoControl
 DisableThreadLibraryCalls
 DisableThreadProfiling
-DisassociateCurrentThreadFromCallback
-DiscardVirtualMemory
+DisassociateCurrentThreadFromCallback	NTDLL.TpDisassociateCallback
+DiscardVirtualMemory	api-ms-win-core-memory-l1-1-2.DiscardVirtualMemory
 DisconnectNamedPipe
 DnsHostnameToComputerNameA
 DnsHostnameToComputerNameExW
@@ -310,12 +340,14 @@ DosPathToSessionPathW
 DuplicateConsoleHandle
 DuplicateEncryptionInfoFileExt
 DuplicateHandle
+DuplicatePackageVirtualizationContext
+EnableProcessOptionalXStateFeatures
 EnableThreadProfiling
-EncodePointer
-EncodeSystemPointer
+EncodePointer	NTDLL.RtlEncodePointer
+EncodeSystemPointer	NTDLL.RtlEncodeSystemPointer
 EndUpdateResourceA
 EndUpdateResourceW
-EnterCriticalSection
+EnterCriticalSection	NTDLL.RtlEnterCriticalSection
 EnterSynchronizationBarrier
 EnterUmsSchedulingMode
 EnumCalendarInfoA
@@ -363,7 +395,7 @@ EraseTape
 EscapeCommFunction
 ExecuteUmsThread
 ExitProcess
-ExitThread
+ExitThread	NTDLL.RtlExitUserThread
 ExitVDM
 ExpandEnvironmentStringsA
 ExpandEnvironmentStringsW
@@ -398,7 +430,7 @@ FindFirstFileTransactedA
 FindFirstFileTransactedW
 FindFirstFileW
 FindFirstStreamTransactedW
-FindFirstStreamW
+FindFirstStreamW	api-ms-win-core-file-l1-2-2.FindFirstStreamW
 FindFirstVolumeA
 FindFirstVolumeMountPointA
 FindFirstVolumeMountPointW
@@ -409,12 +441,12 @@ FindNextChangeNotification
 FindNextFileA
 FindNextFileNameW
 FindNextFileW
-FindNextStreamW
+FindNextStreamW	api-ms-win-core-file-l1-2-2.FindNextStreamW
 FindNextVolumeA
 FindNextVolumeMountPointA
 FindNextVolumeMountPointW
 FindNextVolumeW
-FindPackagesByPackageFamily
+FindPackagesByPackageFamily	kernelbase.FindPackagesByPackageFamily
 FindResourceA
 FindResourceExA
 FindResourceExW
@@ -425,15 +457,16 @@ FindVolumeMountPointClose
 FlsAlloc
 FlsFree
 FlsGetValue
+FlsGetValue2	kernelbase.FlsGetValue2
 FlsSetValue
 FlushConsoleInputBuffer
 FlushFileBuffers
 FlushInstructionCache
-FlushProcessWriteBuffers
+FlushProcessWriteBuffers	NTDLL.NtFlushProcessWriteBuffers
 FlushViewOfFile
 FoldStringA
 FoldStringW
-FormatApplicationUserModelId
+FormatApplicationUserModelId	kernelbase.FormatApplicationUserModelId
 FormatMessageA
 FormatMessageW
 FreeConsole
@@ -441,7 +474,7 @@ FreeEnvironmentStringsA
 FreeEnvironmentStringsW
 FreeLibrary
 FreeLibraryAndExitThread
-FreeLibraryWhenCallbackReturns
+FreeLibraryWhenCallbackReturns	NTDLL.TpCallbackUnloadDllOnCompletion
 FreeMemoryJobObject
 FreeResource
 FreeUserPhysicalPages
@@ -455,13 +488,12 @@ GetApplicationRecoveryCallback
 GetApplicationRecoveryCallbackWorker
 GetApplicationRestartSettings
 GetApplicationRestartSettingsWorker
-GetApplicationUserModelId
+GetApplicationUserModelId	kernelbase.GetApplicationUserModelId
 GetAtomNameA
 GetAtomNameW
 GetBinaryType
 GetBinaryTypeA
 GetBinaryTypeW
-GetCPFileNameFromRegistry
 GetCPInfo
 GetCPInfoExA
 GetCPInfoExW
@@ -516,8 +548,8 @@ GetConsoleFontInfo
 GetConsoleFontSize
 GetConsoleHardwareState
 GetConsoleHistoryInfo
-GetConsoleInputExeNameA
-GetConsoleInputExeNameW
+GetConsoleInputExeNameA	kernelbase.GetConsoleInputExeNameA
+GetConsoleInputExeNameW	kernelbase.GetConsoleInputExeNameW
 GetConsoleInputWaitHandle
 GetConsoleKeyboardLayoutNameA
 GetConsoleKeyboardLayoutNameW
@@ -538,23 +570,24 @@ GetCurrencyFormatEx
 GetCurrencyFormatW
 GetCurrentActCtx
 GetCurrentActCtxWorker
-GetCurrentApplicationUserModelId
+GetCurrentApplicationUserModelId	kernelbase.GetCurrentApplicationUserModelId
 GetCurrentConsoleFont
 GetCurrentConsoleFontEx
 GetCurrentDirectoryA
 GetCurrentDirectoryW
-GetCurrentPackageFamilyName
-GetCurrentPackageFullName
-GetCurrentPackageId
-GetCurrentPackageInfo
-GetCurrentPackagePath
+GetCurrentPackageFamilyName	kernelbase.GetCurrentPackageFamilyName
+GetCurrentPackageFullName	kernelbase.GetCurrentPackageFullName
+GetCurrentPackageId	kernelbase.GetCurrentPackageId
+GetCurrentPackageInfo	kernelbase.GetCurrentPackageInfo
+GetCurrentPackagePath	kernelbase.GetCurrentPackagePath
+GetCurrentPackageVirtualizationContext
 GetCurrentProcess
 GetCurrentProcessId
-GetCurrentProcessorNumber
-GetCurrentProcessorNumberEx
+GetCurrentProcessorNumber	NTDLL.RtlGetCurrentProcessorNumber
+GetCurrentProcessorNumberEx	NTDLL.RtlGetCurrentProcessorNumberEx
 GetCurrentThread
 GetCurrentThreadId
-GetCurrentThreadStackLimits
+GetCurrentThreadStackLimits	api-ms-win-core-processthreads-l1-1-0.GetCurrentThreadStackLimits
 GetCurrentUmsThread
 GetDateFormatA
 GetDateFormatAWorker
@@ -563,14 +596,13 @@ GetDateFormatW
 GetDateFormatWWorker
 GetDefaultCommConfigA
 GetDefaultCommConfigW
-GetDefaultSortkeySize
 GetDevicePowerState
 GetDiskFreeSpaceA
 GetDiskFreeSpaceExA
 GetDiskFreeSpaceExW
 GetDiskFreeSpaceW
-GetDiskSpaceInformationA
-GetDiskSpaceInformationW
+GetDiskSpaceInformationA	api-ms-win-core-file-l1-2-3.GetDiskSpaceInformationA
+GetDiskSpaceInformationW	api-ms-win-core-file-l1-2-3.GetDiskSpaceInformationW
 GetDllDirectoryA
 GetDllDirectoryW
 GetDriveTypeA
@@ -578,7 +610,6 @@ GetDriveTypeW
 GetDurationFormat
 GetDurationFormatEx
 GetDynamicTimeZoneInformation
-GetEnabledExtendedFeatures
 GetEnabledXStateFeatures
 GetEncryptedFileVersionExt
 GetEnvironmentStrings
@@ -592,8 +623,6 @@ GetExitCodeProcess
 GetExitCodeThread
 GetExpandedNameA
 GetExpandedNameW
-GetExtendedContextLength
-GetExtendedFeaturesMask
 GetFileAttributesA
 GetFileAttributesExA
 GetFileAttributesExW
@@ -603,6 +632,7 @@ GetFileAttributesW
 GetFileBandwidthReservation
 GetFileInformationByHandle
 GetFileInformationByHandleEx
+GetFileInformationByName
 GetFileMUIInfo
 GetFileMUIPath
 GetFileSize
@@ -624,10 +654,10 @@ GetGeoInfoA
 GetGeoInfoEx
 GetGeoInfoW
 GetHandleInformation
+GetIoRingInfo	api-ms-win-core-ioring-l1-1-0.GetIoRingInfo
 GetLargePageMinimum
 GetLargestConsoleWindowSize
 GetLastError
-GetLinguistLangSize
 GetLocalTime
 GetLocaleInfoA
 GetLocaleInfoEx
@@ -636,11 +666,12 @@ GetLogicalDriveStringsA
 GetLogicalDriveStringsW
 GetLogicalDrives
 GetLogicalProcessorInformation
-GetLogicalProcessorInformationEx
+GetLogicalProcessorInformationEx	api-ms-win-core-sysinfo-l1-1-0.GetLogicalProcessorInformationEx
 GetLongPathNameA
 GetLongPathNameTransactedA
 GetLongPathNameTransactedW
 GetLongPathNameW
+GetMachineTypeAttributes	api-ms-win-core-processthreads-l1-1-7.GetMachineTypeAttributes
 GetMailslotInfo
 GetMaximumProcessorCount
 GetMaximumProcessorGroupCount
@@ -660,18 +691,18 @@ GetNamedPipeClientProcessId
 GetNamedPipeClientSessionId
 GetNamedPipeHandleStateA
 GetNamedPipeHandleStateW
-GetNamedPipeInfo
+GetNamedPipeInfo	api-ms-win-core-namedpipe-l1-2-1.GetNamedPipeInfo
 GetNamedPipeServerProcessId
 GetNamedPipeServerSessionId
 GetNativeSystemInfo
 GetNextUmsListItem
 GetNextVDMCommand
-GetNlsSectionName
 GetNumaAvailableMemoryNode
 GetNumaAvailableMemoryNodeEx
 GetNumaHighestNodeNumber
 GetNumaNodeNumberFromHandle
 GetNumaNodeProcessorMask
+GetNumaNodeProcessorMask2	api-ms-win-core-systemtopology-l1-1-2.GetNumaNodeProcessorMask2
 GetNumaNodeProcessorMaskEx
 GetNumaProcessorNode
 GetNumaProcessorNodeEx
@@ -685,15 +716,15 @@ GetNumberOfConsoleInputEvents
 GetNumberOfConsoleMouseButtons
 GetOEMCP
 GetOverlappedResult
-GetOverlappedResultEx
-GetPackageApplicationIds
-GetPackageFamilyName
-GetPackageFullName
-GetPackageId
-GetPackageInfo
-GetPackagePath
-GetPackagePathByFullName
-GetPackagesByPackageFamily
+GetOverlappedResultEx	api-ms-win-core-io-l1-1-1.GetOverlappedResultEx
+GetPackageApplicationIds	kernelbase.GetPackageApplicationIds
+GetPackageFamilyName	kernelbase.GetPackageFamilyName
+GetPackageFullName	kernelbase.GetPackageFullName
+GetPackageId	kernelbase.GetPackageId
+GetPackageInfo	kernelbase.GetPackageInfo
+GetPackagePath	kernelbase.GetPackagePath
+GetPackagePathByFullName	kernelbase.GetPackagePathByFullName
+GetPackagesByPackageFamily	kernelbase.GetPackagesByPackageFamily
 GetPhysicallyInstalledSystemMemory
 GetPriorityClass
 GetPrivateProfileIntA
@@ -709,7 +740,8 @@ GetPrivateProfileStructW
 GetProcAddress
 GetProcessAffinityMask
 GetProcessDEPPolicy
-GetProcessDefaultCpuSets
+GetProcessDefaultCpuSetMasks	api-ms-win-core-processthreads-l1-1-6.GetProcessDefaultCpuSetMasks
+GetProcessDefaultCpuSets	api-ms-win-core-processthreads-l1-1-3.GetProcessDefaultCpuSets
 GetProcessGroupAffinity
 GetProcessHandleCount
 GetProcessHeap
@@ -718,7 +750,7 @@ GetProcessId
 GetProcessIdOfThread
 GetProcessInformation
 GetProcessIoCounters
-GetProcessMitigationPolicy
+GetProcessMitigationPolicy	api-ms-win-core-processthreads-l1-1-1.GetProcessMitigationPolicy
 GetProcessPreferredUILanguages
 GetProcessPriorityBoost
 GetProcessShutdownParameters
@@ -726,7 +758,8 @@ GetProcessTimes
 GetProcessVersion
 GetProcessWorkingSetSize
 GetProcessWorkingSetSizeEx
-GetProcessorSystemCycleTime
+GetProcessesInVirtualizationContext
+GetProcessorSystemCycleTime	api-ms-win-core-sysinfo-l1-2-2.GetProcessorSystemCycleTime
 GetProductInfo
 GetProfileIntA
 GetProfileIntW
@@ -738,18 +771,18 @@ GetQueuedCompletionStatus
 GetQueuedCompletionStatusEx
 GetShortPathNameA
 GetShortPathNameW
-GetStagedPackagePathByFullName
+GetStagedPackagePathByFullName	kernelbase.GetStagedPackagePathByFullName
 GetStartupInfoA
 GetStartupInfoW
-GetStateFolder
+GetStateFolder	kernelbase.GetStateFolder
 GetStdHandle
 GetStringScripts
 GetStringTypeA
 GetStringTypeExA
 GetStringTypeExW
 GetStringTypeW
-GetSystemAppDataKey
-GetSystemCpuSetInformation
+GetSystemAppDataKey	kernelbase.GetSystemAppDataKey
+GetSystemCpuSetInformation	api-ms-win-core-processthreads-l1-1-3.GetSystemCpuSetInformation
 GetSystemDEPPolicy
 GetSystemDefaultLCID
 GetSystemDefaultLangID
@@ -761,6 +794,7 @@ GetSystemFileCacheSize
 GetSystemFirmwareTable
 GetSystemInfo
 GetSystemPowerStatus
+GetSystemPowerStatus2
 GetSystemPreferredUILanguages
 GetSystemRegistryQuota
 GetSystemTime
@@ -777,10 +811,13 @@ GetTapePosition
 GetTapeStatus
 GetTempFileNameA
 GetTempFileNameW
+GetTempPath2A
+GetTempPath2W
 GetTempPathA
 GetTempPathW
 GetThreadContext
-GetThreadDescription
+GetThreadDescription	api-ms-win-core-processthreads-l1-1-3.GetThreadDescription
+GetThreadEnabledXStateFeatures
 GetThreadErrorMode
 GetThreadGroupAffinity
 GetThreadIOPendingFlag
@@ -791,7 +828,8 @@ GetThreadLocale
 GetThreadPreferredUILanguages
 GetThreadPriority
 GetThreadPriorityBoost
-GetThreadSelectedCpuSets
+GetThreadSelectedCpuSetMasks	api-ms-win-core-processthreads-l1-1-6.GetThreadSelectedCpuSetMasks
+GetThreadSelectedCpuSets	api-ms-win-core-processthreads-l1-1-3.GetThreadSelectedCpuSets
 GetThreadSelectorEntry
 GetThreadTimes
 GetThreadUILanguage
@@ -859,50 +897,45 @@ Heap32First
 Heap32ListFirst
 Heap32ListNext
 Heap32Next
-HeapAlloc
+HeapAlloc	NTDLL.RtlAllocateHeap
 HeapCompact
 HeapCreate
-HeapCreateTagsW
 HeapDestroy
-HeapExtend
 HeapFree
 HeapLock
 HeapQueryInformation
-HeapQueryTagW
-HeapReAlloc
+HeapReAlloc	NTDLL.RtlReAllocateHeap
 HeapSetInformation
-HeapSize
+HeapSize	NTDLL.RtlSizeHeap
 HeapSummary
 HeapUnlock
-HeapUsage
 HeapValidate
 HeapWalk
 IdnToAscii
 IdnToNameprepUnicode
 IdnToUnicode
 InitAtomTable
-InitOnceBeginInitialize
-InitOnceComplete
-InitOnceExecuteOnce
-InitOnceInitialize
-InitializeConditionVariable
+InitOnceBeginInitialize	api-ms-win-core-synch-l1-2-0.InitOnceBeginInitialize
+InitOnceComplete	api-ms-win-core-synch-l1-2-0.InitOnceComplete
+InitOnceExecuteOnce	api-ms-win-core-synch-l1-2-0.InitOnceExecuteOnce
+InitOnceInitialize	NTDLL.RtlRunOnceInitialize
+InitializeConditionVariable	NTDLL.RtlInitializeConditionVariable
 InitializeContext
 InitializeContext2
-InitializeCriticalSection
+InitializeCriticalSection	NTDLL.RtlInitializeCriticalSection
 InitializeCriticalSectionAndSpinCount
 InitializeCriticalSectionEx
-InitializeEnclave
-InitializeExtendedContext
-InitializeProcThreadAttributeList
-InitializeSListHead
-InitializeSRWLock
+InitializeEnclave	api-ms-win-core-enclave-l1-1-0.InitializeEnclave
+InitializeProcThreadAttributeList	api-ms-win-core-processthreads-l1-1-0.InitializeProcThreadAttributeList
+InitializeSListHead	NTDLL.RtlInitializeSListHead
+InitializeSRWLock	NTDLL.RtlInitializeSRWLock
 InitializeSynchronizationBarrier
-InstallELAMCertificateInfo
-InterlockedFlushSList
-InterlockedPopEntrySList
-InterlockedPushEntrySList
-InterlockedPushListSList
-InterlockedPushListSListEx
+InstallELAMCertificateInfo	api-ms-win-core-sysinfo-l1-2-1.InstallELAMCertificateInfo
+InterlockedFlushSList	NTDLL.RtlInterlockedFlushSList
+InterlockedPopEntrySList	NTDLL.RtlInterlockedPopEntrySList
+InterlockedPushEntrySList	NTDLL.RtlInterlockedPushEntrySList
+InterlockedPushListSList	NTDLL.RtlInterlockedPushListSList
+InterlockedPushListSListEx	NTDLL.RtlInterlockedPushListSListEx
 InvalidateConsoleDIBits
 IsBadCodePtr
 IsBadHugeReadPtr
@@ -917,27 +950,27 @@ IsCalendarLeapYear
 IsDBCSLeadByte
 IsDBCSLeadByteEx
 IsDebuggerPresent
-IsEnclaveTypeSupported
+IsEnclaveTypeSupported	api-ms-win-core-enclave-l1-1-0.IsEnclaveTypeSupported
+IsIoRingOpSupported	api-ms-win-core-ioring-l1-1-0.IsIoRingOpSupported
 IsNLSDefinedString
 IsNativeVhdBoot
 IsNormalizedString
-IsProcessCritical
+IsProcessCritical	api-ms-win-core-processthreads-l1-1-2.IsProcessCritical
 IsProcessInJob
 IsProcessorFeaturePresent
 IsSystemResumeAutomatic
 IsThreadAFiber
-IsThreadpoolTimerSet
-IsTimeZoneRedirectionEnabled
+IsThreadpoolTimerSet	NTDLL.TpIsTimerSet
+IsUserCetAvailableInEnvironment	api-ms-win-core-sysinfo-l1-2-6.IsUserCetAvailableInEnvironment
 IsValidCalDateTime
 IsValidCodePage
 IsValidLanguageGroup
 IsValidLocale
 IsValidLocaleName
 IsValidNLSVersion
-IsValidUILanguage
-IsWow64GuestMachineSupported
+IsWow64GuestMachineSupported	api-ms-win-core-wow64-l1-1-2.IsWow64GuestMachineSupported
 IsWow64Process
-IsWow64Process2
+IsWow64Process2	api-ms-win-core-wow64-l1-1-1.IsWow64Process2
 K32EmptyWorkingSet
 K32EnumDeviceDrivers
 K32EnumPageFilesA
@@ -980,10 +1013,10 @@ LZOpenFileW
 LZRead
 LZSeek
 LZStart
-LeaveCriticalSection
-LeaveCriticalSectionWhenCallbackReturns
+LeaveCriticalSection	NTDLL.RtlLeaveCriticalSection
+LeaveCriticalSectionWhenCallbackReturns	NTDLL.TpCallbackLeaveCriticalSectionOnCompletion
 LoadAppInitDlls
-LoadEnclaveData
+LoadEnclaveData	api-ms-win-core-enclave-l1-1-0.LoadEnclaveData
 LoadLibraryA
 LoadLibraryExA
 LoadLibraryExW
@@ -996,7 +1029,7 @@ LoadStringBaseW
 LocalAlloc
 LocalCompact
 LocalFileTimeToFileTime
-LocalFileTimeToLocalSystemTime
+LocalFileTimeToLocalSystemTime	api-ms-win-core-timezone-l1-1-1.LocalFileTimeToLocalSystemTime
 LocalFlags
 LocalFree
 LocalHandle
@@ -1004,21 +1037,20 @@ LocalLock
 LocalReAlloc
 LocalShrink
 LocalSize
-LocalSystemTimeToLocalFileTime
+LocalSystemTimeToLocalFileTime	api-ms-win-core-timezone-l1-1-1.LocalSystemTimeToLocalFileTime
 LocalUnlock
 LocaleNameToLCID
-LocateExtendedFeature
-LocateLegacyContext
 LocateXStateFeature
 LockFile
 LockFileEx
 LockResource
+LogUnexpectedCodepath	NTDLL.RtlLogUnexpectedCodepath
 MapUserPhysicalPages
 MapUserPhysicalPagesScatter
 MapViewOfFile
 MapViewOfFileEx
 MapViewOfFileExNuma
-MapViewOfFileFromApp
+MapViewOfFileFromApp	api-ms-win-core-memory-l1-1-1.MapViewOfFileFromApp
 Module32First
 Module32FirstW
 Module32Next
@@ -1036,22 +1068,17 @@ MultiByteToWideChar
 NeedCurrentDirectoryForExePathA
 NeedCurrentDirectoryForExePathW
 NlsCheckPolicy
-NlsConvertIntegerToString
-NlsEventDataDescCreate
 NlsGetCacheUpdateCount
-NlsResetProcessLocale
 NlsUpdateLocale
 NlsUpdateSystemLocale
-NlsWriteEtwEvent
 NormalizeString
 NotifyMountMgr
 NotifyUILanguageChange
 NtVdm64CreateProcessInternalW
 OOBEComplete
-OfferVirtualMemory
+OfferVirtualMemory	api-ms-win-core-memory-l1-1-2.OfferVirtualMemory
 OpenConsoleW
 OpenConsoleWStub
-OpenDataFile
 OpenEventA
 OpenEventW
 OpenFile
@@ -1062,34 +1089,37 @@ OpenJobObjectA
 OpenJobObjectW
 OpenMutexA
 OpenMutexW
-OpenPackageInfoByFullName
+OpenPackageInfoByFullName	kernelbase.OpenPackageInfoByFullName
 OpenPrivateNamespaceA
 OpenPrivateNamespaceW
 OpenProcess
+OpenProcessToken	api-ms-win-core-processthreads-l1-1-0.OpenProcessToken
 OpenProfileUserMapping
 OpenSemaphoreA
 OpenSemaphoreW
-OpenState
-OpenStateExplicit
+OpenState	kernelbase.OpenState
+OpenStateExplicit	kernelbase.OpenStateExplicit
 OpenThread
+OpenThreadToken	api-ms-win-core-processthreads-l1-1-0.OpenThreadToken
 OpenWaitableTimerA
 OpenWaitableTimerW
 OutputDebugStringA
 OutputDebugStringW
-PackageFamilyNameFromFullName
-PackageFamilyNameFromId
-PackageFullNameFromId
-PackageIdFromFullName
-PackageNameAndPublisherIdFromFamilyName
-ParseApplicationUserModelId
+PackageFamilyNameFromFullName	kernelbase.PackageFamilyNameFromFullName
+PackageFamilyNameFromId	kernelbase.PackageFamilyNameFromId
+PackageFullNameFromId	kernelbase.PackageFullNameFromId
+PackageIdFromFullName	kernelbase.PackageIdFromFullName
+PackageNameAndPublisherIdFromFamilyName	kernelbase.PackageNameAndPublisherIdFromFamilyName
+ParseApplicationUserModelId	kernelbase.ParseApplicationUserModelId
 PeekConsoleInputA
 PeekConsoleInputW
 PeekNamedPipe
+PopIoRingCompletion	api-ms-win-core-ioring-l1-1-0.PopIoRingCompletion
 PostQueuedCompletionStatus
 PowerClearRequest
 PowerCreateRequest
 PowerSetRequest
-PrefetchVirtualMemory
+PrefetchVirtualMemory	api-ms-win-core-memory-l1-1-1.PrefetchVirtualMemory
 PrepareTape
 PrivCopyFileExW
 PrivMoveFileIdentityW
@@ -1117,7 +1147,7 @@ QueryActCtxSettingsW
 QueryActCtxSettingsWWorker
 QueryActCtxW
 QueryActCtxWWorker
-QueryDepthSList
+QueryDepthSList	NTDLL.RtlQueryDepthSList
 QueryDosDeviceA
 QueryDosDeviceW
 QueryFullProcessImageNameA
@@ -1126,18 +1156,20 @@ QueryIdleProcessorCycleTime
 QueryIdleProcessorCycleTimeEx
 QueryInformationJobObject
 QueryIoRateControlInformationJobObject
+QueryIoRingCapabilities	api-ms-win-core-ioring-l1-1-0.QueryIoRingCapabilities
 QueryMemoryResourceNotification
 QueryPerformanceCounter
 QueryPerformanceFrequency
 QueryProcessAffinityUpdateMode
 QueryProcessCycleTime
-QueryProtectedPolicy
+QueryProtectedPolicy	api-ms-win-core-processthreads-l1-1-2.QueryProtectedPolicy
 QueryThreadCycleTime
 QueryThreadProfiling
 QueryThreadpoolStackInformation
 QueryUmsThreadInformation
 QueryUnbiasedInterruptTime
 QueueUserAPC
+QueueUserAPC2	api-ms-win-core-processthreads-l1-1-5.QueueUserAPC2
 QueueUserWorkItem
 QuirkGetData2Worker
 QuirkGetDataWorker
@@ -1150,13 +1182,13 @@ QuirkIsEnabledForPackageWorker
 QuirkIsEnabledForProcessWorker
 QuirkIsEnabledWorker
 RaiseException
-RaiseFailFastException
+RaiseFailFastException	kernelbase.RaiseFailFastException
 RaiseInvalid16BitExeError
 ReOpenFile
 ReadConsoleA
 ReadConsoleInputA
-ReadConsoleInputExA
-ReadConsoleInputExW
+ReadConsoleInputExA	kernelbase.ReadConsoleInputExA
+ReadConsoleInputExW	kernelbase.ReadConsoleInputExW
 ReadConsoleInputW
 ReadConsoleOutputA
 ReadConsoleOutputAttribute
@@ -1171,9 +1203,48 @@ ReadFileEx
 ReadFileScatter
 ReadProcessMemory
 ReadThreadProfilingData
-ReclaimVirtualMemory
-RegKrnGetGlobalState
-RegKrnInitialize
+ReclaimVirtualMemory	api-ms-win-core-memory-l1-1-2.ReclaimVirtualMemory
+RegCloseKey
+RegCopyTreeW
+RegCreateKeyExA
+RegCreateKeyExW
+RegDeleteKeyExA
+RegDeleteKeyExW
+RegDeleteTreeA
+RegDeleteTreeW
+RegDeleteValueA
+RegDeleteValueW
+RegDisablePredefinedCacheEx
+RegEnumKeyExA
+RegEnumKeyExW
+RegEnumValueA
+RegEnumValueW
+RegFlushKey
+RegGetKeySecurity
+RegGetValueA
+RegGetValueW
+RegLoadKeyA
+RegLoadKeyW
+RegLoadMUIStringA
+RegLoadMUIStringW
+RegNotifyChangeKeyValue
+RegOpenCurrentUser
+RegOpenKeyExA
+RegOpenKeyExW
+RegOpenUserClassesRoot
+RegQueryInfoKeyA
+RegQueryInfoKeyW
+RegQueryValueExA
+RegQueryValueExW
+RegRestoreKeyA
+RegRestoreKeyW
+RegSaveKeyExA
+RegSaveKeyExW
+RegSetKeySecurity
+RegSetValueExA
+RegSetValueExW
+RegUnLoadKeyA
+RegUnLoadKeyW
 RegisterApplicationRecoveryCallback
 RegisterApplicationRestart
 RegisterBadMemoryNotification
@@ -1189,21 +1260,25 @@ RegisterWowExec
 ReleaseActCtx
 ReleaseActCtxWorker
 ReleaseMutex
-ReleaseMutexWhenCallbackReturns
-ReleaseSRWLockExclusive
-ReleaseSRWLockShared
+ReleaseMutexWhenCallbackReturns	NTDLL.TpCallbackReleaseMutexOnCompletion
+ReleasePackageVirtualizationContext
+ReleasePseudoConsole
+ReleaseSRWLockExclusive	NTDLL.RtlReleaseSRWLockExclusive
+ReleaseSRWLockShared	NTDLL.RtlReleaseSRWLockShared
 ReleaseSemaphore
-ReleaseSemaphoreWhenCallbackReturns
+ReleaseSemaphoreWhenCallbackReturns	NTDLL.TpCallbackReleaseSemaphoreOnCompletion
+RemoveDirectory2A
+RemoveDirectory2W
 RemoveDirectoryA
 RemoveDirectoryTransactedA
 RemoveDirectoryTransactedW
 RemoveDirectoryW
-RemoveDllDirectory
+RemoveDllDirectory	api-ms-win-core-libraryloader-l1-1-0.RemoveDllDirectory
 RemoveLocalAlternateComputerNameA
 RemoveLocalAlternateComputerNameW
 RemoveSecureMemoryCacheCallback
-RemoveVectoredContinueHandler
-RemoveVectoredExceptionHandler
+RemoveVectoredContinueHandler	NTDLL.RtlRemoveVectoredContinueHandler
+RemoveVectoredExceptionHandler	NTDLL.RtlRemoveVectoredExceptionHandler
 ReplaceFile
 ReplaceFileA
 ReplaceFileW
@@ -1213,19 +1288,20 @@ RequestWakeupLatency
 ResetEvent
 ResetWriteWatch
 ResizePseudoConsole
-ResolveDelayLoadedAPI
-ResolveDelayLoadsFromDll
+ResolveDelayLoadedAPI	NTDLL.LdrResolveDelayLoadedAPI
+ResolveDelayLoadsFromDll	NTDLL.LdrResolveDelayLoadsFromDll
 ResolveLocaleName
-RestoreLastError
+RestoreLastError	NTDLL.RtlRestoreLastWin32Error
 ResumeThread
 RtlAddFunctionTable
 RtlCaptureContext
-RtlCaptureStackBackTrace
+RtlCaptureStackBackTrace	NTDLL.RtlCaptureStackBackTrace
 RtlCompareMemory
 RtlCopyMemory
 RtlDeleteFunctionTable
 RtlFillMemory
 RtlInstallFunctionTableCallback
+RtlIsEcCode	NTDLL.RtlIsEcCode
 RtlLookupFunctionEntry
 RtlMoveMemory
 RtlPcToFileHeader
@@ -1234,12 +1310,12 @@ RtlRestoreContext
 RtlUnwind
 RtlUnwindEx
 RtlVirtualUnwind
-RtlZeroMemory
+RtlVirtualUnwind2
+RtlZeroMemory	NTDLL.RtlZeroMemory
 ScrollConsoleScreenBufferA
 ScrollConsoleScreenBufferW
 SearchPathA
 SearchPathW
-SetCPGlobal
 SetCachedSigningLevel
 SetCalendarInfoA
 SetCalendarInfoW
@@ -1256,7 +1332,6 @@ SetComputerNameExW
 SetComputerNameW
 SetConsoleActiveScreenBuffer
 SetConsoleCP
-SetConsoleCommandHistoryMode
 SetConsoleCtrlHandler
 SetConsoleCursor
 SetConsoleCursorInfo
@@ -1267,8 +1342,8 @@ SetConsoleFont
 SetConsoleHardwareState
 SetConsoleHistoryInfo
 SetConsoleIcon
-SetConsoleInputExeNameA
-SetConsoleInputExeNameW
+SetConsoleInputExeNameA	kernelbase.SetConsoleInputExeNameA
+SetConsoleInputExeNameW	kernelbase.SetConsoleInputExeNameW
 SetConsoleKeyShortcuts
 SetConsoleLocalEUDC
 SetConsoleMaximumWindowSize
@@ -1286,13 +1361,13 @@ SetConsoleTextAttribute
 SetConsoleTitleA
 SetConsoleTitleW
 SetConsoleWindowInfo
-SetCriticalSectionSpinCount
+SetCriticalSectionSpinCount	NTDLL.RtlSetCriticalSectionSpinCount
 SetCurrentConsoleFontEx
 SetCurrentDirectoryA
 SetCurrentDirectoryW
 SetDefaultCommConfigA
 SetDefaultCommConfigW
-SetDefaultDllDirectories
+SetDefaultDllDirectories	api-ms-win-core-libraryloader-l1-1-0.SetDefaultDllDirectories
 SetDllDirectoryA
 SetDllDirectoryW
 SetDynamicTimeZoneInformation
@@ -1303,8 +1378,7 @@ SetEnvironmentVariableA
 SetEnvironmentVariableW
 SetErrorMode
 SetEvent
-SetEventWhenCallbackReturns
-SetExtendedFeaturesMask
+SetEventWhenCallbackReturns	NTDLL.TpCallbackSetEventOnCompletion
 SetFileApisToANSI
 SetFileApisToOEM
 SetFileAttributesA
@@ -1329,7 +1403,8 @@ SetHandleCount
 SetHandleInformation
 SetInformationJobObject
 SetIoRateControlInformationJobObject
-SetLastConsoleEventActive
+SetIoRingCompletionEvent	api-ms-win-core-ioring-l1-1-0.SetIoRingCompletionEvent
+SetLastConsoleEventActive	kernelbase.SetLastConsoleEventActive
 SetLastError
 SetLocalPrimaryComputerNameA
 SetLocalPrimaryComputerNameW
@@ -1344,15 +1419,18 @@ SetPriorityClass
 SetProcessAffinityMask
 SetProcessAffinityUpdateMode
 SetProcessDEPPolicy
-SetProcessDefaultCpuSets
+SetProcessDefaultCpuSetMasks	api-ms-win-core-processthreads-l1-1-6.SetProcessDefaultCpuSetMasks
+SetProcessDefaultCpuSets	api-ms-win-core-processthreads-l1-1-3.SetProcessDefaultCpuSets
+SetProcessDynamicEHContinuationTargets	api-ms-win-core-processthreads-l1-1-4.SetProcessDynamicEHContinuationTargets
+SetProcessDynamicEnforcedCetCompatibleRanges	api-ms-win-core-processthreads-l1-1-6.SetProcessDynamicEnforcedCetCompatibleRanges
 SetProcessInformation
-SetProcessMitigationPolicy
+SetProcessMitigationPolicy	api-ms-win-core-processthreads-l1-1-1.SetProcessMitigationPolicy
 SetProcessPreferredUILanguages
 SetProcessPriorityBoost
 SetProcessShutdownParameters
 SetProcessWorkingSetSize
 SetProcessWorkingSetSizeEx
-SetProtectedPolicy
+SetProtectedPolicy	api-ms-win-core-processthreads-l1-1-2.SetProtectedPolicy
 SetSearchPathMode
 SetStdHandle
 SetStdHandleEx
@@ -1365,7 +1443,7 @@ SetTapePosition
 SetTermsrvAppInstallMode
 SetThreadAffinityMask
 SetThreadContext
-SetThreadDescription
+SetThreadDescription	api-ms-win-core-processthreads-l1-1-3.SetThreadDescription
 SetThreadErrorMode
 SetThreadExecutionState
 SetThreadGroupAffinity
@@ -1376,16 +1454,18 @@ SetThreadLocale
 SetThreadPreferredUILanguages
 SetThreadPriority
 SetThreadPriorityBoost
-SetThreadSelectedCpuSets
+SetThreadSelectedCpuSetMasks	api-ms-win-core-processthreads-l1-1-6.SetThreadSelectedCpuSetMasks
+SetThreadSelectedCpuSets	api-ms-win-core-processthreads-l1-1-3.SetThreadSelectedCpuSets
 SetThreadStackGuarantee
+SetThreadToken	api-ms-win-core-processthreads-l1-1-0.SetThreadToken
 SetThreadUILanguage
 SetThreadpoolStackInformation
-SetThreadpoolThreadMaximum
+SetThreadpoolThreadMaximum	NTDLL.TpSetPoolMaxThreads
 SetThreadpoolThreadMinimum
-SetThreadpoolTimer
-SetThreadpoolTimerEx
-SetThreadpoolWait
-SetThreadpoolWaitEx
+SetThreadpoolTimer	NTDLL.TpSetTimer
+SetThreadpoolTimerEx	NTDLL.TpSetTimerEx
+SetThreadpoolWait	NTDLL.TpSetWait
+SetThreadpoolWaitEx	NTDLL.TpSetWaitEx
 SetTimeZoneInformation
 SetTimerQueueTimer
 SetUmsThreadInformation
@@ -1399,26 +1479,27 @@ SetVolumeMountPointA
 SetVolumeMountPointW
 SetVolumeMountPointWStub
 SetWaitableTimer
-SetWaitableTimerEx
+SetWaitableTimerEx	api-ms-win-core-synch-l1-1-0.SetWaitableTimerEx
 SetXStateFeaturesMask
 SetupComm
 ShowConsoleCursor
 SignalObjectAndWait
 SizeofResource
 Sleep
-SleepConditionVariableCS
-SleepConditionVariableSRW
+SleepConditionVariableCS	api-ms-win-core-synch-l1-2-0.SleepConditionVariableCS
+SleepConditionVariableSRW	api-ms-win-core-synch-l1-2-0.SleepConditionVariableSRW
 SleepEx
 SortCloseHandle
 SortGetHandle
-StartThreadpoolIo
-SubmitThreadpoolWork
+StartThreadpoolIo	NTDLL.TpStartAsyncIoOperation
+SubmitIoRing	api-ms-win-core-ioring-l1-1-0.SubmitIoRing
+SubmitThreadpoolWork	NTDLL.TpPostWork
 SuspendThread
 SwitchToFiber
 SwitchToThread
 SystemTimeToFileTime
 SystemTimeToTzSpecificLocalTime
-SystemTimeToTzSpecificLocalTimeEx
+SystemTimeToTzSpecificLocalTimeEx	api-ms-win-core-timezone-l1-1-0.SystemTimeToTzSpecificLocalTimeEx
 TerminateJobObject
 TerminateProcess
 TerminateThread
@@ -1441,16 +1522,17 @@ Thread32Next
 TlsAlloc
 TlsFree
 TlsGetValue
+TlsGetValue2	kernelbase.TlsGetValue2
 TlsSetValue
 Toolhelp32ReadProcessMemory
 TransactNamedPipe
 TransmitCommChar
-TryAcquireSRWLockExclusive
-TryAcquireSRWLockShared
-TryEnterCriticalSection
+TryAcquireSRWLockExclusive	NTDLL.RtlTryAcquireSRWLockExclusive
+TryAcquireSRWLockShared	NTDLL.RtlTryAcquireSRWLockShared
+TryEnterCriticalSection	NTDLL.RtlTryEnterCriticalSection
 TrySubmitThreadpoolCallback
 TzSpecificLocalTimeToSystemTime
-TzSpecificLocalTimeToSystemTimeEx
+TzSpecificLocalTimeToSystemTimeEx	api-ms-win-core-timezone-l1-1-0.TzSpecificLocalTimeToSystemTimeEx
 UTRegister
 UTUnRegister
 UmsThreadYield
@@ -1458,7 +1540,7 @@ UnhandledExceptionFilter
 UnlockFile
 UnlockFileEx
 UnmapViewOfFile
-UnmapViewOfFileEx
+UnmapViewOfFileEx	api-ms-win-core-memory-l1-1-1.UnmapViewOfFileEx
 UnregisterApplicationRecoveryCallback
 UnregisterApplicationRestart
 UnregisterBadMemoryNotification
@@ -1467,16 +1549,14 @@ UnregisterWait
 UnregisterWaitEx
 UnregisterWaitUntilOOBECompleted
 UpdateCalendarDayOfWeek
-UpdateProcThreadAttribute
+UpdateProcThreadAttribute	api-ms-win-core-processthreads-l1-1-0.UpdateProcThreadAttribute
 UpdateResourceA
 UpdateResourceW
 VDMConsoleOperation
 VDMOperationStarted
-ValidateLCType
-ValidateLocale
 VerLanguageNameA
 VerLanguageNameW
-VerSetConditionMask
+VerSetConditionMask	NTDLL.VerSetConditionMask
 VerifyConsoleIoHandle
 VerifyScripts
 VerifyVersionInfoA
@@ -1495,19 +1575,19 @@ VirtualUnlock
 WTSGetActiveConsoleSessionId
 WaitCommEvent
 WaitForDebugEvent
-WaitForDebugEventEx
+WaitForDebugEventEx	api-ms-win-core-debug-l1-1-2.WaitForDebugEventEx
 WaitForMultipleObjects
 WaitForMultipleObjectsEx
 WaitForSingleObject
 WaitForSingleObjectEx
-WaitForThreadpoolIoCallbacks
-WaitForThreadpoolTimerCallbacks
-WaitForThreadpoolWaitCallbacks
-WaitForThreadpoolWorkCallbacks
+WaitForThreadpoolIoCallbacks	NTDLL.TpWaitForIoCompletion
+WaitForThreadpoolTimerCallbacks	NTDLL.TpWaitForTimer
+WaitForThreadpoolWaitCallbacks	NTDLL.TpWaitForWait
+WaitForThreadpoolWorkCallbacks	NTDLL.TpWaitForWork
 WaitNamedPipeA
 WaitNamedPipeW
-WakeAllConditionVariable
-WakeConditionVariable
+WakeAllConditionVariable	NTDLL.RtlWakeAllConditionVariable
+WakeConditionVariable	NTDLL.RtlWakeConditionVariable
 WerGetFlags
 WerGetFlagsWorker
 WerRegisterAdditionalProcess
@@ -1532,16 +1612,11 @@ WerUnregisterMemoryBlock
 WerUnregisterMemoryBlockWorker
 WerUnregisterRuntimeExceptionModule
 WerUnregisterRuntimeExceptionModuleWorker
-WerpCleanupMessageMapping
 WerpGetDebugger
 WerpInitiateRemoteRecovery
 WerpLaunchAeDebug
-WerpNotifyLoadStringResource
-WerpNotifyLoadStringResourceEx
 WerpNotifyLoadStringResourceWorker
-WerpNotifyUseStringResource
 WerpNotifyUseStringResourceWorker
-WerpStringLookup
 WideCharToMultiByte
 WinExec
 Wow64DisableWow64FsRedirection
@@ -1579,14 +1654,15 @@ WriteProfileStringW
 WriteTapemark
 ZombifyActCtx
 ZombifyActCtxWorker
-__C_specific_handler
-__misaligned_access
+__C_specific_handler	NTDLL.__C_specific_handler
+__chkstk	NTDLL.__chkstk
+__misaligned_access	NTDLL.__misaligned_access
 _hread
 _hwrite
 _lclose
 _lcreat
 _llseek
-_local_unwind
+_local_unwind	NTDLL._local_unwind
 _lopen
 _lread
 _lwrite
@@ -1608,6 +1684,11 @@ lstrcpynW
 lstrlen
 lstrlenA
 lstrlenW
+timeBeginPeriod
+timeEndPeriod
+timeGetDevCaps
+timeGetSystemTime
+timeGetTime
 uaw_lstrcmpW
 uaw_lstrcmpiW
 uaw_lstrlenW

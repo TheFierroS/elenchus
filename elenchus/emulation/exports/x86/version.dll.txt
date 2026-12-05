@@ -1,15 +1,18 @@
-# version.dll's exports, from mingw-w64 11.0.1-3build1's import library
+# version.dll's exports, from Windows 10.0.26100 (SysWOW64)
 GetFileVersionInfoA
+GetFileVersionInfoByHandle
+GetFileVersionInfoExA
+GetFileVersionInfoExW
 GetFileVersionInfoSizeA
+GetFileVersionInfoSizeExA
+GetFileVersionInfoSizeExW
 GetFileVersionInfoSizeW
 GetFileVersionInfoW
 VerFindFileA
 VerFindFileW
 VerInstallFileA
 VerInstallFileW
-VerLanguageNameA
-VerLanguageNameW
+VerLanguageNameA	KERNEL32.VerLanguageNameA
+VerLanguageNameW	KERNEL32.VerLanguageNameW
 VerQueryValueA
-VerQueryValueIndexA
-VerQueryValueIndexW
 VerQueryValueW
