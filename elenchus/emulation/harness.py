@@ -26,6 +26,7 @@ first smoke test forced (docs/verifier.md, risk 2):
 
 from __future__ import annotations
 
+import contextvars
 import struct
 import time
 from dataclasses import dataclass, field
@@ -162,6 +163,15 @@ class Status(Enum):
     SYSTEM_CALL = "direct system call"
 
 
+# The world a run's process lives in (world.WORLDS), and whether to keep
+# the run's path as the blocks it ran (M3). Context variables, so that a
+# caller sets them around compare() and every run inside it - there are
+# many - is in that world, without each taking another argument.
+WORLD = contextvars.ContextVar("elenchus_world", default="clean")
+TRACE_BLOCKS = contextvars.ContextVar("elenchus_trace_blocks", default=False)
+BLOCK_TRACE_LIMIT = 1_000_000
+
+
 @dataclass
 class Outcome:
     """What one run of one function produced."""
@@ -219,6 +229,10 @@ class Outcome:
     # writes into its own code - with where it did it (world.Observation).
     # Reported, never compared.
     observations: tuple = ()
+    # The world it ran in (world.WORLDS), and, when asked for
+    # (TRACE_BLOCKS), the start of every basic block it ran, in order.
+    world: str = "clean"
+    blocks: tuple = ()
 
 
 # The content a page gets is a window into one bounded random block, indexed
@@ -1160,6 +1174,9 @@ def run(loader: Loader, address: int, placement: Placement, args,
         if state["arena"] is not None:
             from elenchus.emulation.world import observations
             outcome.observations = observations(state["arena"]).result()
+        outcome.world = WORLD.get()
+        if state.get("blocks") is not None:
+            outcome.blocks = tuple(state["blocks"])
         return outcome
     finally:
         # Unicorn holds C-side memory (every mapped page, the hooks) that is
@@ -1354,7 +1371,8 @@ _VECTORS = {0: "divide error", 4: "overflow", 5: "bound range exceeded",
 
 
 def _hook_world(uc, arch, lay, state, seen, clock, ldr_fields=None,
-                arena=None, program_elsewhere=False) -> None:
+                arena=None, program_elsewhere=False,
+                variant="clean") -> None:
     """What the function does to look at its world: reads of the process
     block, cpuid, rdtsc, exceptions and system calls (world.py)."""
     from unicorn import UC_HOOK_INSN, UC_HOOK_INTR, UC_HOOK_MEM_READ
@@ -1429,7 +1447,7 @@ def _hook_world(uc, arch, lay, state, seen, clock, ldr_fields=None,
         seen.add(pc, world.VM if 0x4000_0000 <= leaf <= 0x4000_00FF
                  else world.CPU, world.cpuid_what(leaf))
         answer = world.cpuid_override(
-            leaf, _cpuid_default(arch.bits, leaf, subleaf))
+            leaf, _cpuid_default(arch.bits, leaf, subleaf), variant)
         if answer is None:
             return 0
         for register, value in zip((a, b, c, d), answer):
@@ -1511,6 +1529,7 @@ def _run_in(uc, loader, address, placement, args, seed, budget, stub_resolver,
     lifetime and releases it. Split out so every return path is covered by
     run()'s finally without repeating the cleanup."""
     from unicorn import (
+        UC_HOOK_BLOCK,
         UC_HOOK_CODE,
         UC_HOOK_INSN,
         UC_HOOK_MEM_FETCH_UNMAPPED,
@@ -1569,9 +1588,10 @@ def _run_in(uc, loader, address, placement, args, seed, budget, stub_resolver,
         loader.base, loader.size)
     program_elsewhere = getattr(loader, "program_elsewhere", False)
     ldr_bytes, ldr_fields = modules.ldr(arch, program_base, program_size)
+    variant = WORLD.get()
     _map_copy(uc, lay.base, world.image(
         arch, program_base, ldr=lay.base + modules.LDR_OFFSET,
-        ldr_bytes=ldr_bytes, ldr_offset=modules.LDR_OFFSET))
+        ldr_bytes=ldr_bytes, ldr_offset=modules.LDR_OFFSET, variant=variant))
     world.install(uc, arch)
     # The system DLLs' images are mapped when first touched (admit).
     module_low, module_high = modules.region(arch)
@@ -1608,7 +1628,8 @@ def _run_in(uc, loader, address, placement, args, seed, budget, stub_resolver,
     written: set = set()
     arena = Arena(arch)          # fresh per run: both versions allocate alike
     state["arena"] = arena       # the census reads its block sizes
-    clock = world.clock(arena, seed, input_variant)
+    arena.state["world"] = variant
+    clock = world.clock(arena, seed, input_variant, variant)
     arena.state["program"] = (program_base, program_elsewhere)
     seen = world.observations(arena)
     code_ranges = getattr(loader, "code_ranges", ())
@@ -1851,7 +1872,14 @@ def _run_in(uc, loader, address, placement, args, seed, budget, stub_resolver,
     uc.hook_add(UC_HOOK_INSN, privileged, None, 1, 0, UC_X86_INS_IN)
     uc.hook_add(UC_HOOK_INSN, privileged, None, 1, 0, UC_X86_INS_OUT)
     _hook_world(uc, arch, lay, state, seen, clock, ldr_fields, arena,
-                program_elsewhere)
+                program_elsewhere, variant)
+    if TRACE_BLOCKS.get():
+        blocks = state["blocks"] = []
+
+        def on_block(uc_, address, size, _):
+            if len(blocks) < BLOCK_TRACE_LIMIT:
+                blocks.append(address)
+        uc.hook_add(UC_HOOK_BLOCK, on_block)
 
     def watched_read(uc, access, address, size, value, user_data):
         if state["read_watched"] is None:

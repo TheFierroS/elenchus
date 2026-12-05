@@ -289,9 +289,10 @@ def verify_equivalence(binary, address: int, source: str, function: str, *,
     kind = targets.get(target)
     dialects.header(dialect)                  # UnknownDialect, before any work
 
+    from elenchus.emulation import world
     from elenchus.emulation.abi import Undecidable
     from elenchus.emulation.compare import compare
-    from elenchus.emulation.harness import Elsewhere, WithCallees
+    from elenchus.emulation.harness import WORLD, Elsewhere, WithCallees
     from elenchus.emulation.inputs import input_vectors
 
     binary = Path(binary)
@@ -436,12 +437,15 @@ def verify_equivalence(binary, address: int, source: str, function: str, *,
             k.abi, count=inputs, seed=seed, small=SMALL_INTS, mixed=mixed,
             nulls=True, arch=kind.arch) if v not in vectors]
         vectors = vectors + null_vectors
-    result = compare(q_loader, address, k_loader, k.address,
-                     place, vectors, budget=budget, stub_resolver=kind.stubs,
-                     k_at_seed_b=(k_b_loader, k_b.address),
-                     k_own_data=True, shared=shared,
-                     weak=frozenset(i for i, v in enumerate(vectors)
-                                    if v in null_vectors))
+    def judged(at_budget):
+        return compare(q_loader, address, k_loader, k.address,
+                       place, vectors, budget=at_budget, stub_resolver=kind.stubs,
+                       k_at_seed_b=(k_b_loader, k_b.address),
+                       k_own_data=True, shared=shared,
+                       weak=frozenset(i for i, v in enumerate(vectors)
+                                      if v in null_vectors))
+
+    result = judged(budget)
 
     if escalate and budget < ESCALATED_BUDGET and _ran_out(result) and \
             _finishes(q_loader, address, k_loader, k.address, place,
@@ -451,12 +455,27 @@ def verify_equivalence(binary, address: int, source: str, function: str, *,
         # how much, so a replay runs it so at once.
         budget = ESCALATED_BUDGET
         certificate["experiment"]["budget"] = budget
-        result = compare(q_loader, address, k_loader, k.address,
-                         place, vectors, budget=budget, stub_resolver=kind.stubs,
-                         k_at_seed_b=(k_b_loader, k_b.address),
-                         k_own_data=True, shared=shared,
-                         weak=frozenset(i for i, v in enumerate(vectors)
-                                        if v in null_vectors))
+        result = judged(budget)
+
+    # The other worlds (M3): where the binary's function looked for a
+    # debugger, at the clock or at the CPU, the claim is judged on those
+    # machines too. A decompiler that dropped the check's branch writes a
+    # claim that agrees on a clean machine and differs on a debugged one -
+    # a real difference, refuted, and the certificate names the world.
+    worlds = world.worth(result.q_observations) \
+        if result.verdict.value != "refuted" else ()
+    if worlds:
+        certificate["experiment"]["worlds"] = list(worlds)
+        for name in worlds:
+            token = WORLD.set(name)
+            try:
+                there = judged(budget)
+            finally:
+                WORLD.reset(token)
+            if there.verdict.value == "refuted":
+                certificate["world"] = name
+                result = there
+                break
 
     certificate["results"] = [_input_record(i, vectors[i], r)
                               for i, r in enumerate(result.inputs)]
@@ -472,7 +491,9 @@ def verify_equivalence(binary, address: int, source: str, function: str, *,
     if result.verdict.value == "refuted":
         at = result.refuting_input
         refuting = result.inputs[at]
-        certificate["reason"] = refuting.reason
+        certificate["reason"] = refuting.reason + (
+            f" (on a {certificate['world']} machine)"
+            if "world" in certificate else "")
         certificate["refutation"] = {"input": at, "args": list(vectors[at]),
                                      "observation": refuting.reason,
                                      "detail": _plain(refuting.detail)}

@@ -208,8 +208,9 @@ def sleep_ex(m) -> None:
 @windows(0)
 def is_debugger_present(m) -> None:
     """BOOL IsDebuggerPresent(void). FALSE: a claim is about the program as
-    it runs, which is undebugged (docs/roadmap.md, M1)."""
-    m.set_return(0)
+    it runs, which is undebugged (docs/roadmap.md, M1) - TRUE in the
+    debugged world (M3)."""
+    m.set_return(1 if _debugged(m) else 0)
 
 
 @windows(2)
@@ -223,8 +224,12 @@ def check_remote_debugger_present(m) -> None:
         _set_last_error(m, ERROR_INVALID_PARAMETER)
         m.set_return(0)
         return
-    m.write(out, (0).to_bytes(4, "little"))
+    m.write(out, (1 if _debugged(m) else 0).to_bytes(4, "little"))
     m.set_return(1)
+
+
+def _debugged(m) -> bool:
+    return world.variant_of(m.arena) == world.DEBUGGED
 
 
 # NtQueryInformationProcess's documented classes (winternl.h).
@@ -251,7 +256,8 @@ def nt_query_information_process(m) -> None:
     w = arch.word
     if klass == PROCESS_DEBUG_PORT:
         _observe(m, world.DEBUGGER, "asks ProcessDebugPort")
-        data = (0).to_bytes(w, "little")
+        port = _mask(m) if _debugged(m) else 0     # -1 under a debugger
+        data = port.to_bytes(w, "little")
     elif klass == PROCESS_BASIC_INFORMATION:
         # ExitStatus, PebBaseAddress, AffinityMask, BasePriority,
         # UniqueProcessId, InheritedFromUniqueProcessId: each a word (the

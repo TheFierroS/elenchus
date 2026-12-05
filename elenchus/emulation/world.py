@@ -72,6 +72,37 @@ OS_MAJOR, OS_MINOR, OS_BUILD = _os_version()
 OS_PLATFORM = 2
 HEAP_GROWABLE = 0x2        # an undebugged process heap's Flags
 
+# --- the other worlds (M3) ------------------------------------------------------
+#
+# A function that looked - at a debugger, at the clock, at the CPU - is run
+# again on a machine where the answer differs, and where its two runs part
+# is reported: the check, its place and its effect. Each world changes only
+# what its name says, to what the references give for it:
+#
+#   debugged          started under a user-mode debugger: PEB.BeingDebugged
+#                     1, NtGlobalFlag 0x70 (heap tail, free and parameter
+#                     checking), the heap's Flags 0x40000062 and ForceFlags
+#                     0x40000060, IsDebuggerPresent and
+#                     CheckRemoteDebuggerPresent TRUE, ProcessDebugPort -1;
+#   slow clock        a second between two reads of the clock, as a
+#                     breakpoint or single-stepping between them makes it;
+#   virtual machine   cpuid's hypervisor bit set and its hypervisor leaf
+#                     answering VMware's "VMwareVMware".
+#
+# Their other artefacts - a debugger's window, a VM's registry keys, files
+# and MAC address - are not modelled: the world has none of those in any
+# version, so a check on them reads the same everywhere.
+
+CLEAN, DEBUGGED, SLOW_CLOCK, VIRTUAL = (
+    "clean", "debugged", "slow clock", "virtual machine")
+WORLDS = (CLEAN, DEBUGGED, SLOW_CLOCK, VIRTUAL)
+DEBUG_GLOBAL_FLAG = 0x70
+DEBUG_HEAP_FLAGS = 0x4000_0062
+DEBUG_HEAP_FORCE_FLAGS = 0x4000_0060
+SLOW_TICK = 10_000_000     # a second, in 100 ns units
+HYPERVISOR_VENDOR = b"VMwareVMware"
+HYPERVISOR_MAX_LEAF = 0x4000_0010
+
 # TEB and PEB fields by offset, (name, size), for each pointer width. Those
 # marked as a debugger check are the ones the references list as one.
 TEB_FIELDS = {
@@ -152,7 +183,8 @@ def _descriptor(base: int, limit: int, access: int, flags: int) -> bytes:
 
 
 def image(arch: Arch, image_base: int, ldr: int = 0,
-          ldr_bytes: bytes = b"", ldr_offset: int = 0) -> bytes:
+          ldr_bytes: bytes = b"", ldr_offset: int = 0,
+          variant: str = CLEAN) -> bytes:
     """The world region's bytes: GDT, TEB, PEB, heap header, and the
     loader's module list (modules.ldr) where it is given."""
     lay = layout(arch)
@@ -175,7 +207,8 @@ def image(arch: Arch, image_base: int, ldr: int = 0,
     teb("ClientId.UniqueThread", THREAD_ID)
     teb("ProcessEnvironmentBlock", lay.peb)
     teb("LastErrorValue", 0)
-    peb("BeingDebugged", 0)
+    debugged = variant == DEBUGGED
+    peb("BeingDebugged", 1 if debugged else 0)
     peb("ImageBaseAddress", image_base)
     # The loader's module list (modules.ldr), when the run has one.
     peb("Ldr", ldr)
@@ -184,14 +217,18 @@ def image(arch: Arch, image_base: int, ldr: int = 0,
     peb("ProcessParameters", 0)
     peb("ProcessHeap", lay.heap)
     peb("NumberOfProcessors", PROCESSORS)
-    peb("NtGlobalFlag", 0)
+    peb("NtGlobalFlag", DEBUG_GLOBAL_FLAG if debugged else 0)
     peb("OSMajorVersion", OS_MAJOR)
     peb("OSMinorVersion", OS_MINOR)
     peb("OSBuildNumber", OS_BUILD)
     peb("OSPlatformId", OS_PLATFORM)
     for offset, (name, size) in HEAP_FIELDS[bits].items():
-        _put(block, HEAP_OFFSET + offset,
-             HEAP_GROWABLE if name == "Flags" else 0, size)
+        if debugged:
+            value = DEBUG_HEAP_FLAGS if name == "Flags" else \
+                DEBUG_HEAP_FORCE_FLAGS
+        else:
+            value = HEAP_GROWABLE if name == "Flags" else 0
+        _put(block, HEAP_OFFSET + offset, value, size)
     if bits == 32:
         # fs selects a data segment based at the TEB, as Windows sets it.
         # Present, DPL 3, read/write, accessed; 32-bit, byte granular.
@@ -259,12 +296,14 @@ def _clock_start(seed: int, input_variant: int) -> int:
 class Clock:
     """One clock for every way of reading time, kept in Arena.state."""
 
-    def __init__(self, seed: int, input_variant: int = 0):
+    def __init__(self, seed: int, input_variant: int = 0, tick: int = TICK):
         self.now = _clock_start(seed, input_variant)
+        self.tick = tick
 
     def read(self) -> int:
-        """Uptime in 100 ns units; reading takes a microsecond."""
-        self.now += TICK
+        """Uptime in 100 ns units; reading takes a microsecond (a second,
+        in the slow-clock world)."""
+        self.now += self.tick
         return self.now
 
     def sleep(self, milliseconds: int) -> None:
@@ -284,12 +323,19 @@ class Clock:
         return BOOT_FILETIME + self.read()
 
 
-def clock(arena, seed: int = 1, input_variant: int = 0) -> Clock:
+def clock(arena, seed: int = 1, input_variant: int = 0,
+          variant: str = CLEAN) -> Clock:
     """The run's clock, made at its first read."""
     existing = arena.state.get("clock")
     if existing is None:
-        existing = arena.state["clock"] = Clock(seed, input_variant)
+        existing = arena.state["clock"] = Clock(
+            seed, input_variant, SLOW_TICK if variant == SLOW_CLOCK else TICK)
     return existing
+
+
+def variant_of(arena) -> str:
+    """The world the run is in (harness.WORLD)."""
+    return arena.state.get("world", CLEAN)
 
 
 # --- the CPU ---------------------------------------------------------------
@@ -298,7 +344,8 @@ HYPERVISOR_BIT = 1 << 31   # cpuid leaf 1, ECX: set only under a hypervisor
 RDRAND_BIT = 1 << 30       # leaf 1, ECX: rdrand would be the host's entropy
 
 
-def cpuid_override(leaf: int, defaults: tuple) -> tuple | None:
+def cpuid_override(leaf: int, defaults: tuple,
+                   variant: str = CLEAN) -> tuple | None:
     """What cpuid answers in this world, if not Unicorn's own answer.
 
     Leaf 1's ECX loses the hypervisor bit, and rdrand's: Unicorn draws
@@ -306,12 +353,47 @@ def cpuid_override(leaf: int, defaults: tuple) -> tuple | None:
     numbers; a program that checks before using it uses something else. The
     hypervisor leaves 0x40000000-0x400000FF answer zeros, as bare metal does.
     """
+    virtual = variant == VIRTUAL
     if leaf == 1:
         eax, ebx, ecx, edx = defaults
-        return eax, ebx, ecx & ~(HYPERVISOR_BIT | RDRAND_BIT), edx
+        ecx &= ~(HYPERVISOR_BIT | RDRAND_BIT)
+        return eax, ebx, ecx | (HYPERVISOR_BIT if virtual else 0), edx
     if 0x4000_0000 <= leaf <= 0x4000_00FF:
+        if virtual and leaf == 0x4000_0000:
+            ebx, ecx, edx = struct.unpack("<III", HYPERVISOR_VENDOR)
+            return HYPERVISOR_MAX_LEAF, ebx, ecx, edx
         return (0, 0, 0, 0)
     return None
+
+
+def worth(observations) -> tuple:
+    """The worlds where a function that made these observations may act
+    otherwise: those whose differences it looked at."""
+    kinds = {o.kind for o in observations}
+    whats = {o.what for o in observations}
+    worlds = []
+    if DEBUGGER in kinds:
+        worlds.append(DEBUGGED)
+    if TIMING in kinds:
+        worlds.append(SLOW_CLOCK)
+    if VM in kinds or any(w.startswith("cpuid leaf 0x1 ") for w in whats):
+        worlds.append(VIRTUAL)
+    return tuple(worlds)
+
+
+def parting(clean: tuple, other: tuple) -> tuple | None:
+    """Where two runs' paths part, from their block traces: (the last block
+    both ran, where the clean run went next, where the other went next),
+    None for the same path. A next of None: that run ended there."""
+    for index, (a, b) in enumerate(zip(clean, other)):
+        if a != b:
+            return (clean[index - 1] if index else None, a, b)
+    if len(clean) == len(other):
+        return None
+    shorter = min(len(clean), len(other))
+    last = clean[shorter - 1] if shorter else None
+    return (last, clean[shorter] if len(clean) > shorter else None,
+            other[shorter] if len(other) > shorter else None)
 
 
 # --- observations ------------------------------------------------------------

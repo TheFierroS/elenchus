@@ -59,6 +59,10 @@ class Report:
     returns: str
     target: str = targets.DEFAULT
     runs: list = field(default_factory=list)      # one Outcome per seed
+    # (world, Outcome, parting) for every other world the function looked
+    # for (M3): its first seed's run there, and where its path left the
+    # clean run's (world.parting).
+    worlds: list = field(default_factory=list)
 
 
 def parse_argument(text: str, index: int, arch=None) -> Argument:
@@ -155,7 +159,42 @@ def run_function(binary, address: int, texts, returns: str = "int",
             # stubs' writes included.
             globals_out=((image.base, image.size),),
             read_return=POINTEE_LIMIT))
+    _other_worlds(report, run, image, address, place, arguments, budget,
+                  kind, memory, globals_in)
     return report
+
+
+def _other_worlds(report, run, image, address, place, arguments, budget,
+                  kind, memory, globals_in) -> None:
+    """Run the first seed again in each world the function looked for -
+    debugged, slow clock, virtual machine - and the clean world once more,
+    keeping each run's path, so where they part can be said (M3)."""
+    from elenchus.emulation import world
+    from elenchus.emulation.harness import TRACE_BLOCKS, WORLD
+    worlds = world.worth(report.runs[0].observations)
+    if not worlds:
+        return
+
+    def again():
+        return run(image, address, place, [a.value for a in arguments],
+                   seed=SEEDS[0], budget=budget, stub_resolver=kind.stubs,
+                   memory_in=memory, globals_in=tuple(globals_in),
+                   globals_out=((image.base, image.size),),
+                   read_return=POINTEE_LIMIT)
+
+    tracing = TRACE_BLOCKS.set(True)
+    try:
+        clean = again()
+        for name in worlds:
+            token = WORLD.set(name)
+            try:
+                other = again()
+            finally:
+                WORLD.reset(token)
+            report.worlds.append(
+                (name, other, world.parting(clean.blocks, other.blocks)))
+    finally:
+        TRACE_BLOCKS.reset(tracing)
 
 
 # --- what a run produced -------------------------------------------------------
@@ -295,7 +334,34 @@ def as_json(report: Report) -> dict:
         "stable": stable,
         "result": runs[0],
         **({} if stable else {"other_seed": runs[1:]}),
+        **({"worlds": [_world(report, name, outcome, part, runs[0], image)
+                       for name, outcome, part in report.worlds]}
+           if report.worlds else {}),
     }
+
+
+# What a run produced, for telling two worlds' runs apart.
+_EFFECTS = ("status", "detail", "returns", "buffers", "globals", "calls")
+
+
+def _world(report, name, outcome, part, clean, image) -> dict:
+    run = _one(report, outcome, image)
+    same = all(run.get(k) == clean.get(k) for k in _EFFECTS)
+    entry = {"world": name, "same_result": same, "same_path": part is None,
+             "status": run["status"], "detail": run["detail"]}
+    if "returns" in run:
+        entry["returns"] = run["returns"]
+    if run.get("calls"):
+        entry["calls"] = run["calls"]
+    if part is not None:
+        after, here, there = part
+        entry["parts"] = {"after_block": _hex(after), "clean_goes_to": _hex(here),
+                          "this_goes_to": _hex(there)}
+    return entry
+
+
+def _hex(value):
+    return None if value is None else f"{value:#x}"
 
 
 # --- the command ---------------------------------------------------------------
@@ -332,6 +398,37 @@ def _seen(observations) -> list:
                 more.append(f"at {places} places")
             times = f" ({', '.join(more)})" if more else ""
             lines.append(f"    {address}  {what}{times}")
+    return lines
+
+
+def _worlds(worlds) -> list:
+    """Each other world's result, and where its path left the clean one's."""
+    if not worlds:
+        return []
+    lines = ["worlds     the same input on the machines it looked for:"]
+    for w in worlds:
+        if w["same_result"] and w["same_path"]:
+            lines.append(f"  {w['world']:<16} the same: same result, same path")
+            continue
+        if w["status"] != "completed":
+            said = w["status"] + (f": {w['detail']}" if w.get("detail") else "")
+        elif "returns" in w and "rax" in w["returns"]:
+            ret = w["returns"]
+            said = f"returns {ret['rax']} ({ret['int64']}; as int32 {ret['int32']})"
+        else:
+            said = "completed"
+        tag = "the same result" if w["same_result"] else "a different result"
+        lines.append(f"  {w['world']:<16} {said} - {tag}")
+        part = w.get("parts")
+        if part:
+            where = part["after_block"] or "the start"
+            clean = part["clean_goes_to"] or "its end"
+            other = part["this_goes_to"] or "its end"
+            lines.append(f"  {'':<16} parts after the block at {where}: "
+                         f"clean goes to {clean}, {w['world']} to {other}")
+        elif not w["same_result"]:
+            lines.append(f"  {'':<16} on the same path: the difference is "
+                         "computed from what it read, not branched on")
     return lines
 
 
@@ -383,6 +480,7 @@ def summary(result: dict) -> str:
     elif r.get("calls"):
         lines.append(f"calls      {', '.join(r['calls'])}")
     lines += _seen(r.get("observations", ()))
+    lines += _worlds(result.get("worlds", ()))
     if not result["stable"]:
         lines.append("UNSTABLE   the two seeds gave different results: it "
                      "depends on memory nobody gave it (an uninitialised "
