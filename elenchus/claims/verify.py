@@ -49,6 +49,13 @@ TARGET = targets.DEFAULT     # the only target v1 implements (elenchus/targets)
 
 DEFAULT_SEED = 0
 DEFAULT_BUDGET = 5_000       # instructions per run, as V0 and R0 measured it
+# What a claim gets when every input ran out of DEFAULT_BUDGET and a probe
+# shows both versions finish within this (M2). A decoder, a key check, a
+# walk of a DLL's 1600 export names hashing each - real code - takes 10^5
+# instructions, twenty times what the corpus's functions do; a loop that
+# never ends is told from one by a probe of a single input, so silence
+# costs two runs more, not a comparison more.
+ESCALATED_BUDGET = 1_000_000
 DEFAULT_INPUTS = 6
 # EQ1 (docs/equivalence.md): after the ordinary vectors, one each in which
 # every integer parameter is 2, 3 and 8 - a loop of two, an odd count, a
@@ -227,6 +234,33 @@ def repeated_for_variables(vectors: list, wanted: int) -> list:
     return out
 
 
+def _ran_out(result) -> bool:
+    """Whether no input was judged on its own path, and some ran out of
+    budget. A survival on forced paths alone counts as unjudged here: it
+    is the second tier's weaker evidence (docs/verifier.md), and the real
+    path, run to its end, is better - in the test that found this, a wrong
+    claim survived on a forced exit from the loop it never finished."""
+    from elenchus.emulation.harness import Status
+    if result.verdict.value == "refuted":
+        return False
+    if any(r.verdict.value == "survived" for r in result.inputs):
+        return False
+    return any(r.status is Status.BUDGET_EXHAUSTED for r in result.inputs)
+
+
+def _finishes(q_loader, q_address, k_loader, k_address, place, args,
+              stubs) -> bool:
+    """Whether both versions finish one input within ESCALATED_BUDGET."""
+    from elenchus.emulation.harness import Status, run
+    for image, at in ((q_loader, q_address), (k_loader, k_address)):
+        outcome = run(image, at, place, args, budget=ESCALATED_BUDGET,
+                      stub_resolver=stubs)
+        if outcome.status is Status.BUDGET_EXHAUSTED or \
+                outcome.status is Status.TIMED_OUT:
+            return False
+    return True
+
+
 def verify_equivalence(binary, address: int, source: str, function: str, *,
                        level: str = DEFAULT_LEVEL, seed: int = DEFAULT_SEED,
                        budget: int = DEFAULT_BUDGET,
@@ -234,7 +268,8 @@ def verify_equivalence(binary, address: int, source: str, function: str, *,
                        variables: dict | None = None,
                        target: str = TARGET, mixed: bool = True,
                        nulls: bool = True,
-                       dialect: str = dialects.DEFAULT) -> dict:
+                       dialect: str = dialects.DEFAULT,
+                       escalate: bool = True) -> dict:
     """Test the claim and return its certificate.
 
     variables maps a variable of the claim, by name, to the address of the
@@ -395,6 +430,21 @@ def verify_equivalence(binary, address: int, source: str, function: str, *,
                      k_own_data=True, shared=shared,
                      weak=frozenset(i for i, v in enumerate(vectors)
                                     if v in null_vectors))
+
+    if escalate and budget < ESCALATED_BUDGET and _ran_out(result) and \
+            _finishes(q_loader, address, k_loader, k.address, place,
+                      vectors[0], kind.stubs):
+        # Every input ran out of budget, and with more both versions
+        # finish: the claim is judged with more, and the certificate says
+        # how much, so a replay runs it so at once.
+        budget = ESCALATED_BUDGET
+        certificate["experiment"]["budget"] = budget
+        result = compare(q_loader, address, k_loader, k.address,
+                         place, vectors, budget=budget, stub_resolver=kind.stubs,
+                         k_at_seed_b=(k_b_loader, k_b.address),
+                         k_own_data=True, shared=shared,
+                         weak=frozenset(i for i, v in enumerate(vectors)
+                                        if v in null_vectors))
 
     certificate["results"] = [_input_record(i, vectors[i], r)
                               for i, r in enumerate(result.inputs)]
