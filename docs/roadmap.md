@@ -370,10 +370,17 @@ no documented answer, and says exactly what it was.
   Windows (apisetschema.dll) and forwarders through it followed. The smoke
   test, on both targets: true claims unchanged, 0 refuted, and more wrong
   ones refuted: mutants 61 -> 63 on x86-64, 60 -> 62 on x86.
-- M3. Two worlds: a function that looked (debugger, clock, VM) is run
-  again in a debugged, slow or virtual world, and where the two runs part
-  is reported with what each returned - the check, its place and its
-  effect, without the analyst stepping through it.
+- M3. *Done 5 December.* The other worlds: a function that looked for a
+  debugger, at the clock or at the CPU is run again on a debugged machine,
+  a slow clock or a virtual machine - each changing only what its name
+  says, to the references' values - and `elenchus run` reports what it
+  returned there and, from block traces, where its path left the clean
+  one: the check, its place and its effect, without stepping through it.
+  `verify` judges the claim on those machines too, so a decompilation that
+  dropped a check - agreeing on a clean machine - is refuted on the one it
+  was for, and the certificate names it. Tested on a function with all
+  three checks, on both targets: each world's answer and parting reported;
+  a claim missing any one check refuted on exactly that machine.
 - M4. Decoded strings: after a run, the readable strings the function wrote
   that were not in its input, with the instruction that wrote each - stack
   strings and decoders, FLOSS's question asked of every run.

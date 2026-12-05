@@ -160,9 +160,25 @@ seen       what it did to look at its process and machine:
     0x1400014b2  cpuid leaf 0x1 (features, and the hypervisor bit)
 ```
 
-The function runs on an undebugged, bare-metal Windows 10 machine, so it
+The function runs on an undebugged, bare-metal Windows machine, so it
 gets past its checks to what it does after them (`docs/verifier.md`, the
-world). Its system DLLs are in memory with their export tables, so code
+world). Then, for each thing it looked for, it runs again on a machine
+where the answer differs, and says what changed and where its path left
+the clean one:
+
+```
+worlds     the same input on the machines it looked for:
+  debugged         returns 0xffffffff (4294967295; as int32 -1) - a different result
+                   parts after the block at 0x140001480: clean goes to 0x140001497, debugged to 0x1400014e8
+  slow clock       returns 0xfffffffd (4294967293; as int32 -3) - a different result
+                   on the same path: the difference is computed from what it read, not branched on
+  virtual machine  returns 0xfffffffe (4294967294; as int32 -2) - a different result
+                   parts after the block at 0x1400014a1: clean goes to 0x1400014b8, virtual machine to 0x1400014ef
+```
+
+`elenchus verify` judges a claim on those machines too: a decompilation
+that dropped a check agrees on a clean machine and is refuted on the one
+the check was for, and the certificate names it. Its system DLLs are in memory with their export tables, so code
 that hides its imports - walking the module list and an export table to
 a name by its hash - finds them, and Elenchus says which it found:
 

@@ -313,6 +313,27 @@ processors, not being debugged, on bare metal.
   as its own process, and such a look is weak instead. A DLL touched at
   an address nothing handed the function is weak too.
 
+- **The other worlds (M3).** A function that looked - for a debugger, at
+  the clock, at the CPU - is run again on a machine where the answer
+  differs, each changing only what its name says, to what the
+  anti-debugging references give for it:
+
+  | World | What differs |
+  | --- | --- |
+  | debugged | started under a user-mode debugger: PEB.BeingDebugged 1, NtGlobalFlag 0x70, heap Flags 0x40000062 and ForceFlags 0x40000060; IsDebuggerPresent and CheckRemoteDebuggerPresent TRUE; ProcessDebugPort -1 |
+  | slow clock | a second between two reads of the clock, as a breakpoint or single-stepping makes it |
+  | virtual machine | cpuid's hypervisor bit set; leaf 0x40000000 answers "VMwareVMware" |
+
+  A debugger's windows, a VM's registry keys, files and MAC address are
+  not modelled in any world, so a check on them reads the same in all.
+  `elenchus run` reports each world's result and, from both runs' block
+  traces, where its path left the clean one. `elenchus verify` judges the
+  claim in each world the binary's function looked for, after the clean
+  one (`experiment.worlds` in the certificate): both versions run in the
+  same world, so a difference there is the claim's - a decompilation
+  that dropped a check's branch - and a refutation names the world
+  (`world`). Only functions that looked pay for it.
+
 What the function does to see any of it - every read of the process
 block, every cpuid and rdtsc, every call of a debugger, timing or
 dynamic-import API, every store into its own code, every step of a walk
