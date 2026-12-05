@@ -314,12 +314,14 @@ def test_a_protected_function_runs_and_says_where_it_looked(
 def test_a_direct_system_call_is_named(tmp_path, target, compiler):
     from elenchus.emulation.harness import Status
     from elenchus.explore import run_function
+    # A number no function has on any Windows (M5.1 serves the ones that
+    # do, by the name the export lists' Windows gives them).
     source = (r"int direct(int n) { int r; __asm__ volatile "
-              r'("mov $0x19, %%eax; syscall" : "=a"(r) :: "rcx", "r11", "memory");'
+              r'("mov $0x7ff, %%eax; syscall" : "=a"(r) :: "rcx", "r11", "memory");'
               r" return r + n; }"
               if "64" in target else
               r"int direct(int n) { int r; __asm__ volatile "
-              r'("mov $0x19, %%eax; int $0x2e" : "=a"(r) :: "memory");'
+              r'("mov $0x7ff, %%eax; int $0x2e" : "=a"(r) :: "memory");'
               r" return r + n; }")
     pytest.importorskip("unicorn")
     if shutil.which(compiler) is None:
@@ -328,7 +330,7 @@ def test_a_direct_system_call_is_named(tmp_path, target, compiler):
     path, address, _, _ = build_q(source, "direct", tmp_path, target)["O2"]
     outcome = run_function(path, address, ["3"], target=target).runs[0]
     assert outcome.status is Status.SYSTEM_CALL, outcome.detail
-    assert "0x19" in outcome.detail
+    assert "0x7ff" in outcome.detail
     assert any(o.kind == world.SYSCALL for o in outcome.observations)
 
 
