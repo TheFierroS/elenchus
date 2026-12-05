@@ -337,10 +337,26 @@ no documented answer, and says exactly what it was.
   when right and fall when wrong. Found on the way and served: the helpers
   a 32-bit compiler calls for 64-bit division (libgcc's __divdi3 and kin,
   MSVC's _alldiv and kin).
-- M2. The loader's module list (PEB.Ldr) and the export tables of the
-  system DLLs, built from the stubs: code that walks them to find an API
-  by a hash of its name finds the stub, and the observation names the API
-  each hash stood for - the malware as its own hash oracle.
+- M2. *Done 5 December (`elenchus/emulation/modules.py`).* The loader's
+  module list (PEB.Ldr) in Windows 10's three orders, and every loaded
+  system DLL as an image with its full export table - 10,800 names on
+  x86-64 and 10,300 on x86, from MinGW-w64's import libraries - each
+  export a trap of its own that runs its stub or ends the run naming it.
+  GetProcAddress hands out the same addresses. Code that walks the list
+  to KERNEL32.DLL and its export table to a name by its hash finds the
+  function, and the observations say which: "finds
+  KERNEL32.DLL!CreateRemoteThread in the export table" - the malware as
+  its own hash oracle. Reads of a system function's own bytes (a hook or
+  breakpoint check) are observed too. Measured on a djb2 resolver of our
+  own, on both targets: it finds and calls the function, names it, and
+  claims on it survive when right and fall when wrong. Found on the way:
+  verify's budget of 5,000 instructions a run silenced every such
+  function - the walk takes about 97,000 - so a claim none of whose
+  inputs was judged on its own path, and some ran out, now probes one
+  input at 1,000,000 and, if both versions finish, is judged at that; a
+  survival on forced paths alone no longer stands in for it. The smoke
+  test, on both targets: true claims unchanged, 0 refuted, and more wrong
+  ones refuted: mutants 61 -> 63 on x86-64, 60 -> 62 on x86.
 - M3. Two worlds: a function that looked (debugger, clock, VM) is run
   again in a debugged, slow or virtual world, and where the two runs part
   is reported with what each returned - the check, its place and its

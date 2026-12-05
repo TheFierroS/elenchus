@@ -274,9 +274,31 @@ processors, not being debugged, on bare metal.
   made directly (syscall, sysenter, int 2e, a far jump into 64-bit code
   from 32-bit - Status.SYSTEM_CALL).
 
+- **The system DLLs (M2).** Each DLL the world has loaded is an image at
+  its base - DOS and NT headers, an export directory - built from its
+  export names (`elenchus/emulation/exports`, read from MinGW-w64's import
+  libraries by `experiments/export_names.py`), mapped when first touched.
+  Every export's address is a trap inside the DLL: called, it runs the
+  stub of that name or ends the run naming the function. GetProcAddress
+  hands out the same addresses. The loader's module list (PEB.Ldr) holds
+  the program and the DLLs in Windows 10's orders and with their
+  published base-name casing - the program, ntdll.dll, KERNEL32.DLL,
+  KERNELBASE.dll, ... in load and memory order; ntdll, KERNELBASE,
+  KERNEL32 in initialisation order - so code that walks it to a DLL and
+  the DLL's export table to a name by its hash finds the function.
+  Where the lists fall short: KERNELBASE.dll's names are not in MinGW-w64,
+  so reading its image ends the run, named; MinGW-w64's ntdll leaves out
+  the C runtime functions ntdll also exports. The program's own entry
+  says where the binary was loaded, which differs between the binary and
+  the claim's reference: a read of it (or of PEB.ImageBaseAddress) makes
+  what follows weak, as a read of invented memory is (F32). So does
+  touching a DLL whose address the function was never handed.
+
 What the function does to see any of it - every read of the process
 block, every cpuid and rdtsc, every call of a debugger, timing or
-dynamic-import API, every store into its own code - is an observation:
+dynamic-import API, every store into its own code, every step of a walk
+of the module list or of an export table, the function each export-table
+walk found, every read of a system function's own bytes - is an observation:
 its address, its kind, what exactly, how many times. `elenchus run` lists
 them, and a certificate carries them for the binary's function. They are
 facts of the run, reported and never compared.
@@ -403,6 +425,19 @@ If A says 40% and B says 75%, that 35 points is the value of eight stubs,
 and it tells us the approach is worth building and where the next effort
 goes. If B is barely above A, the imports are long-tailed and the plan
 changes. Either way it is a measured number, not a guess.
+
+**Escalation (M2).** `elenchus verify` runs a claim at 5,000
+instructions a run, what the corpus's functions need. Real code - a
+decoder, a key check, a walk of 1,600 export names hashing each - needs
+10^5. When no input of a claim was judged on its own path and some ran
+out of budget, one input is probed at 1,000,000 for both versions; if
+both finish, the whole comparison is run again at 1,000,000, and the
+certificate records that budget, so a replay runs it so at once. A loop
+that never ends costs the two probe runs and stays inconclusive. "On its
+own path" leaves out a survival on forced paths alone: forcing the exit
+of a loop the function never finished made a wrong claim survive, in the
+test that found it (`tests/test_escalation.py`), where its real path,
+run to its end, refutes it.
 
 **The instruction budget starts at 5,000,000** and V0 measures whether that
 is right. A function that has not returned in five million instructions is

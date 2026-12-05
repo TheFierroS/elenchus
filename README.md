@@ -162,7 +162,29 @@ seen       what it did to look at its process and machine:
 
 The function runs on an undebugged, bare-metal Windows 10 machine, so it
 gets past its checks to what it does after them (`docs/verifier.md`, the
-world).
+world). Its system DLLs are in memory with their export tables, so code
+that hides its imports - walking the module list and an export table to
+a name by its hash - finds them, and Elenchus says which it found:
+
+```
+status     import without a stub: CreateRemoteThread, 43562 instructions
+seen       what it did to look at its process and machine:
+  process block
+    0x22d4013ca  reads TEB.ProcessEnvironmentBlock
+    0x22d4013d3  reads PEB.Ldr
+  module list
+    0x22d4013d7  walks the loaded-module list (PEB.Ldr) (x23, at 7 places)
+    0x22d401491  takes KERNEL32.DLL's base from the module list
+  dynamic import
+    0x22d4014a8  reads KERNEL32.DLL's PE header (x2, at 2 places)
+    0x22d4014bb  reads KERNEL32.DLL's export directory (x4, at 4 places)
+    0x22d4014d0  walks KERNEL32.DLL's export names (x5534, at 4 places)
+    0x22d401525  finds KERNEL32.DLL!CreateRemoteThread in the export table
+```
+
+(A djb2 resolver of our own, from `tests/test_modules.py`.) The run stops
+there, because CreateRemoteThread has no stub - but it says what was
+found, where, and how.
 
 ## What "survived" means, and what it does not
 
