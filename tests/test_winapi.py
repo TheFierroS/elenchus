@@ -176,7 +176,8 @@ def test_a_system_dll_has_a_handle_and_any_other_is_not_found():
     m.put(S, "C:\\Windows\\System32\\Kernel32.DLL\0".encode("utf-16-le"))
     assert m.call("LoadLibraryW", S) == k
     m.put(S, b"evil.dll\0")
-    assert m.call("LoadLibraryA", S) == 0 and last_error(m) == ERROR_MOD_NOT_FOUND
+    assert m.call("GetModuleHandleA", S) == 0
+    assert last_error(m) == ERROR_MOD_NOT_FOUND
     with pytest.raises(StubDeclined):
         m.call("GetModuleHandleA", 0)               # the program's own
 
@@ -200,15 +201,21 @@ def test_get_proc_address_hands_out_the_export_tables_address(arch):
 
 
 def test_get_proc_address_answers_only_when_certain():
+    from elenchus.emulation import modules
     m = Machine()
-    m.put(S, b"HeapAlloc\0")
-    with pytest.raises(StubDeclined, match="not known"):
-        m.call("GetProcAddress", module_handle(m, "user32.dll"), S)
-    m.put(S, b"NoSuchFunction\0")
-    with pytest.raises(StubDeclined):
-        m.call("GetProcAddress", module_handle(m, "kernel32.dll"), S)
-    with pytest.raises(StubDeclined, match="ordinal"):
-        m.call("GetProcAddress", module_handle(m, "kernel32.dll"), 42)
+    for module, name in (("user32.dll", b"HeapAlloc"),
+                         ("kernel32.dll", b"NoSuchFunction")):
+        m.put(S, name + b"\0")
+        if modules.complete(X64, module):
+            # The list is that Windows's own: the DLL does not export it.
+            assert m.call("GetProcAddress", module_handle(m, module), S) == 0
+            assert last_error(m) == 127
+        else:
+            with pytest.raises(StubDeclined, match="not known"):
+                m.call("GetProcAddress", module_handle(m, module), S)
+    if not modules.layout(X64, "kernel32.dll").numbered:
+        with pytest.raises(StubDeclined, match="ordinal"):
+            m.call("GetProcAddress", module_handle(m, "kernel32.dll"), 42)
 
 
 # ------------------------------------------------------- registry, BSTR

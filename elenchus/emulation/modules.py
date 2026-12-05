@@ -50,10 +50,10 @@ EXPORTS_DIR = Path(__file__).resolve().parent / "exports"
 
 HEADERS_SIZE = 0x1000
 EXPORT_RVA = 0x1000          # the export directory, then its arrays and names
-THUNK_SIZE = 16
+THUNK_SIZE = 32              # ntdll's system-call stubs are 32 apart
 # A thunk's bytes: what code reading a function's first bytes finds. Not
 # a breakpoint (0xCC) and not a jump a hook would plant (0xE9): a run of
-# nops, then ret.
+# nops, then ret. A system-call stub's are the stub's own (syscall_thunk).
 THUNK_BYTES = b"\x90" * (THUNK_SIZE - 1) + b"\xC3"
 
 PROGRAM_NAME = "program.exe"
@@ -72,23 +72,87 @@ def _arch_dir(arch: Arch) -> str:
     return "x64" if arch.bits == 64 else "x86"
 
 
+class Listed:
+    """One DLL's export list, as exports/<arch>/<dll>.txt holds it.
+
+    names       every exported name, sorted as a PE export table is
+    forwarders  {name: 'TARGET.Function'}
+    ordinals    {name: ordinal}: Windows's own where the list has them,
+                else numbered from 1 in name order
+    unnamed     {ordinal: forwarder or ''}: exported by ordinal alone
+    complete    the list is a Windows's own (export_names.py --windows):
+                a name not in it is not exported - what GetProcAddress
+                answers NULL to
+    numbered    the ordinals are the list's, not made up here: only then
+                does an ordinal name a function
+    """
+
+    def __init__(self, names, forwarders, ordinals, unnamed, complete,
+                 numbered):
+        self.names = names
+        self.forwarders = forwarders
+        self.ordinals = ordinals
+        self.unnamed = unnamed
+        self.complete = complete
+        self.numbered = numbered
+
+
+def parse_list(text: str, served: set = frozenset()) -> Listed:
+    """An export list's lines: "Name", "Name<TAB>Forwarder" (both as
+    MinGW-w64's libraries give them), or with the ordinal after the name,
+    "Name<TAB>@N[<TAB>Forwarder]", and "<TAB>@N[...]" for an export with
+    no name (export_names.py --windows). `served`: names a stub serves
+    and this module is known to export, added if the list lacks them."""
+    names, forwarders, ordinals, unnamed = set(), {}, {}, {}
+    complete = False
+    for line in text.splitlines():
+        if line.startswith("#"):
+            complete = complete or "from Windows" in line
+            continue
+        if not line.strip():
+            continue
+        fields = line.split("\t")
+        name, ordinal, target = fields[0].strip(), None, ""
+        for field in fields[1:]:
+            field = field.strip()
+            if field.startswith("@") and field[1:].isdigit():
+                ordinal = int(field[1:])
+            elif field:
+                target = field
+        if not name:
+            if ordinal is not None:
+                unnamed[ordinal] = target
+            continue
+        names.add(name)
+        if ordinal is not None:
+            ordinals[name] = ordinal
+        if target:
+            forwarders[name] = target
+    names |= set(served)
+    ordered = tuple(sorted(names, key=lambda n: n.encode()))
+    numbered = bool(ordinals or unnamed)
+    if numbered:
+        # Names the list lacks (a stub's) are numbered after its last.
+        last = max(list(ordinals.values()) + list(unnamed), default=0)
+        for name in ordered:
+            if name not in ordinals:
+                last += 1
+                ordinals[name] = last
+    else:
+        ordinals = {name: i + 1 for i, name in enumerate(ordered)}
+    return Listed(ordered, forwarders, ordinals, unnamed, complete,
+                  numbered)
+
+
 @cache
-def _listed(bits: int, module: str) -> tuple | None:
-    """(names, {name: forwarder}) as the export list has them, or None."""
+def _listed(bits: int, module: str) -> Listed | None:
+    """The module's export list, or None if it is not known here."""
     path = EXPORTS_DIR / ("x64" if bits == 64 else "x86") / f"{module}.txt"
     if not path.is_file():
         return None
-    names, forwarders = set(), {}
-    for line in path.read_text().splitlines():
-        if not line.strip() or line.startswith("#"):
-            continue
-        name, _, target = line.partition("\t")
-        names.add(name.strip())
-        if target.strip():
-            forwarders[name.strip()] = target.strip()
     # And every function a stub serves that this module is known to export.
-    names |= {name for name, dlls in EXPORTS.items() if module in dlls}
-    return tuple(sorted(names, key=lambda n: n.encode())), forwarders
+    served = {name for name, dlls in EXPORTS.items() if module in dlls}
+    return parse_list(path.read_text(), served)
 
 
 @cache
@@ -96,7 +160,7 @@ def export_names(arch_name: str, bits: int, module: str) -> tuple | None:
     """The names `module` exports, sorted as a PE export table is (by byte
     value), or None if they are not known here."""
     listed = _listed(bits, module)
-    return None if listed is None else listed[0]
+    return None if listed is None else listed.names
 
 
 def forwarders(arch: Arch, module: str) -> dict:
@@ -104,7 +168,82 @@ def forwarders(arch: Arch, module: str) -> dict:
     Windows the export table's entry is that text, and the loader and
     GetProcAddress follow it to the function it names."""
     listed = _listed(arch.bits, module)
-    return {} if listed is None else listed[1]
+    return {} if listed is None else listed.forwarders
+
+
+def complete(arch: Arch, module: str) -> bool:
+    """Whether `module`'s list is a Windows's own, so a name it lacks is
+    one the DLL does not export."""
+    listed = _listed(arch.bits, module)
+    return listed is not None and listed.complete
+
+
+# --- system calls (M5.1) ----------------------------------------------------------
+#
+# exports/<arch>/syscalls.txt: each ntdll stub's system-call number, read
+# from that Windows's ntdll (export_names.py --windows); on 32-bit also how
+# many bytes its ret pops. A system call is then the function it is: made
+# by the program's own `syscall` (direct), by a jump into ntdll's stub
+# (indirect), or on 32-bit through WOW64's transition, it is served by the
+# stub of that name, or ends the run naming it.
+
+@cache
+def syscalls(bits: int) -> dict:
+    """{name: (number, bytes its ret pops)}, Nt and Zw alike; empty if the
+    list is not here."""
+    path = EXPORTS_DIR / ("x64" if bits == 64 else "x86") / "syscalls.txt"
+    try:
+        text = path.read_text()
+    except OSError:
+        return {}
+    found = {}
+    for line in text.splitlines():
+        if not line.strip() or line.startswith("#"):
+            continue
+        fields = line.split("\t")
+        try:
+            found[fields[0].strip()] = (int(fields[1], 0),
+                                        int(fields[2]) if len(fields) > 2 else 0)
+        except (IndexError, ValueError):
+            continue
+    return found
+
+
+@cache
+def syscall_names(bits: int) -> dict:
+    """{number: name}, the Nt name where there is one."""
+    named = {}
+    for name, (number, _) in sorted(syscalls(bits).items()):
+        if number not in named or name.startswith("Nt"):
+            named[number] = name
+    return named
+
+
+def syscall_name(bits: int, number: int) -> str | None:
+    return syscall_names(bits).get(number & 0xFFFF_FFFF)
+
+
+# x64's stub, as ntdll has it since Windows 10: mov r10, rcx; mov eax, N;
+# test byte [KUSER_SHARED_DATA.SystemCall], 1; jne +3; syscall; ret;
+# int 2e; ret; then a nop to the next stub, 32 bytes on.
+X64_SYSCALL_HEAD = b"\x4c\x8b\xd1\xb8"
+X64_SYSCALL_TAIL = (b"\xf6\x04\x25\x08\x03\xfe\x7f\x01\x75\x03\x0f\x05"
+                    b"\xc3\xcd\x2e\xc3\x0f\x1f\x84\x00\x00\x00\x00\x00")
+X64_SYSCALL_OFFSET = 0x12      # where the syscall instruction is
+
+
+def syscall_thunk(arch: Arch, number: int, popped: int) -> bytes:
+    """A system-call stub's bytes, as that Windows's ntdll has them. On
+    32-bit (WOW64): mov eax, N; mov edx, <the transition>; call edx;
+    ret M - the transition being the run's trap (world.wow64_transition)."""
+    if arch.bits == 64:
+        code = X64_SYSCALL_HEAD + number.to_bytes(4, "little") + X64_SYSCALL_TAIL
+    else:
+        code = (b"\xb8" + number.to_bytes(4, "little") + b"\xba"
+                + world.wow64_transition(arch).to_bytes(4, "little")
+                + b"\xff\xd2"
+                + (b"\xc2" + popped.to_bytes(2, "little") if popped else b"\xc3"))
+    return code + b"\x90" * (THUNK_SIZE - len(code))
 
 
 def names_of(arch: Arch, module: str) -> tuple | None:
@@ -129,21 +268,43 @@ def module_at(arch: Arch, address: int) -> str | None:
 
 
 class Layout:
-    """Where each part of one DLL's image sits, as RVAs."""
+    """Where each part of one DLL's image sits, as RVAs.
 
-    def __init__(self, module: str, names: tuple, forwarded: dict = None):
+    The export directory numbers functions by ordinal, from the lowest
+    (Base); its name table points into them. Each function not forwarded
+    has a slot of code, THUNK_SIZE bytes: system calls first, in number
+    order - where code that sorts ntdll's Zw functions by address to
+    number them expects them - Nt and Zw sharing one, as on Windows; then
+    the rest by ordinal.
+    """
+
+    def __init__(self, module: str, listed: Listed, calls: dict = None):
         self.module = module
-        self.names = names
-        self.forwarded = forwarded or {}
-        count = len(names)
+        self.names = listed.names
+        self.forwarded = listed.forwarders
+        self.ordinals = listed.ordinals
+        self.unnamed = listed.unnamed
+        self.numbered = listed.numbered
+        count = len(self.names)
+        numbers = list(self.ordinals.values()) + list(self.unnamed)
+        self.base = min(numbers, default=1)
+        self.functions_count = max(numbers, default=0) - self.base + 1 \
+            if numbers else 0
+        # The function each ordinal is: its first name, or '#N'.
+        self.by_ordinal = {}
+        for name in self.names:
+            self.by_ordinal.setdefault(self.ordinals[name], name)
+        for ordinal, target in self.unnamed.items():
+            self.by_ordinal.setdefault(ordinal, f"#{ordinal}")
+        unnamed_forwarders = {f"#{o}": t for o, t in self.unnamed.items() if t}
         self.directory = EXPORT_RVA
         self.functions = self.directory + 40
-        self.name_pointers = self.functions + 4 * count
-        self.ordinals = self.name_pointers + 4 * count
-        self.strings = self.ordinals + 2 * count
+        self.name_pointers = self.functions + 4 * self.functions_count
+        self.ordinal_table = self.name_pointers + 4 * count
+        self.strings = self.ordinal_table + 2 * count
         at = self.strings
         self.name_rva = []
-        for name in names:
+        for name in self.names:
             self.name_rva.append(at)
             at += len(name) + 1
         self.dll_name = at
@@ -151,21 +312,61 @@ class Layout:
         # A forwarded export's entry is the text naming where it goes,
         # inside the export directory's range - how a loader tells one.
         self.forwarder_rva = {}
-        for name in names:
-            if name in self.forwarded:
-                self.forwarder_rva[name] = at
-                at += len(self.forwarded[name]) + 1
+        targets = {**unnamed_forwarders, **self.forwarded}
+        for ordinal in sorted(self.by_ordinal):
+            function = self.by_ordinal[ordinal]
+            if function in targets:
+                self.forwarder_rva[ordinal] = at
+                at += len(targets[function]) + 1
+        self.targets = targets
         self.thunks = (at + PAGE - 1) & ~(PAGE - 1)
-        self.size = (self.thunks + THUNK_SIZE * count + PAGE - 1) & ~(PAGE - 1)
+        # The slots of code: which function each is, and each ordinal's.
+        calls = calls or {}
+        self.call = {}              # slot: (number, popped)
+        slots, slot_of_number = [], {}
+        coded = sorted((o for o, f in self.by_ordinal.items()
+                        if f not in targets),
+                       key=lambda o: (self._number(o, calls) is None,
+                                      self._number(o, calls) or 0, o))
+        self.slot_of = {}           # ordinal: slot
+        for ordinal in coded:
+            number = self._number(ordinal, calls)
+            if number is not None and number in slot_of_number:
+                self.slot_of[ordinal] = slot_of_number[number]
+                if self.by_ordinal[ordinal].startswith("Nt"):
+                    slots[slot_of_number[number]] = self.by_ordinal[ordinal]
+                continue
+            self.slot_of[ordinal] = len(slots)
+            slots.append(self.by_ordinal[ordinal])
+            if number is not None:
+                slot_of_number[number] = len(slots) - 1
+                self.call[len(slots) - 1] = calls[self.by_ordinal[ordinal]]
+        self.slots = tuple(slots)
+        self.size = (self.thunks + THUNK_SIZE * len(slots) + PAGE - 1) & ~(
+            PAGE - 1)
 
-    def thunk(self, index: int) -> int:
-        return self.thunks + THUNK_SIZE * index
+    def _number(self, ordinal, calls):
+        found = calls.get(self.by_ordinal[ordinal])
+        return None if found is None else found[0]
+
+    def thunk(self, slot: int) -> int:
+        return self.thunks + THUNK_SIZE * slot
+
+    def rva_of(self, name: str) -> int | None:
+        """The function's code, as an RVA; None if forwarded or absent."""
+        ordinal = self.ordinals.get(name)
+        if ordinal is None or ordinal not in self.slot_of:
+            return None
+        return self.thunk(self.slot_of[ordinal])
 
 
 @cache
 def _layout(arch_name: str, bits: int, module: str) -> Layout | None:
     listed = _listed(bits, module)
-    return None if listed is None else Layout(module, *listed)
+    if listed is None:
+        return None
+    return Layout(module, listed, syscalls(bits) if module == "ntdll.dll"
+                  else None)
 
 
 def layout(arch: Arch, module: str) -> Layout | None:
@@ -214,23 +415,30 @@ def _image(arch: Arch, module: str) -> bytes:
     # IMAGE_EXPORT_DIRECTORY.
     count = len(lay.names)
     struct.pack_into("<IIHHIIIIIII", block, lay.directory, 0, 0, 0, 0,
-                     lay.dll_name, 1, count, count, lay.functions,
-                     lay.name_pointers, lay.ordinals)
-    for index, name in enumerate(lay.names):
-        forwarder = lay.forwarder_rva.get(name)
-        struct.pack_into("<I", block, lay.functions + 4 * index,
-                         forwarder if forwarder is not None else
-                         lay.thunk(index))
+                     lay.dll_name, lay.base, lay.functions_count, count,
+                     lay.functions, lay.name_pointers, lay.ordinal_table)
+    for ordinal, function in lay.by_ordinal.items():
+        entry = lay.functions + 4 * (ordinal - lay.base)
+        forwarder = lay.forwarder_rva.get(ordinal)
         if forwarder is not None:
-            text = lay.forwarded[name].encode("ascii")
+            text = lay.targets[function].encode("ascii")
             block[forwarder:forwarder + len(text)] = text
+            struct.pack_into("<I", block, entry, forwarder)
+        else:
+            struct.pack_into("<I", block, entry,
+                             lay.thunk(lay.slot_of[ordinal]))
+    for index, name in enumerate(lay.names):
         struct.pack_into("<I", block, lay.name_pointers + 4 * index,
                          lay.name_rva[index])
-        struct.pack_into("<H", block, lay.ordinals + 2 * index, index)
+        struct.pack_into("<H", block, lay.ordinal_table + 2 * index,
+                         lay.ordinals[name] - lay.base)
         encoded = name.encode("ascii")
         block[lay.name_rva[index]:lay.name_rva[index] + len(encoded)] = encoded
-        thunk = lay.thunk(index)
-        block[thunk:thunk + THUNK_SIZE] = THUNK_BYTES
+    for slot in range(len(lay.slots)):
+        thunk = lay.thunk(slot)
+        call = lay.call.get(slot)
+        block[thunk:thunk + THUNK_SIZE] = (THUNK_BYTES if call is None else
+                                           syscall_thunk(arch, *call))
     dll = BASE_NAMES.get(module, module).encode("ascii")
     block[lay.dll_name:lay.dll_name + len(dll)] = dll
     return bytes(block)
@@ -245,22 +453,45 @@ def image(arch: Arch, module: str) -> bytes | None:
 
 def export_address(arch: Arch, module: str, name: str,
                    depth: int = 0) -> int | None:
-    """Where `name` is - what GetProcAddress returns: its trap in
+    """Where `name` is - what GetProcAddress returns: its code in
     `module`'s image, or, for a forwarded export, where the forwarder leads
     - or None if that is not known here (a module or name not known to be
-    exported, a forwarder to a DLL not loaded, or to an ordinal)."""
+    exported, a forwarder to a DLL not loaded, or to an ordinal not
+    known). `name` may be '#N', the export of ordinal N."""
     lay = layout(arch, module)
     if lay is None or depth > 4:
         return None
-    index = _index(arch.name, arch.bits, module).get(name)
-    if index is None:
-        return None
-    target = lay.forwarded.get(name)
+    if name.startswith("#") and name[1:].isdigit():
+        if not lay.numbered:
+            return None                 # ordinals made up here name nothing
+        function = lay.by_ordinal.get(int(name[1:]))
+        if function is None:
+            return None
+        if function != name:
+            return export_address(arch, module, function, depth)
+        target = lay.targets.get(name)
+        rva = None if target else lay.thunk(lay.slot_of[int(name[1:])])
+    else:
+        if name not in lay.ordinals:
+            return None
+        target = lay.forwarded.get(name)
+        rva = None if target else lay.rva_of(name)
     if target is not None:
         follow = forwarded_to(target)
         return None if follow is None else export_address(arch, *follow,
                                                            depth + 1)
-    return base_of(arch, module) + lay.thunk(index)
+    return None if rva is None else base_of(arch, module) + rva
+
+
+def exports_ordinal(arch: Arch, module: str, ordinal: int) -> bool | None:
+    """Whether `module` exports ordinal N: True, False, or None when its
+    list is not a Windows's own and so cannot say."""
+    lay = layout(arch, module)
+    if lay is None or not lay.numbered:
+        return None
+    if ordinal in lay.by_ordinal:
+        return True
+    return False if complete(arch, module) else None
 
 
 def forwarded_to(target: str) -> tuple | None:
@@ -276,7 +507,9 @@ def forwarded_to(target: str) -> tuple | None:
             return None
     else:
         module += ".dll"
-    if module not in MODULES or not function or function.startswith("#"):
+    if module not in MODULES or not function:
+        return None
+    if function.startswith("#") and not function[1:].isdigit():
         return None
     return module, function
 
@@ -379,9 +612,9 @@ def name_at(arch: Arch, address: int) -> tuple | None:
     if lay is None:
         return None
     offset = address - base_of(arch, module) - lay.thunks
-    if offset < 0 or offset % THUNK_SIZE or offset // THUNK_SIZE >= len(lay.names):
+    if offset < 0 or offset % THUNK_SIZE or offset // THUNK_SIZE >= len(lay.slots):
         return None
-    return module, lay.names[offset // THUNK_SIZE]
+    return module, lay.slots[offset // THUNK_SIZE]
 
 
 def part_at(arch: Arch, address: int) -> tuple | None:
@@ -400,14 +633,16 @@ def part_at(arch: Arch, address: int) -> tuple | None:
     if rva < lay.functions:
         return module, "directory"
     if rva < lay.name_pointers:
-        return module, ("function", lay.names[(rva - lay.functions) // 4])
-    if rva < lay.ordinals or lay.strings <= rva < lay.thunks:
+        ordinal = lay.base + (rva - lay.functions) // 4
+        function = lay.by_ordinal.get(ordinal)
+        return module, (("function", function) if function else "directory")
+    if rva < lay.ordinal_table or lay.strings <= rva < lay.thunks:
         return module, "names"
     if rva < lay.strings:
         return module, "ordinals"
-    index = (rva - lay.thunks) // THUNK_SIZE
-    if index < len(lay.names):
-        return module, ("code", lay.names[index])
+    slot = (rva - lay.thunks) // THUNK_SIZE
+    if slot < len(lay.slots):
+        return module, ("code", lay.slots[slot])
     return module, "beyond"
 
 
@@ -427,6 +662,13 @@ def observation(arch: Arch, address: int) -> tuple | None:
     if isinstance(what, tuple) and what[0] == "function":
         return world.IMPORT, f"finds {shown}!{what[1]} in the export table"
     if isinstance(what, tuple) and what[0] == "code":
+        lay = layout(arch, module)
+        slot = (address - base_of(arch, module) - lay.thunks) // THUNK_SIZE
+        if slot in lay.call:
+            # Reading a system-call stub's bytes is how Hell's Gate and its
+            # kin learn the number, to make the call themselves.
+            return world.SYSCALL, (f"reads the system-call number of "
+                                   f"{shown}!{what[1]}")
         return world.HOOK_CHECK, f"reads the code of {shown}!{what[1]}"
     return None
 

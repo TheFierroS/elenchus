@@ -124,7 +124,26 @@ def test_the_vms_key_exists_only_on_a_virtual_machine():
                   0x20019 | system.KEY_WOW64_64KEY, out) == 0
 
 
-def test_the_vms_driver_files_exist_only_on_a_virtual_machine():
+# A stock Windows's C:\\Windows, as export_names.py --windows lists it.
+LISTING = {
+    64: frozenset({"explorer.exe", "fonts\\", "system\\","system32\\", "syswow64\\",
+                   "system32\\kernel32.dll", "system32\\dbghelp.dll",
+                   "system32\\drivers\\", "system32\\drivers\\ntfs.sys",
+                   "system32\\drivers\\etc\\", "system32\\wbem\\",
+                   "system32\\wbem\\wbemprox.dll", "system32\\openssh\\"}),
+    32: frozenset({"explorer.exe", "fonts\\", "system\\","system32\\", "syswow64\\",
+                   "system32\\kernel32.dll", "system32\\dbghelp.dll",
+                   "system32\\drivers\\", "system32\\wbem\\",
+                   "system32\\wbem\\wbemprox.dll"}),
+}
+
+
+@pytest.fixture
+def stock_windows(monkeypatch):
+    monkeypatch.setattr(system, "_listing", LISTING.get)
+
+
+def test_the_vms_driver_files_exist_only_on_a_virtual_machine(stock_windows):
     path = "C:\\Windows\\System32\\drivers\\vmmouse.sys\0".encode("utf-16-le")
     m = _in(world.VIRTUAL)
     m.put(S, path)
@@ -133,9 +152,83 @@ def test_the_vms_driver_files_exist_only_on_a_virtual_machine():
     m.put(S, path)
     assert m.call("GetFileAttributesW", S) == system.INVALID_FILE_ATTRIBUTES
     assert last_error(m) == 2
-    m.put(S, "C:\\Windows\\notepad.exe\0".encode("utf-16-le"))
+    # A 32-bit program's System32 is SysWOW64, where they are not, on a
+    # virtual machine too; through Sysnative it reaches the real one.
+    m = _in(world.VIRTUAL, X86)
+    m.put(S, path)
+    assert m.call("GetFileAttributesW", S) == system.INVALID_FILE_ATTRIBUTES
+    m.put(S, "C:\\Windows\\Sysnative\\drivers\\vmmouse.sys\0".encode("utf-16-le"))
+    assert m.call("GetFileAttributesW", S) == system.FILE_ATTRIBUTE_ARCHIVE
+    # Outside C:\\Windows: not known.
+    m.put(S, "C:\\Program Files\\VMware\\x.dll\0".encode("utf-16-le"))
     with pytest.raises(StubDeclined):
         m.call("GetFileAttributesW", S)
+
+
+@pytest.mark.parametrize("arch", ARCHES)
+def test_what_is_on_disk_is_a_stock_windowss(arch, stock_windows):
+    bits = arch.bits
+    on = system.on_disk
+    assert on(bits, "C:\\Windows\\System32\\kernel32.dll") == system.FILE
+    assert on(bits, "c:/windows/system32/KERNEL32.DLL") == system.FILE
+    assert on(bits, "\\\\?\\C:\\Windows\\explorer.exe") == system.FILE
+    assert on(bits, "C:\\Windows\\System32\\drivers") == system.DIRECTORY
+    assert on(bits, "C:\\Windows\\System32\\sbiedll.dll") == system.ABSENT
+    assert on(bits, "C:\\Windows\\nothere\\x.dll") == system.NO_PATH
+    assert on(bits, "C:\\Windows\\System32\\wbem\\none.dll") == system.ABSENT
+    assert on(bits, "C:\\Windows\\System32\\wbem\\x\\y.dll") == system.NO_PATH
+    # A folder the listing names but does not open: not known.
+    assert on(bits, "C:\\Windows\\System32\\drivers\\etc\\hosts") is None
+    assert on(bits, "C:\\Windows\\Fonts\\arial.ttf") is None
+    assert on(bits, "D:\\x.dll") is None
+    # Drivers: x64 sees System32's, a 32-bit program SysWOW64's - except
+    # drivers\\etc, which WOW64 leaves alone.
+    assert on(bits, "C:\\Windows\\System32\\drivers\\ntfs.sys") == (
+        system.FILE if bits == 64 else system.ABSENT)
+    assert on(bits, "C:\\Windows\\System32\\drivers\\etc") == system.DIRECTORY
+    assert on(bits, "C:\\Windows\\SysWOW64\\drivers\\ntfs.sys") == system.ABSENT
+    assert on(bits, "C:\\Windows\\System32\\OpenSSH") == (
+        system.DIRECTORY if bits == 64 else system.ABSENT)
+    m = Machine(arch=arch)
+    m.put(S, b"C:\\Windows\\System32\\drivers\0")
+    assert m.call("GetFileAttributesA", S) == system.FILE_ATTRIBUTE_DIRECTORY
+    m.put(S, b"C:\\Windows\\nothere\\x.dll\0")
+    assert m.call("GetFileAttributesA", S) == system.INVALID_FILE_ATTRIBUTES
+    assert last_error(m) == system.ERROR_PATH_NOT_FOUND
+
+
+@pytest.mark.parametrize("arch", ARCHES)
+def test_load_library_finds_what_is_on_disk(arch, stock_windows):
+    m = Machine(arch=arch)
+    # Not there: NULL, as for a sandbox's DLL a program looks for.
+    for name in (b"SbieDll.dll", b"C:\\Windows\\System32\\vmGuestLib.dll"):
+        m.put(S, name + b"\0")
+        assert m.call("LoadLibraryA", S) == 0
+        assert last_error(m) == 126
+    # There but not modelled - by name, on PATH, or by path: declined.
+    for name in (b"dbghelp.dll", b"wbemprox.dll",
+                 b"C:\\Windows\\System32\\dbghelp.dll"):
+        m.put(S, name + b"\0")
+        with pytest.raises(StubDeclined):
+            m.call("LoadLibraryA", S)
+    # Elsewhere than C:\\Windows: not known.
+    m.put(S, b"C:\\Users\\x\\a.dll\0")
+    with pytest.raises(StubDeclined):
+        m.call("LoadLibraryA", S)
+    # GetModuleHandle asks what is loaded, not what is on disk.
+    m.put(S, b"dbghelp.dll\0")
+    assert m.call("GetModuleHandleA", S) == 0
+
+
+def test_load_library_of_an_api_set_is_its_host():
+    from elenchus.emulation import modules
+    from elenchus.emulation.winapi import module_handle
+    m = Machine()
+    host = modules.apiset_host("api-ms-win-core-synch-l1-2-0")
+    if host is None:
+        pytest.skip("no API set schema here")
+    m.put(S, b"api-ms-win-core-synch-l1-2-0.dll\0")
+    assert m.call("LoadLibraryA", S) == module_handle(m, host)
 
 
 # ------------------------------------------------------- the network card

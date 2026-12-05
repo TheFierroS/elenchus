@@ -25,14 +25,24 @@ Each world now has the traces its name implies, and only those:
 
 What a world cannot say is declined, not guessed: a window asked for by
 a class that is not a known other tool's, on a machine with a debugger
-open; a file or key not in the table; a 32-bit program's view of a key or
-a System32 path, which WOW64 redirects.
+open; a key not in the table, or a 32-bit program's view of one, which
+WOW64 redirects; a file outside C:\\Windows, or deeper in it than the
+listing goes.
+
+Files (M5.1): C:\\Windows as a stock Windows holds it, from the listing
+export_names.py --windows takes of a real one (exports/<arch>/files.txt,
+Microsoft's files only), as a process of that width sees it - a 32-bit
+program's System32 is SysWOW64, Sysnative the real System32, and the
+folders WOW64 exempts (drivers\\etc, catroot, spool...) the real ones.
+What the listing has is there, what it lacks is not.
 
 Layouts are measured from the Windows SDK headers (MinGW-w64's):
 PROCESSENTRY32(W) and IP_ADAPTER_INFO, per pointer width.
 """
 
 from __future__ import annotations
+
+from functools import cache
 
 from elenchus.emulation import world
 from elenchus.emulation.harness import StubDeclined
@@ -53,6 +63,8 @@ ERROR_NO_MORE_FILES = 18
 ERROR_BUFFER_OVERFLOW = 111
 INVALID_FILE_ATTRIBUTES = 0xFFFF_FFFF
 FILE_ATTRIBUTE_ARCHIVE = 0x20
+FILE_ATTRIBUTE_DIRECTORY = 0x10
+ERROR_PATH_NOT_FOUND = 3
 TH32CS_SNAPPROCESS = 0x2
 HKEY_LOCAL_MACHINE = 0x8000_0002
 KEY_WOW64_64KEY = 0x0100
@@ -202,8 +214,6 @@ def _find_window(wide: bool):
 # --- the registry and files ---------------------------------------------------------
 
 VM_KEYS = {"software\\vmware, inc.\\vmware tools"}
-VM_FILES = {"c:\\windows\\system32\\drivers\\vmmouse.sys",
-            "c:\\windows\\system32\\drivers\\vmhgfs.sys"}
 VM_KEY_HANDLE = 0x0000_02A0
 
 
@@ -242,26 +252,135 @@ def opened_key(handle: int) -> bool:
     return handle == VM_KEY_HANDLE
 
 
+# --- what is on disk (M5.1) -------------------------------------------------------
+
+WINDOWS = "c:\\windows\\"
+# Under System32, what WOW64 does not redirect for a 32-bit program.
+NOT_REDIRECTED = ("catroot\\", "catroot2\\", "driverstore\\",
+                  "drivers\\etc\\", "logfiles\\", "spool\\")
+# The VM's files, in the real System32 (a 32-bit program's System32 view
+# is SysWOW64, where they are not).
+VM_SYSTEM_FILES = {"system32\\drivers\\vmmouse.sys",
+                   "system32\\drivers\\vmhgfs.sys"}
+FILE, DIRECTORY, ABSENT, NO_PATH = "file", "directory", "absent", "no path"
+
+
+@cache
+def _listing(bits: int) -> frozenset | None:
+    """C:\\Windows's entries as a process of that width sees it, relative
+    and lowercased, directories with a trailing backslash; None if the
+    listing is not here."""
+    from elenchus.emulation.modules import EXPORTS_DIR
+    path = EXPORTS_DIR / ("x64" if bits == 64 else "x86") / "files.txt"
+    try:
+        text = path.read_text()
+    except OSError:
+        return None
+    return frozenset(line.strip() for line in text.splitlines()
+                     if line.strip() and not line.startswith("#"))
+
+
+def on_disk(bits: int, path: str, variant: str = world.CLEAN) -> str | None:
+    """FILE, DIRECTORY, ABSENT or NO_PATH (a folder on the way is missing)
+    for `path` as a process of that width finds it, or None if not known
+    here: outside C:\\Windows, deeper than the listing, or no listing."""
+    p = _normal(path)
+    for prefix in ("\\\\?\\", "\\??\\"):
+        p = p.removeprefix(prefix)
+    if not p.startswith(WINDOWS):
+        return None
+    rest = p[len(WINDOWS):]
+    view = bits
+    top, _, inner = rest.partition("\\")
+    if top == "system32" and bits == 32 and any(
+            (inner + "\\").startswith(e) for e in NOT_REDIRECTED):
+        view = 64
+    elif top == "syswow64":
+        view, rest = 32, "system32\\" + inner
+    elif top == "sysnative":
+        if bits == 64:
+            return NO_PATH if inner else ABSENT
+        view, rest = 64, "system32\\" + inner
+    rest = rest.rstrip("\\")
+    if not rest:
+        return DIRECTORY
+    if view == 64 and rest in VM_SYSTEM_FILES:
+        # A VM's drivers: on a virtual machine only (M3.1).
+        return FILE if variant == world.VIRTUAL else ABSENT
+    listing = _listing(view)
+    if listing is None:
+        return None
+    if rest in listing:
+        return FILE
+    if rest + "\\" in listing:
+        return DIRECTORY
+    folder = rest.rpartition("\\")[0]
+    exists = not folder or folder + "\\" in listing
+    if _listed_inside(folder):
+        # The listing holds this folder's contents: not in it, not there.
+        return ABSENT if exists else NO_PATH
+    if exists:
+        return None                     # a folder the listing does not open
+    parent = folder.rpartition("\\")[0]
+    return NO_PATH if _listed_inside(parent) else None
+
+
+def _listed_inside(folder: str) -> bool:
+    """Whether the listing holds `folder`'s contents, not just its name."""
+    return folder in ("", "system", "system32") or folder.startswith(
+        "system32\\") and folder[len("system32\\"):] in LISTED_FOLDERS
+
+
+# The system folder's subfolders the listing opens (export_names.py).
+LISTED_FOLDERS = ("drivers", "wbem", "windowspowershell\\v1.0", "openssh")
+
+
 def _get_file_attributes(wide: bool):
     def stub(m) -> None:
-        """DWORD GetFileAttributes(path). A VM's driver files: there on a
-        virtual machine (archive), absent elsewhere. Any other path is
-        not known here."""
+        """DWORD GetFileAttributes(path). Under C:\\Windows, as the
+        listing has it (on_disk): a file is archive, a folder a directory;
+        a missing one INVALID_FILE_ATTRIBUTES and ERROR_FILE_NOT_FOUND, or
+        ERROR_PATH_NOT_FOUND when a folder on the way is missing. A VM's
+        drivers are there on a virtual machine. Anything else is not known
+        here."""
         address = m.arg(0) & _mask(m)
         raw = _wide(m, address) if wide else _ansi(m, address)
         path = raw.decode("utf-16-le" if wide else "latin-1", "replace")
-        if _normal(path) not in VM_FILES:
+        found = on_disk(_arch(m).bits, path, world.variant_of(m.arena))
+        if found is None:
             raise StubDeclined(f"whether {path!r} exists is not known here")
         _observe(m, world.FILE_CHECK, f"asks whether {path} exists")
-        if _arch(m).bits == 32:
-            raise StubDeclined("a 32-bit view of System32, which WOW64 "
-                               "redirects")
-        if world.variant_of(m.arena) == world.VIRTUAL:
+        if found == FILE:
             m.set_return(FILE_ATTRIBUTE_ARCHIVE)
+        elif found == DIRECTORY:
+            m.set_return(FILE_ATTRIBUTE_DIRECTORY)
         else:
-            _set_last_error(m, ERROR_FILE_NOT_FOUND)
+            _set_last_error(m, ERROR_FILE_NOT_FOUND if found == ABSENT
+                            else ERROR_PATH_NOT_FOUND)
             m.set_return(INVALID_FILE_ATTRIBUTES)
     return stub
+
+
+def library_on_disk(bits: int, name: str) -> str | None:
+    """Whether LoadLibrary would find DLL `name` on disk - FILE or ABSENT -
+    or None if not known. A bare name is looked for where Windows looks:
+    the program's folder (the program alone, in this world), the system
+    folder, the 16-bit one, C:\\Windows, and the folders on a fresh
+    account's PATH; a path, where it says."""
+    name = name.replace("/", "\\")
+    if "\\" in name:
+        found = on_disk(bits, name)
+        return None if found is None else (FILE if found == FILE else ABSENT)
+    if _listing(bits) is None:
+        return None
+    for folder in ("system32", "system", "", "system32\\wbem",
+                   "system32\\windowspowershell\\v1.0", "system32\\openssh"):
+        found = on_disk(bits, WINDOWS + (folder + "\\" if folder else "") + name)
+        if found is None:
+            return None
+        if found == FILE:
+            return FILE
+    return ABSENT
 
 
 # --- the network card ----------------------------------------------------------------

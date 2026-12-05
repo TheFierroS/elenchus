@@ -232,12 +232,12 @@ families, each built on one tested core rather than one stub per name:
 | random | rand, srand | Microsoft's generator, seeded with 1 |
 | files | fopen, _open, _close, _write | a file system with no files: opening fails with ENOENT; handles 0-2 exist |
 | Windows: process | GetLastError, SetLastError, GetCurrentProcess/Thread(Id), CloseHandle, Sleep(Ex), IsDebuggerPresent, CheckRemoteDebuggerPresent | the last error in the TEB; pseudo-handles; an undebugged machine |
-| Windows: ntdll | NtQueryInformationProcess (Zw too) | ProcessBasicInformation and ProcessDebugPort only, for this process |
-| Windows: traces (M3.1) | CreateToolhelp32Snapshot, Process32First/Next(W), FindWindowA/W, RegOpenKeyExA/W, GetFileAttributesA/W, GetAdaptersInfo | per world, `system.py` |
+| Windows: ntdll | NtQueryInformationProcess, NtClose, NtAllocate/Free/ProtectVirtualMemory, NtDelayExecution, NtQueryPerformanceCounter, NtSetInformationThread (Zw too) | this process and thread only; ProcessBasicInformation and ProcessDebugPort; ThreadHideFromDebugger; called or reached by a system call (M5.1) |
+| Windows: traces (M3.1) | CreateToolhelp32Snapshot, Process32First/Next(W), FindWindowA/W, RegOpenKeyExA/W, GetFileAttributesA/W, GetAdaptersInfo | per world, `system.py`; files from a stock Windows's listing (M5.1) |
 | Windows: time | GetTickCount(64), QueryPerformanceCounter/Frequency, GetSystemTime(Precise)AsFileTime, timeGetTime | one clock (the world's), 10 MHz |
 | Windows: memory | GetProcessHeap, HeapAlloc/Free/ReAlloc/Size, LocalAlloc/Free, VirtualAlloc/Free/Protect | the arena; VirtualAlloc's pages zeroed at 64 KiB |
 | Windows: strings | lstrlenA/W, MultiByteToWideChar, WideCharToMultiByte | UTF-8 exactly; the ANSI code page for ASCII only |
-| Windows: modules | GetModuleHandle, LoadLibrary(Ex), FreeLibrary, GetProcAddress | the system DLLs at fixed bases; a trap per stub by name, for exports known certain |
+| Windows: modules | GetModuleHandle, LoadLibrary(Ex), FreeLibrary, GetProcAddress | the system DLLs at fixed bases; by name or ordinal; NULL for what that Windows lacks (M5.1) |
 | Windows: registry | RegOpenKeyEx, RegQueryValueEx, RegCloseKey | the predefined roots, no key under them |
 | Windows: BSTR | SysAllocString(Len/ByteLen), SysFreeString, SysString(Byte)Len | length-prefixed UTF-16 in the arena |
 
@@ -338,9 +338,9 @@ processors, not being debugged, on bare metal.
   | network card (GetAdaptersInfo) | Intel I219-V, 00:1B:21:... | the same | Intel 82574L as VMware emulates it, 00:0C:29:... |
 
   What a world cannot say is declined: a window class not known to be
-  another tool's on a machine with a debugger open; a key or file not in
-  the table; a 32-bit program's view of the key or of System32, which
-  WOW64 redirects. PROCESSENTRY32 and IP_ADAPTER_INFO are laid out as the
+  another tool's on a machine with a debugger open; a key not in the
+  table, or a 32-bit program's view of it, which WOW64 redirects; a file
+  outside C:\\Windows or deeper than its listing (M5.1, below). PROCESSENTRY32 and IP_ADAPTER_INFO are laid out as the
   SDK headers lay them out, per pointer width.
   `elenchus run` reports each world's result and, from both runs' block
   traces, where its path left the clean one. `elenchus verify` judges the
@@ -373,6 +373,31 @@ processors, not being debugged, on bare metal.
   nothing catches ends the run as it always did. Under a debugger, a
   breakpoint or single-step trap is the debugger's, and the filter is
   never called.
+
+- **System calls, KUSER_SHARED_DATA, ordinals, the disk (M5.1).**
+  `export_names.py --windows` also reads that Windows's system-call
+  numbers from its ntdll's stubs (`exports/<arch>/syscalls.txt`), each
+  export's ordinal, and what C:\\Windows holds as each width sees it
+  (`exports/<arch>/files.txt`: the top level, System, the system folder
+  with drivers and the folders on PATH; Microsoft's files only, so the
+  listing is a stock Windows's). ntdll's image holds its system-call
+  stubs byte for byte, in number order, Nt and Zw one function. A
+  syscall - the program's own, or inside ntdll's stub after a jump there
+  - and on 32-bit a call into WOW64's transition (ntdll's stubs call it;
+  TEB.WOW32Reserved holds it; a trap on the sentinel's page) is the
+  function its number names: its stub serves it, or the run ends naming
+  it (Status.SYSTEM_CALL); a number no function has ends it naming the
+  number. KUSER_SHARED_DATA is mapped read-only at 0x7FFE0000: version,
+  processor count, no kernel debugger, and the clock - InterruptTime,
+  SystemTime, TickCount - filled from the run's one clock at each read.
+  GetProcAddress finds a function by ordinal, and answers NULL,
+  ERROR_PROC_NOT_FOUND, for a name the DLL does not export when its list
+  is that Windows's own; an ordinal it does not export is declined (what
+  Windows answers is not documented). GetFileAttributes answers from the
+  listing - a 32-bit program's System32 is SysWOW64, Sysnative the real
+  one, the folders WOW64 exempts the real ones - and LoadLibrary of a DLL
+  that is not on disk is NULL, ERROR_MOD_NOT_FOUND; of one that is, but
+  is not modelled, declined.
 
 What the function does to see any of it - every read of the process
 block, every cpuid and rdtsc, every call of a debugger, timing or

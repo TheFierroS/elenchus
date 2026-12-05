@@ -197,7 +197,11 @@ def test_copies_of_the_binarys_text_and_of_the_input_are_not_reported(
 
 @pytest.mark.parametrize("target, compiler", TARGETS)
 def test_a_string_used_and_wiped_is_found_with_its_call(tmp_path, target,
-                                                        compiler):
+                                                        compiler, monkeypatch):
+    from elenchus.emulation import system
+    # A stock Windows, where evil.dll is not on disk: LoadLibrary is NULL.
+    monkeypatch.setattr(system, "_listing",
+                        lambda bits: frozenset({"system32\\", "system\\"}))
     _, _, found = _run(tmp_path, target, compiler, "wipes", ["1"])
     name = found[("evil.dll", False)]
     assert name["passed_to"] == "LoadLibraryA" and name["wiped"]

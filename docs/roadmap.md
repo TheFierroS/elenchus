@@ -437,9 +437,37 @@ no documented answer, and says exactly what it was.
   a vectored handler, an SEH handler, a filter after RaiseException, and
   on x86-64 a __try around a division by zero and around a null read with
   a filter, written as MSVC lays them out.
-- M5.1. The system-call numbers of the Windows the export lists came
-  from, read from its ntdll's stubs, mapped to the same stubs; an
-  exception unwound through frames (RtlVirtualUnwind over .pdata).
+- M5.1. *Done 6 December (`modules.py`, `system.py`, `world.py`).* What
+  M2-M5 still left silent, now answered. System calls: the numbers of
+  the Windows the export lists came from, read from its ntdll's own
+  stubs (export_names.py --windows), and ntdll's image holds those stubs
+  byte for byte - x64's mov r10, rcx; mov eax, N; ...; syscall; ret,
+  32 apart in number order with Nt and Zw one function; WOW64's mov eax,
+  N; mov edx, <transition>; call edx; ret M. A system call made by the
+  program's own syscall (direct), by a jump into ntdll's stub after
+  reading the number from its bytes (Hell's Gate, indirect), or on 32-bit
+  through WOW64's transition (TEB.WOW32Reserved, ntdll's stubs) is the
+  function its number names, served by that function's stub or ending
+  the run naming it. New Nt stubs: NtClose, NtAllocateVirtualMemory,
+  NtFreeVirtualMemory, NtProtectVirtualMemory, NtDelayExecution,
+  NtQueryPerformanceCounter, NtSetInformationThread (ThreadHideFromDebugger:
+  from then on the debugger sees none of the thread's exceptions).
+  Closing a handle no fresh process can hold is an error, and under a
+  debugger EXCEPTION_INVALID_HANDLE. KUSER_SHARED_DATA at 0x7FFE0000,
+  read-only, its clock the run's one clock. The export tables carry that
+  Windows's ordinals: GetProcAddress by ordinal finds the function, and a
+  name the DLL does not export is NULL and ERROR_PROC_NOT_FOUND rather
+  than declined. What is on disk under C:\\Windows is a stock Windows's,
+  listed from a real one (Microsoft's files only) as each width sees it,
+  WOW64's redirection included: GetFileAttributes answers from it, and
+  LoadLibrary of a DLL that is not there is NULL - a sandbox's DLL, a
+  VM's - and of one that is there but not modelled, declined.
+- M5.2. An exception unwound through frames (RtlVirtualUnwind over
+  .pdata; x86's RtlUnwind); hardware breakpoints set through the context
+  (Dr0-Dr3, Dr7) and GetThreadContext/SetThreadContext on this thread.
+- M5.3. The process parameters (command line, image path:
+  GetCommandLine, GetModuleFileName), GetAdaptersAddresses, VirtualBox's
+  traces answered as absent in every world.
 - M6. A memory dump as the binary: a packed program's code exists only
   once it has unpacked itself, so the analyst's dump (x64dbg, Scylla) is
   loaded at its base.

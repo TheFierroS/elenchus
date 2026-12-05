@@ -30,6 +30,7 @@ ERROR_INVALID_HANDLE = 6
 ERROR_INVALID_PARAMETER = 87
 ERROR_INSUFFICIENT_BUFFER = 122
 ERROR_MOD_NOT_FOUND = 126
+ERROR_PROC_NOT_FOUND = 127
 ERROR_NO_UNICODE_TRANSLATION = 1113
 
 WIDE_CAP = 1 << 19                # 2-byte units: past any real string here
@@ -179,11 +180,47 @@ def close_handle(m) -> None:
     elif handle == 0:
         _set_last_error(m, ERROR_INVALID_HANDLE)
         m.set_return(0)
+    elif _invalid_handle(handle, m):
+        _set_last_error(m, ERROR_INVALID_HANDLE)
+        m.set_return(0)
+        _closed_invalid(m, "CloseHandle", 1)
     else:
         from elenchus.emulation.system import close_snapshot
         if not close_snapshot(m, handle):
             raise StubDeclined("CloseHandle of a handle no stub made")
         m.set_return(1)
+
+
+# A handle no fresh process can hold: past HANDLE_LIMIT, the low two bits
+# (which the kernel ignores) set aside, and not a pseudo-handle. A
+# process's handle table grows as it opens objects; the world's process
+# is fresh, with a few hundred at most - 2**22 handles is a bound no
+# such process nears.
+HANDLE_LIMIT = 1 << 24
+STATUS_INVALID_HANDLE = 0xC000_0008
+
+
+def _invalid_handle(handle: int, m) -> bool:
+    mask = _mask(m)
+    if handle >= mask - 0xF:                      # -1 ... -16: pseudo-handles
+        return False
+    return (handle & ~3) >= HANDLE_LIMIT
+
+
+def _closed_invalid(m, function: str, slots: int) -> None:
+    """Closing a handle that is none: an error, except under a debugger,
+    where Windows raises EXCEPTION_INVALID_HANDLE (0xC0000008) - an
+    anti-debugging check the references list. A handler that continues
+    returns from the call with its error already set."""
+    _observe(m, world.DEBUGGER, f"{function} of an invalid handle")
+    if not _debugged(m):
+        return
+    from elenchus.emulation.harness import RaiseRequested
+    arch = _arch(m)
+    sp = m.stack_pointer
+    ret = int.from_bytes(m.read(sp, arch.word), "little")
+    after = sp + arch.word + (4 * slots if arch.bits == 32 else 0)
+    raise RaiseRequested(STATUS_INVALID_HANDLE, m.call_site, ret, (), 0, after)
 
 
 @windows(1)
@@ -297,10 +334,163 @@ PROCESS = {
     "CheckRemoteDebuggerPresent": check_remote_debugger_present,
 }
 
+STATUS_SUCCESS = 0
+STATUS_INVALID_PARAMETER = 0xC000_000D
+THREAD_HIDE_FROM_DEBUGGER = 0x11
+
+
+def _current(m, index: int, pseudo: int, what: str) -> None:
+    """Decline unless argument `index` is this process's (pseudo -1) or
+    this thread's (pseudo -2) own handle."""
+    if m.arg(index) & _mask(m) != (_mask(m) + 1 + pseudo) & _mask(m):
+        raise StubDeclined(f"{what} of another {'process' if pseudo == -1 else 'thread'}")
+
+
+def _pointer(m, address: int) -> int:
+    return int.from_bytes(m.read(address, _word(m)), "little")
+
+
+@windows(1)
+def nt_close(m) -> None:
+    """NTSTATUS NtClose(HANDLE). A handle no fresh process can hold:
+    STATUS_INVALID_HANDLE, raised as an exception under a debugger
+    (CloseHandle's check, one layer down). A snapshot's: closed. Any
+    other handle, a pseudo-handle included, is declined."""
+    handle = m.arg(0) & _mask(m)
+    if _invalid_handle(handle, m) and handle:
+        m.set_return(STATUS_INVALID_HANDLE)
+        _closed_invalid(m, "NtClose", 1)
+        return
+    from elenchus.emulation.system import close_snapshot
+    if handle == 0 or not close_snapshot(m, handle):
+        raise StubDeclined("NtClose of a handle no stub made")
+    m.set_return(STATUS_SUCCESS)
+
+
+@windows(6)
+def nt_allocate_virtual_memory(m) -> None:
+    """NTSTATUS NtAllocateVirtualMemory(HANDLE process, PVOID *base,
+    ULONG_PTR zero_bits, PSIZE_T size, ULONG type, ULONG protect).
+    VirtualAlloc's work, one layer down: committed pages for this process,
+    *base and *size set to the region. A chosen base, zero bits, or
+    reserving without committing are declined, as VirtualAlloc's are."""
+    _current(m, 0, -1, "NtAllocateVirtualMemory")
+    base_out, size_out = m.arg(1) & _mask(m), m.arg(3) & _mask(m)
+    if not base_out or not size_out:
+        raise StubDeclined("NtAllocateVirtualMemory without its in/out pointers")
+    size = _pointer(m, size_out)
+    if _pointer(m, base_out) or m.arg(2) & _mask(m) or \
+            not m.arg(4) & MEM_COMMIT or size == 0:
+        raise StubDeclined("NtAllocateVirtualMemory other than committing "
+                           "fresh pages")
+    size = (size + 0xFFF) & ~0xFFF
+    block = _allocate(m, size, zero=True, align=0x10000)
+    m.write(base_out, block.to_bytes(_word(m), "little"))
+    m.write(size_out, size.to_bytes(_word(m), "little"))
+    m.set_return(STATUS_SUCCESS)
+
+
+@windows(4)
+def nt_free_virtual_memory(m) -> None:
+    """NTSTATUS NtFreeVirtualMemory(HANDLE process, PVOID *base, PSIZE_T
+    size, ULONG type). A region NtAllocateVirtualMemory or VirtualAlloc
+    made, released; *size is then its size."""
+    _current(m, 0, -1, "NtFreeVirtualMemory")
+    base_out, size_out = m.arg(1) & _mask(m), m.arg(2) & _mask(m)
+    if not base_out or not size_out:
+        raise StubDeclined("NtFreeVirtualMemory without its in/out pointers")
+    base = _pointer(m, base_out)
+    size = m.arena.size_of(base)
+    m.arena.free(base)
+    m.write(size_out, ((size + 0xFFF) & ~0xFFF).to_bytes(_word(m), "little"))
+    m.set_return(STATUS_SUCCESS)
+
+
+@windows(5)
+def nt_protect_virtual_memory(m) -> None:
+    """NTSTATUS NtProtectVirtualMemory(HANDLE process, PVOID *base, PSIZE_T
+    size, ULONG protect, PULONG old). As VirtualProtect: protection is not
+    modelled, *old = PAGE_READWRITE; *base and *size rounded out to whole
+    pages, as the call returns them."""
+    _current(m, 0, -1, "NtProtectVirtualMemory")
+    base_out, size_out = m.arg(1) & _mask(m), m.arg(2) & _mask(m)
+    old = m.arg(4) & _mask(m)
+    if not base_out or not size_out or not old:
+        raise StubDeclined("NtProtectVirtualMemory without its pointers")
+    base, size = _pointer(m, base_out), _pointer(m, size_out)
+    start, end = base & ~0xFFF, (base + size + 0xFFF) & ~0xFFF
+    m.write(base_out, start.to_bytes(_word(m), "little"))
+    m.write(size_out, (end - start).to_bytes(_word(m), "little"))
+    m.write(old, PAGE_READWRITE.to_bytes(4, "little"))
+    m.set_return(STATUS_SUCCESS)
+
+
+@windows(2)
+def nt_delay_execution(m) -> None:
+    """NTSTATUS NtDelayExecution(BOOLEAN alertable, PLARGE_INTEGER delay).
+    A negative delay is relative, in 100 ns units: the clock moves on by
+    it, as Sleep's does. An absolute time, or none, is declined."""
+    pointer = m.arg(1) & _mask(m)
+    if not pointer:
+        raise StubDeclined("NtDelayExecution without a delay")
+    delay = int.from_bytes(m.read(pointer, 8), "little", signed=True)
+    if delay > 0 or delay == -(1 << 63):
+        raise StubDeclined("NtDelayExecution until an absolute time")
+    _observe(m, world.TIMING, "NtDelayExecution")
+    _clock(m).advance(-delay)
+    m.set_return(STATUS_SUCCESS)
+
+
+@windows(2)
+def nt_query_performance_counter(m) -> None:
+    """NTSTATUS NtQueryPerformanceCounter(PLARGE_INTEGER counter,
+    PLARGE_INTEGER frequency). The clock's count; the frequency if asked."""
+    counter, frequency = m.arg(0) & _mask(m), m.arg(1) & _mask(m)
+    if not counter:
+        raise StubDeclined("NtQueryPerformanceCounter without a counter")
+    m.write(counter, _clock(m).performance_counter().to_bytes(8, "little"))
+    if frequency:
+        m.write(frequency, world.QPC_FREQUENCY.to_bytes(8, "little"))
+    m.set_return(STATUS_SUCCESS)
+
+
+@windows(4)
+def nt_set_information_thread(m) -> None:
+    """NTSTATUS NtSetInformationThread(HANDLE thread, THREADINFOCLASS,
+    PVOID, ULONG length). ThreadHideFromDebugger (0x11) for this thread:
+    from then on a debugger sees none of its exceptions - a breakpoint or
+    single-step goes to the program's handlers, and with none it ends the
+    process - which is the check's whole point. A length other than 0 is
+    STATUS_INFO_LENGTH_MISMATCH, as Windows answers (and tools hiding
+    from this check get wrong). Any other class or thread is declined."""
+    _current(m, 0, -2, "NtSetInformationThread")
+    klass = m.arg(1) & 0xFFFF_FFFF
+    if klass != THREAD_HIDE_FROM_DEBUGGER:
+        raise StubDeclined(f"NtSetInformationThread class {klass:#x}")
+    _observe(m, world.DEBUGGER, "hides its thread from the debugger "
+                                "(ThreadHideFromDebugger)")
+    if m.arg(3) & 0xFFFF_FFFF:
+        m.set_return(STATUS_INFO_LENGTH_MISMATCH)
+        return
+    raising = m.arena.state.get("exceptions")
+    if raising is not None:
+        raising.variant = world.CLEAN
+    m.set_return(STATUS_SUCCESS)
+
+
 NTDLL = {
     "NtQueryInformationProcess": nt_query_information_process,
     "ZwQueryInformationProcess": nt_query_information_process,
+    "NtClose": nt_close,
+    "NtAllocateVirtualMemory": nt_allocate_virtual_memory,
+    "NtFreeVirtualMemory": nt_free_virtual_memory,
+    "NtProtectVirtualMemory": nt_protect_virtual_memory,
+    "NtDelayExecution": nt_delay_execution,
+    "NtQueryPerformanceCounter": nt_query_performance_counter,
+    "NtSetInformationThread": nt_set_information_thread,
 }
+NTDLL.update({"Zw" + name[2:]: stub for name, stub in list(NTDLL.items())
+              if name.startswith("Nt")})
 
 
 # --- time: one clock (world.Clock) ---------------------------------------------
@@ -653,6 +843,10 @@ def _module_name(raw: str) -> str:
 def module_handle(m, name: str) -> int | None:
     arch = _arch(m)
     name = _module_name(name)
+    if name.startswith(("api-", "ext-")):
+        # An API set: the DLL its schema hosts it in (modules.apiset_host).
+        from elenchus.emulation.modules import apiset_host
+        name = apiset_host(name) or name
     if name not in MODULES:
         return None
     return arch.module_base + MODULES.index(name) * MODULE_STRIDE[arch.bits]
@@ -686,10 +880,22 @@ def _get_module(wide: bool, load: bool):
                                    "claim's reference does not share")
             m.set_return(base)
             return
-        handle = module_handle(m, _name_arg(m, 0, wide))
+        raw = _name_arg(m, 0, wide)
+        handle = module_handle(m, raw)
         if handle is None:
-            # Not one of the system DLLs here: not loaded, and not on disk -
-            # the run's world has no other files.
+            # Not one of the system DLLs here: not loaded. LoadLibrary would
+            # load it from disk if it is there - which this world cannot
+            # do, so that is declined; if it is not, NULL (system.py's
+            # listing of a stock Windows; no listing, not known).
+            if load:
+                from elenchus.emulation.system import FILE, library_on_disk
+                found = library_on_disk(_arch(m).bits, raw)
+                if found is None:
+                    raise StubDeclined(f"whether {raw!r} is on disk is not "
+                                       "known here")
+                if found == FILE:
+                    raise StubDeclined(f"{raw!r} is on disk, but loading it "
+                                       "is not modelled")
             _set_last_error(m, ERROR_MOD_NOT_FOUND)
             m.set_return(0)
             return
@@ -700,7 +906,8 @@ def _get_module(wide: bool, load: bool):
         m.set_return(handle)
     stub.__doc__ = (f"HMODULE {'LoadLibrary' if load else 'GetModuleHandle'}"
                     f"{'W' if wide else 'A'}(name). A system DLL's handle; "
-                    "any other, NULL and ERROR_MOD_NOT_FOUND.")
+                    "any other not loaded: NULL and ERROR_MOD_NOT_FOUND"
+                    + (", if not on disk either." if load else "."))
     return stub
 
 
@@ -728,22 +935,38 @@ def free_library(m) -> None:
 def get_proc_address(m) -> None:
     """FARPROC GetProcAddress(HMODULE h, LPCSTR name). The function's
     address in the DLL's image - the one its export table holds, so found
-    either way it is one function (modules.py) - for a name the DLL
-    exports as far as is known here; called, its stub serves it, or the
-    run ends naming it. Anything else is declined: an ordinal, a module no
-    stub loaded, a name not known to be exported - NULL would say the DLL
-    lacks it, which is not known."""
+    either way it is one function (modules.py) - for a name or ordinal the
+    DLL exports; called, its stub serves it, or the run ends naming it.
+    A name the DLL does not export, when its list is that Windows's own:
+    NULL, ERROR_PROC_NOT_FOUND. Declined: a module no stub loaded, an
+    ordinal it does not export (what Windows answers then is not
+    documented), and anything the list cannot settle."""
+    arch = _arch(m)
     module = _module_of(m, m.arg(0) & _mask(m))
     if module is None:
         raise StubDeclined("GetProcAddress in a module no stub loaded")
+    from elenchus.emulation import modules
     pointer = m.arg(1) & _mask(m)
     if pointer < 0x10000:
-        raise StubDeclined("GetProcAddress by ordinal")
+        _observe(m, world.IMPORT, f"asks for {module} ordinal {pointer}")
+        if not modules.exports_ordinal(arch, module, pointer):
+            raise StubDeclined(f"GetProcAddress of ordinal {pointer}, which "
+                               f"{module} does not export as far as is known")
+        address = modules.export_address(arch, module, f"#{pointer}")
+        if address is None:
+            raise StubDeclined(f"where {module}'s ordinal {pointer} leads is "
+                               "not known here")
+        m.set_return(address)
+        return
     name = _ansi(m, pointer, cap=256).decode("latin-1")
     _observe(m, world.IMPORT, f"asks for {module}!{name}")
-    from elenchus.emulation.modules import export_address
-    address = export_address(_arch(m), module, name)
+    address = modules.export_address(arch, module, name)
     if address is None:
+        if modules.complete(arch, module) and \
+                name not in (modules.names_of(arch, module) or ()):
+            _set_last_error(m, ERROR_PROC_NOT_FOUND)
+            m.set_return(0)
+            return
         raise StubDeclined(f"whether {module} exports {name} is not known here")
     m.set_return(address)
 

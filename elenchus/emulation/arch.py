@@ -18,6 +18,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 WORLD_SIZE = 0x1_0000     # world.WORLD_SIZE; here so arch imports nothing
+# KUSER_SHARED_DATA: one read-only page every Windows process has at this
+# address, 32-bit and 64-bit alike (world.kuser_image).
+KUSER_SHARED_DATA = 0x7FFE_0000
 
 
 @dataclass(frozen=True)
@@ -68,7 +71,8 @@ class Arch:
                 (self.input_base, self.input_end),
                 (self.arena_base, self.arena_end),
                 (self.stack_top - self.stack_size, self.stack_top),
-                (self.world_base, self.world_base + WORLD_SIZE))
+                (self.world_base, self.world_base + WORLD_SIZE),
+                (KUSER_SHARED_DATA, KUSER_SHARED_DATA + 0x1000))
 
     def clashes(self, base: int, size: int) -> bool:
         """Whether an image at base would overlap a region of the run's, or

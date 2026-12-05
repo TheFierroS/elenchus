@@ -80,7 +80,7 @@ include = ["elenchus*"]
 # The decompiler dialects' headers (elenchus/claims/dialects, EQ15).
 "elenchus.claims.dialects" = ["*.h"]
 # The system DLLs' export names (elenchus/emulation/exports, M2).
-"elenchus.emulation" = ["exports/*/*.txt"]
+"elenchus.emulation" = ["exports/*.txt", "exports/*/*.txt"]
 
 [tool.ruff]
 # Ruff is the linter and formatter. Keep the line length generous enough for

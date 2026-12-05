@@ -1406,9 +1406,12 @@ _VECTORS = {0: "divide error", 4: "overflow", 5: "bound range exceeded",
 
 def _hook_world(uc, arch, lay, state, seen, clock, ldr_fields=None,
                 arena=None, program_elsewhere=False,
-                variant="clean") -> None:
+                variant="clean", system_service=None) -> None:
     """What the function does to look at its world: reads of the process
-    block, cpuid, rdtsc, exceptions and system calls (world.py)."""
+    block and KUSER_SHARED_DATA, cpuid, rdtsc, exceptions and system calls
+    (world.py). `system_service(number, pc)` serves a system call made
+    with syscall, returning False if its number names no function known
+    here."""
     from unicorn import UC_HOOK_INSN, UC_HOOK_INTR, UC_HOOK_MEM_READ
     from unicorn.x86_const import (
         UC_X86_INS_CPUID,
@@ -1474,6 +1477,21 @@ def _hook_world(uc, arch, lay, state, seen, clock, ldr_fields=None,
     low, high = modules.region(arch)
     uc.hook_add(UC_HOOK_MEM_READ, module_read, None, low, high - 1)
 
+    from elenchus.emulation.arch import KUSER_SHARED_DATA
+
+    def kuser_read(uc_, access, address, size, value, _):
+        name = world.kuser_field_at(address)
+        if name in world.KUSER_TIME_FIELDS:
+            # The clock, as the kernel keeps it there: read now.
+            for offset, data in world.kuser_times(clock.read()):
+                uc.mem_write(KUSER_SHARED_DATA + offset, data)
+        shown = f"KUSER_SHARED_DATA{name}" if name.startswith("+") else \
+            f"KUSER_SHARED_DATA.{name}"
+        seen.add(uc.reg_read(ip), world.kuser_kind(name), f"reads {shown}")
+
+    uc.hook_add(UC_HOOK_MEM_READ, kuser_read, None, KUSER_SHARED_DATA,
+                KUSER_SHARED_DATA + world.PAGE - 1)
+
     def cpuid(uc_):
         pc = uc.reg_read(ip)
         leaf = uc.reg_read(UC_X86_REG_EAX) & 0xFFFF_FFFF
@@ -1520,6 +1538,10 @@ def _hook_world(uc, arch, lay, state, seen, clock, ldr_fields=None,
         pc = _instruction_before(uc, uc.reg_read(ip),
                                  (b"\x0f\x05", b"\x0f\x34"))
         number = uc.reg_read(UC_X86_REG_EAX) & 0xFFFF_FFFF
+        if wide and system_service is not None and \
+                uc.mem_read(pc, 2) == b"\x0f\x05" and \
+                system_service(number, pc):
+            return
         seen.add(pc, world.SYSCALL, f"system call {number:#x}")
         stop(Status.SYSTEM_CALL, f"system call {number:#x} at {pc:#x}")
 
@@ -1534,8 +1556,8 @@ def _hook_world(uc, arch, lay, state, seen, clock, ldr_fields=None,
         pc = uc.reg_read(ip)
         raising = arena.state.get("exceptions") if arena is not None else None
         if raising is not None and vector in dispatched and (
-                raising.has_handlers(uc, pc) or (variant == world.DEBUGGED
-                                                 and vector in (1, 3))):
+                raising.has_handlers(uc, pc) or (
+                    raising.variant == world.DEBUGGED and vector in (1, 3))):
             # Raised to handlers (exceptions.py). Windows reports a
             # breakpoint at the int3, a single-step trap after the icebp, a
             # division fault at the division.
@@ -1692,7 +1714,14 @@ def _run_in(uc, loader, address, placement, args, seed, budget, stub_resolver,
         arch, program_base, ldr=lay.base + modules.LDR_OFFSET,
         ldr_bytes=ldr_bytes, ldr_offset=modules.LDR_OFFSET, variant=variant)
     _map_copy(uc, lay.base, world_bytes)
-    state["supplied"] = [_data_of(loader), world_bytes] + [
+    # KUSER_SHARED_DATA, read-only as Windows maps it (world.kuser_image).
+    from unicorn import UC_PROT_READ
+
+    from elenchus.emulation.arch import KUSER_SHARED_DATA
+    kuser_bytes = world.kuser_image(arch)
+    uc.mem_map(KUSER_SHARED_DATA, PAGE, UC_PROT_READ)
+    uc.mem_write(KUSER_SHARED_DATA, kuser_bytes)
+    state["supplied"] = [_data_of(loader), world_bytes, kuser_bytes] + [
         content for _, content in extras] + [
         bytes(content) for _, content in tuple(globals_in) + tuple(memory_in)
     ] + [
@@ -1713,6 +1742,7 @@ def _run_in(uc, loader, address, placement, args, seed, budget, stub_resolver,
     # a DLL's image joins it when mapped.
     premapped = [
         (lay.base, lay.end),
+        (KUSER_SHARED_DATA, KUSER_SHARED_DATA + PAGE),
         (loader.base, loader.base + loader.size),
         (arch.stack_top - arch.stack_size, arch.stack_top),
         (arch.sentinel & ~(PAGE - 1), (arch.sentinel & ~(PAGE - 1)) + PAGE),
@@ -1902,6 +1932,8 @@ def _run_in(uc, loader, address, placement, args, seed, budget, stub_resolver,
     # handler returns to this trap, on the sentinel's page, mapped.
     from elenchus.emulation import exceptions
     handler_return = arch.sentinel + 0x40
+    # A 32-bit system call's way into WOW64, on the same page.
+    wow64_trap = world.wow64_transition(arch) if arch.bits == 32 else None
     images = [(loader.base, loader.size)] + [
         (extra_base, len(extra_image)) for extra_base, extra_image in extras]
     raising = exceptions.Dispatcher(arch, images, handler_return, seen,
@@ -1960,7 +1992,18 @@ def _run_in(uc, loader, address, placement, args, seed, budget, stub_resolver,
                 name = found[1]
                 served = modules.stub_name(arch, name)
         if name is None:
+            if addr == wow64_trap:
+                wow64_system_call(uc)
             return
+        serve(uc, name, served, lambda stub: _run_stub(
+            uc, stub, mapped, seed, arena, input_variant, record_write,
+            state["write_log"] if record_writes else None, premapped,
+            stub_touch))
+
+    def serve(uc, name, served, run):
+        """Run the stub serving `name` (found by `served`) with `run`, or
+        end the run naming it. One way for every call: an import, a DLL's
+        export, a system call."""
         if texts.text:
             # A string the function built, handed to this call, is said with
             # it - even when the call has no stub and the run stops here.
@@ -1978,10 +2021,7 @@ def _run_in(uc, loader, address, placement, args, seed, budget, stub_resolver,
             uc.emu_stop()
             return
         try:
-            _run_stub(uc, stub, mapped, seed, arena, input_variant,
-                      record_write,
-                      state["write_log"] if record_writes else None,
-                      premapped, stub_touch)
+            run(stub)
         except RaiseRequested as raised:
             state["raise"] = raised.args
             uc.emu_stop()
@@ -2008,6 +2048,78 @@ def _run_in(uc, loader, address, placement, args, seed, budget, stub_resolver,
             else:
                 state["calls_overflow"] = True
 
+    def machine_run(stub):
+        """A stub on the Machine, with no return made for it: a system
+        call's caller returns itself."""
+        stub(Machine(uc, mapped, seed, arena, input_variant, record_write,
+                     state["write_log"] if record_writes else None,
+                     premapped, stub_touch))
+
+    def system_call_named(number, pc, how):
+        """The function system call `number` is on this Windows
+        (modules.syscall_name), said; None, and the run stopped, if none."""
+        name = modules.syscall_name(arch.bits, number)
+        if name is None:
+            return None
+        seen.add(pc, world.SYSCALL, f"{how} system call {name}")
+        return name
+
+    def system_service(number, pc):
+        """x64's syscall, from the program's own code (direct) or from
+        inside ntdll's stub (indirect): the arguments are where the stub's
+        caller put them - r10 for the first, as the stub moves it there -
+        and after it rcx holds the return address, r11 the flags, as the
+        CPU leaves them."""
+        from unicorn.x86_const import (
+            UC_X86_REG_EFLAGS,
+            UC_X86_REG_R10,
+            UC_X86_REG_R11,
+            UC_X86_REG_RCX,
+        )
+        how = "indirect" if module_low <= pc < module_high else "direct"
+        name = system_call_named(number, pc, how)
+        if name is None:
+            return False
+        after = pc + 2
+        uc.reg_write(UC_X86_REG_RCX, uc.reg_read(UC_X86_REG_R10))
+        serve(uc, name, modules.stub_name(arch, name), machine_run)
+        if state["status"] is Status.IMPORT_WITHOUT_STUB:
+            state["status"] = Status.SYSTEM_CALL
+            state["detail"] = f"{how} system call {name} ({number:#x}) at {pc:#x}"
+        uc.reg_write(UC_X86_REG_RCX, after)
+        uc.reg_write(UC_X86_REG_R11, uc.reg_read(UC_X86_REG_EFLAGS))
+        return True
+
+    def wow64_system_call(uc):
+        """32-bit: a call into WOW64's transition (world.wow64_transition),
+        from ntdll's stub or the program's own: eax the number, the stub's
+        return address on top, its caller's above with the arguments. Served
+        as the function the number names; then back to the stub, whose ret
+        pops the arguments."""
+        sp = uc.reg_read(UC_X86_REG_RSP)
+        back = int.from_bytes(uc.mem_read(sp, 4), "little")
+        number = uc.reg_read(UC_X86_REG_RAX) & 0xFFFF_FFFF
+        site = world.call_site(lambda a, n: bytes(uc.mem_read(a, n)), back)
+        how = "indirect" if module_low <= site < module_high else "direct"
+        name = system_call_named(number, site, how)
+        if name is None:
+            seen.add(site, world.SYSCALL, f"system call {number:#x}")
+            state["status"] = Status.SYSTEM_CALL
+            state["detail"] = f"system call {number:#x} through WOW64 at {site:#x}"
+            uc.emu_stop()
+            return
+        # The stub's caller's frame, as at a call: its return address on top.
+        uc.reg_write(UC_X86_REG_RSP, sp + 4)
+        serve(uc, name, modules.stub_name(arch, name), machine_run)
+        if state["status"] is Status.IMPORT_WITHOUT_STUB:
+            state["status"] = Status.SYSTEM_CALL
+            state["detail"] = (f"{how} system call {name} ({number:#x}) "
+                               f"through WOW64 at {site:#x}")
+        if state["status"] is None and not state.get("raise"):
+            # Back into the stub, as the transition's return would: its
+            # own ret pops the arguments.
+            uc.reg_write(UC_X86_REG_RIP, back)
+
     uc.hook_add(UC_HOOK_MEM_READ_UNMAPPED | UC_HOOK_MEM_WRITE_UNMAPPED
                 | UC_HOOK_MEM_FETCH_UNMAPPED, on_unmapped)
     uc.hook_add(UC_HOOK_MEM_WRITE, on_write)
@@ -2030,7 +2142,7 @@ def _run_in(uc, loader, address, placement, args, seed, budget, stub_resolver,
     uc.hook_add(UC_HOOK_INSN, privileged, None, 1, 0, UC_X86_INS_IN)
     uc.hook_add(UC_HOOK_INSN, privileged, None, 1, 0, UC_X86_INS_OUT)
     _hook_world(uc, arch, lay, state, seen, clock, ldr_fields, arena,
-                program_elsewhere, variant)
+                program_elsewhere, variant, system_service)
     if TRACE_BLOCKS.get():
         blocks = state["blocks"] = []
 

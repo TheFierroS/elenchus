@@ -36,7 +36,7 @@ from __future__ import annotations
 import struct
 from dataclasses import dataclass
 
-from elenchus.emulation.arch import WORLD_SIZE, Arch
+from elenchus.emulation.arch import KUSER_SHARED_DATA, WORLD_SIZE, Arch
 
 PAGE = 0x1000
 
@@ -113,7 +113,8 @@ TEB_FIELDS = {
     32: {0x00: ("ExceptionList", 4), 0x04: ("StackBase", 4),
          0x08: ("StackLimit", 4), 0x18: ("Self", 4),
          0x20: ("ClientId.UniqueProcess", 4), 0x24: ("ClientId.UniqueThread", 4),
-         0x30: ("ProcessEnvironmentBlock", 4), 0x34: ("LastErrorValue", 4)},
+         0x30: ("ProcessEnvironmentBlock", 4), 0x34: ("LastErrorValue", 4),
+         0xC0: ("WOW32Reserved", 4)},
 }
 PEB_FIELDS = {
     64: {0x02: ("BeingDebugged", 1), 0x10: ("ImageBaseAddress", 8),
@@ -159,6 +160,14 @@ def layout(arch: Arch) -> Layout:
 def process_heap(arch: Arch) -> int:
     """The process heap's handle: its header's address, as on Windows."""
     return layout(arch).heap
+
+
+def wow64_transition(arch: Arch) -> int:
+    """Where a 32-bit process's system calls go: ntdll's stubs call it
+    (mov edx, it; call edx), and TEB.WOW32Reserved holds it. A trap on
+    the sentinel's page (harness): the call is served by the stub of the
+    function its number names (modules.syscall_name)."""
+    return arch.sentinel + 0x80
 
 
 def last_error_address(arch: Arch) -> int:
@@ -207,6 +216,10 @@ def image(arch: Arch, image_base: int, ldr: int = 0,
     teb("ClientId.UniqueThread", THREAD_ID)
     teb("ProcessEnvironmentBlock", lay.peb)
     teb("LastErrorValue", 0)
+    if bits == 32:
+        # Where a 32-bit process enters WOW64 to make a system call: the
+        # run's trap (wow64_transition).
+        teb("WOW32Reserved", wow64_transition(arch))
     debugged = variant == DEBUGGED
     peb("BeingDebugged", 1 if debugged else 0)
     peb("ImageBaseAddress", image_base)
@@ -309,6 +322,10 @@ class Clock:
     def sleep(self, milliseconds: int) -> None:
         self.now += milliseconds * 10_000
 
+    def advance(self, units: int) -> None:
+        """On by `units` of 100 ns (NtDelayExecution's interval)."""
+        self.now += units
+
     # Views of one reading.
     def tsc(self) -> int:
         return self.read() * TSC_PER_100NS
@@ -321,6 +338,108 @@ class Clock:
 
     def filetime(self) -> int:
         return BOOT_FILETIME + self.read()
+
+
+# --- KUSER_SHARED_DATA (M5.1) ------------------------------------------------
+#
+# The page the kernel shares with every process, read-only at 0x7FFE0000:
+# the clock (GetTickCount and the time functions read it there, and code
+# that avoids them reads it itself), the version, whether a kernel
+# debugger is attached, the processor count. Offsets as Windows 10 and 11
+# lay it out: the fields up to TickCount measured from MinGW-w64's
+# ntddk.h (KUSER_SHARED_DATA, offsetof); NtBuildNumber (0x260),
+# NativeProcessorArchitecture (0x26A), QpcFrequency (0x300) and
+# SystemCall (0x308), which that header predates, from Windows 10's own
+# symbols as WinDbg's `dt _KUSER_SHARED_DATA` shows them - SystemCall's
+# also from ntdll's stubs, which test it there (modules.X64_SYSCALL_TAIL).
+# The time fields are filled from the run's one clock at each read.
+
+KUSER_FIELDS = {
+    0x000: ("TickCountLowDeprecated", 4), 0x004: ("TickCountMultiplier", 4),
+    0x008: ("InterruptTime", 12), 0x014: ("SystemTime", 12),
+    0x020: ("TimeZoneBias", 12), 0x02C: ("ImageNumberLow", 2),
+    0x02E: ("ImageNumberHigh", 2), 0x030: ("NtSystemRoot", 520),
+    0x260: ("NtBuildNumber", 4), 0x264: ("NtProductType", 4),
+    0x268: ("ProductTypeIsValid", 1), 0x26A: ("NativeProcessorArchitecture", 2),
+    0x26C: ("NtMajorVersion", 4), 0x270: ("NtMinorVersion", 4),
+    0x274: ("ProcessorFeatures", 64), 0x2D4: ("KdDebuggerEnabled", 1),
+    0x2E8: ("NumberOfPhysicalPages", 4), 0x2EC: ("SafeBootMode", 1),
+    0x300: ("QpcFrequency", 8), 0x308: ("SystemCall", 4),
+    0x320: ("TickCount", 12), 0x3C0: ("ActiveProcessorCount", 4),
+}
+KUSER_TIME_FIELDS = {"TickCountLowDeprecated", "InterruptTime", "SystemTime",
+                     "TickCount"}
+# GetTickCount is TickCount * TickCountMultiplier >> 24: this multiplier
+# is the 15.625 ms tick (15.625 * 2**24).
+TICK_COUNT_MULTIPLIER = 0x0FA0_0000
+SYSTEM_ROOT = "C:\\Windows"
+PHYSICAL_PAGES = 16 << 18               # 16 GiB of 4 KiB pages
+# IsProcessorFeaturePresent's indices that this machine's CPU has, as its
+# cpuid answers them (cpuid_override: no rdrand, no hypervisor):
+# compare-exchange 8 and 16, MMX, SSE, rdtsc, PAE, SSE2, NX, SSE3, xsave,
+# fs/gs base, fast fail.
+PROCESSOR_FEATURES = (2, 3, 6, 8, 9, 10, 12, 13, 14, 17, 22, 23)
+
+
+def kuser_image(arch: Arch) -> bytes:
+    """KUSER_SHARED_DATA's page, its time fields still empty (kuser_times
+    fills them as they are read). The machine is 64-bit in both widths -
+    a 32-bit program runs under WOW64 - so its image numbers are x64's."""
+    block = bytearray(PAGE)
+
+    def put(name, value):
+        offset = next(o for o, (n, _) in KUSER_FIELDS.items() if n == name)
+        _put(block, offset, value, KUSER_FIELDS[offset][1])
+
+    put("TickCountMultiplier", TICK_COUNT_MULTIPLIER)
+    put("ImageNumberLow", 0x8664)
+    put("ImageNumberHigh", 0x8664)
+    root = SYSTEM_ROOT.encode("utf-16-le")
+    block[0x30:0x30 + len(root)] = root
+    put("NtBuildNumber", OS_BUILD)
+    put("NtProductType", 1)                    # NtProductWinNt: a workstation
+    put("ProductTypeIsValid", 1)
+    put("NativeProcessorArchitecture", 9)      # PROCESSOR_ARCHITECTURE_AMD64
+    put("NtMajorVersion", OS_MAJOR)
+    put("NtMinorVersion", OS_MINOR)
+    for index in PROCESSOR_FEATURES:
+        block[0x274 + index] = 1
+    put("KdDebuggerEnabled", 0)                # no kernel debugger, any world
+    put("NumberOfPhysicalPages", PHYSICAL_PAGES)
+    put("QpcFrequency", QPC_FREQUENCY)
+    put("SystemCall", 0)                       # syscall, not int 2e
+    put("ActiveProcessorCount", PROCESSORS)
+    return bytes(block)
+
+
+def kuser_times(now: int) -> tuple:
+    """((offset, bytes), ...) for the time fields at uptime `now` (100 ns
+    units): InterruptTime and SystemTime as KSYSTEM_TIME (low part, high
+    part, the high part again), TickCount the same in 15.625 ms ticks."""
+    def system_time(value):
+        return struct.pack("<III", value & 0xFFFF_FFFF, value >> 32,
+                           value >> 32)
+    ticks = ((now // 10_000) << 24) // TICK_COUNT_MULTIPLIER
+    return ((0x000, (ticks & 0xFFFF_FFFF).to_bytes(4, "little")),
+            (0x008, system_time(now)),
+            (0x014, system_time(BOOT_FILETIME + now)),
+            (0x320, system_time(ticks)))
+
+
+def kuser_field_at(address: int) -> str | None:
+    offset = address - KUSER_SHARED_DATA
+    for start, (name, size) in KUSER_FIELDS.items():
+        if start <= offset < start + size:
+            return name
+    return None if not 0 <= offset < PAGE else f"+{offset:#x}"
+
+
+def kuser_kind(name: str) -> str:
+    if name in KUSER_TIME_FIELDS:
+        return TIMING
+    if name == "KdDebuggerEnabled":
+        return DEBUGGER
+    return PROCESS_BLOCK
 
 
 def clock(arena, seed: int = 1, input_variant: int = 0,
@@ -537,6 +656,8 @@ def observations(arena) -> Observations:
 
 
 def field_kind(field: str) -> str:
+    if field == "TEB.WOW32Reserved":
+        return SYSCALL                 # where a 32-bit system call goes
     return DEBUGGER if field in DEBUGGER_FIELDS else PROCESS_BLOCK
 
 

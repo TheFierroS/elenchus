@@ -44,7 +44,8 @@ def test_a_dlls_image_reads_as_a_pe_with_its_exports(arch):
                                                   symbol.name.decode())
         assert modules.export_address(arch, "kernel32.dll",
                                       symbol.name.decode()) == address
-        assert image[symbol.address:symbol.address + 16] == modules.THUNK_BYTES
+        assert image[symbol.address:symbol.address + modules.THUNK_SIZE] == \
+            modules.THUNK_BYTES
 
 
 @pytest.mark.parametrize("arch", ARCHES)
@@ -84,13 +85,14 @@ def test_unknown_names_and_places_are_not_exports():
 def test_reads_of_an_image_are_named(arch):
     base = modules.base_of(arch, "ntdll.dll")
     lay = modules.layout(arch, "ntdll.dll")
-    index = lay.names.index("NtClose")
+    entry = lay.functions + 4 * (lay.ordinals["RtlAllocateHeap"] - lay.base)
     assert modules.observation(arch, base + 0x3C)[1] == "reads ntdll.dll's PE header"
     assert "export names" in modules.observation(arch, base + lay.name_rva[5])[1]
-    assert modules.observation(arch, base + lay.functions + 4 * index)[1] == \
-        "finds ntdll.dll!NtClose in the export table"
-    kind, what = modules.observation(arch, base + lay.thunk(index) + 3)
-    assert kind == world.HOOK_CHECK and what == "reads the code of ntdll.dll!NtClose"
+    assert modules.observation(arch, base + entry)[1] == \
+        "finds ntdll.dll!RtlAllocateHeap in the export table"
+    kind, what = modules.observation(arch, base + lay.rva_of("RtlAllocateHeap") + 3)
+    assert kind == world.HOOK_CHECK and \
+        what == "reads the code of ntdll.dll!RtlAllocateHeap"
 
 
 # ------------------------------------------------------- forwarders
@@ -115,7 +117,7 @@ def windows_lists(tmp_path, monkeypatch):
     monkeypatch.setattr(modules, "EXPORTS_DIR", tmp_path)
     caches = (modules._listed, modules.export_names, modules._layout,
               modules._image, modules._index, modules._served_as,
-              modules._apisets)
+              modules._apisets, modules.syscalls, modules.syscall_names)
     for cache in caches:
         cache.cache_clear()
     yield
@@ -434,3 +436,97 @@ def test_a_claim_on_a_hash_resolver_is_judged(tmp_path, target, compiler,
         assert "observations" in true
     old, new = WRONG[function]
     assert verify(source().replace(old, new))["verdict"] == "refuted"
+
+
+# ------------------------------------------------------- ordinals, system calls
+
+
+@pytest.fixture
+def numbered_lists(tmp_path, monkeypatch):
+    """Lists with ordinals and system calls, as export_names.py --windows
+    writes them now."""
+    for arch in ("x64", "x86"):
+        (tmp_path / arch).mkdir()
+        (tmp_path / arch / "kernel32.dll.txt").write_text(
+            "# kernel32.dll's exports, from Windows 10.0.26100 (System32)\n"
+            "GetCurrentProcessId\t@5\nHeapAlloc\t@7\tNTDLL.RtlAllocateHeap\n"
+            "\t@9\n\t@11\tNTDLL.NtClose\n")
+        (tmp_path / arch / "ntdll.dll.txt").write_text(
+            "# ntdll.dll's exports, from Windows 10.0.26100 (System32)\n"
+            "NtClose\t@20\nNtDelayExecution\t@21\nRtlAllocateHeap\t@30\n"
+            "ZwClose\t@40\nZwDelayExecution\t@41\n")
+        pops = "\t4" if arch == "x86" else ""
+        (tmp_path / arch / "syscalls.txt").write_text(
+            "# test\n"
+            f"NtClose\t0xf{pops}\nNtDelayExecution\t0x34{pops.replace('4', '8')}\n"
+            f"ZwClose\t0xf{pops}\nZwDelayExecution\t0x34{pops.replace('4', '8')}\n")
+    monkeypatch.setattr(modules, "EXPORTS_DIR", tmp_path)
+    caches = (modules._listed, modules.export_names, modules._layout,
+              modules._image, modules._index, modules._served_as,
+              modules._apisets, modules.syscalls, modules.syscall_names)
+    for cache in caches:
+        cache.cache_clear()
+    yield
+    for cache in caches:
+        cache.cache_clear()
+
+
+@pytest.mark.parametrize("arch", ARCHES)
+def test_the_export_table_numbers_functions_as_windows_does(arch, numbered_lists):
+    pe = pefile.PE(data=modules.image(arch, "kernel32.dll"))
+    exports = pe.DIRECTORY_ENTRY_EXPORT
+    # The stubs' names the list lacks are numbered after its last (11).
+    assert exports.struct.Base == 5 and exports.struct.NumberOfFunctions > 7
+    by_ordinal = {s.ordinal: s for s in exports.symbols}
+    assert by_ordinal[5].name == b"GetCurrentProcessId"
+    assert by_ordinal[7].forwarder == b"NTDLL.RtlAllocateHeap"
+    assert by_ordinal[9].name is None and by_ordinal[9].address
+    assert 6 not in by_ordinal or not by_ordinal[6].address     # a hole
+    base = modules.base_of(arch, "kernel32.dll")
+    assert modules.export_address(arch, "kernel32.dll", "#5") == \
+        modules.export_address(arch, "kernel32.dll", "GetCurrentProcessId") == \
+        base + by_ordinal[5].address
+    assert modules.name_at(arch, base + by_ordinal[9].address) == (
+        "kernel32.dll", "#9")
+    # Forwarded by ordinal alone, and by name to ntdll.
+    assert modules.export_address(arch, "kernel32.dll", "#11") == \
+        modules.export_address(arch, "ntdll.dll", "NtClose")
+    assert modules.exports_ordinal(arch, "kernel32.dll", 9) is True
+    assert modules.exports_ordinal(arch, "kernel32.dll", 6) is False
+    assert modules.complete(arch, "kernel32.dll")
+
+
+@pytest.mark.parametrize("arch", ARCHES)
+def test_a_system_calls_stub_is_ntdlls_own(arch, numbered_lists):
+    lay = modules.layout(arch, "ntdll.dll")
+    image = modules.image(arch, "ntdll.dll")
+    close = lay.rva_of("NtClose")
+    # Nt and Zw are one function, as on Windows; system calls first, in
+    # number order, where code sorting the Zw functions expects them.
+    assert lay.rva_of("ZwClose") == close
+    assert close < lay.rva_of("NtDelayExecution") < lay.rva_of("RtlAllocateHeap")
+    code = image[close:close + modules.THUNK_SIZE]
+    if arch.bits == 64:
+        assert code[:8] == b"\x4c\x8b\xd1\xb8\x0f\x00\x00\x00"
+        assert code[modules.X64_SYSCALL_OFFSET:][:2] == b"\x0f\x05"
+    else:
+        assert code[:5] == b"\xb8\x0f\x00\x00\x00"
+        assert code[5] == 0xBA and int.from_bytes(code[6:10], "little") == \
+            world.wow64_transition(arch)
+        assert code[10:15] == b"\xff\xd2\xc2\x04\x00"
+    base = modules.base_of(arch, "ntdll.dll")
+    assert modules.name_at(arch, base + close) == ("ntdll.dll", "NtClose")
+    kind, what = modules.observation(arch, base + close + 4)
+    assert kind == world.SYSCALL and "NtClose" in what
+    assert modules.syscall_name(arch.bits, 0xF) == "NtClose"
+    assert modules.syscall_name(arch.bits, 0x99) is None
+
+
+def test_export_lists_are_read_in_every_shape():
+    old = modules.parse_list("# from mingw-w64\nB\nA\tNTDLL.X\n")
+    assert old.names == ("A", "B") and old.ordinals == {"A": 1, "B": 2}
+    assert not old.complete and not old.numbered and old.forwarders == {"A": "NTDLL.X"}
+    new = modules.parse_list("# x, from Windows 10.0.1 (System32)\n"
+                             "B\t@3\nA\t@8\tNTDLL.X\n\t@4\n", {"C"})
+    assert new.complete and new.numbered
+    assert new.ordinals == {"A": 8, "B": 3, "C": 9} and new.unnamed == {4: ""}
