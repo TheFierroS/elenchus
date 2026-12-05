@@ -97,6 +97,22 @@ def windows_version(path: Path) -> str:
             f"{info.FileVersionLS >> 16}")
 
 
+def write_apisets(path: Path) -> None:
+    """exports/apisets.txt: where each API set is hosted, from the schema."""
+    import pefile
+
+    from elenchus.emulation.modules import parse_apiset_schema
+    pe = pefile.PE(str(path))
+    section = next(s for s in pe.sections
+                   if s.Name.rstrip(b"\0") == b".apiset")
+    hosts = parse_apiset_schema(section.get_data())
+    pe.close()
+    (OUT / "apisets.txt").write_text(
+        f"# API sets and their hosts, from {path.name}\n"
+        + "".join(f"{name}\t{host}\n" for name, host in sorted(hosts.items())))
+    print(f"{len(hosts)} API sets")
+
+
 def from_windows(root: Path) -> int:
     version = windows_version(root / "System32" / "ntdll.dll")
     for arch, folder in WINDOWS_DIRS.items():
@@ -113,6 +129,7 @@ def from_windows(root: Path) -> int:
             forwarded = sum("\t" in line for line in exported)
             print(f"{arch} {dll}.dll {len(exported)} ({forwarded} forwarded)")
     (OUT / "version.txt").write_text(version + "\n")
+    write_apisets(root / "System32" / "apisetschema.dll")
     print(f"Windows {version}")
     return 0
 

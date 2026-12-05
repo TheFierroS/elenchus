@@ -1373,6 +1373,7 @@ def _hook_world(uc, arch, lay, state, seen, clock, ldr_fields=None,
         UC_X86_REG_RCX,
         UC_X86_REG_RDX,
     )
+
     from elenchus.emulation import world
 
     ip = _registers(arch)[1]

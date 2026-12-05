@@ -16,8 +16,8 @@ from elenchus.emulation.winapi import (
     ERROR_FILE_NOT_FOUND,
     ERROR_INSUFFICIENT_BUFFER,
     ERROR_MOD_NOT_FOUND,
-    process_heap,
     module_handle,
+    process_heap,
 )
 
 
@@ -183,13 +183,17 @@ def test_a_system_dll_has_a_handle_and_any_other_is_not_found():
 
 @pytest.mark.parametrize("arch", [X64, X86])
 def test_get_proc_address_hands_out_the_export_tables_address(arch):
+    from elenchus.emulation import modules
     from elenchus.emulation.modules import export_address, name_at
     m = Machine(arch=arch)
     kernel32 = module_handle(m, "kernel32.dll")
     m.put(S, b"HeapAlloc\0")
     trap = m.call("GetProcAddress", kernel32, S)
     assert trap == export_address(arch, "kernel32.dll", "HeapAlloc")
-    assert name_at(arch, trap) == ("kernel32.dll", "HeapAlloc")
+    # Its own trap, or - where the lists come from a Windows that forwards
+    # it - ntdll's RtlAllocateHeap, which HeapAlloc's stub serves.
+    _module, name = name_at(arch, trap)
+    assert modules.stub_name(arch, name) == "HeapAlloc"
     again = Machine(arch=arch)
     again.put(S, b"HeapAlloc\0")
     assert again.call("GetProcAddress", kernel32, S) == trap    # every run

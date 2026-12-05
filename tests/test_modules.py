@@ -58,14 +58,23 @@ def test_every_dll_fits_its_place_and_the_stubs_exports_are_in_it(arch):
             assert image is None
             continue
         assert image is not None and len(image) <= MODULE_STRIDE[arch.bits]
+    through_apisets = any(target.lower().startswith(("api-", "ext-"))
+                          for module in MODULES
+                          for target in modules.forwarders(arch, module).values())
+    if through_apisets and not (modules.EXPORTS_DIR / "apisets.txt").is_file():
+        pytest.skip("the export lists forward through API sets, but the "
+                    "schema is missing: run experiments/export_names.py "
+                    "--windows again")
     for name, dlls in EXPORTS.items():
         for dll in dlls:
-            assert modules.export_address(arch, dll, name) is not None
+            assert modules.export_address(arch, dll, name) is not None, name
 
 
 def test_unknown_names_and_places_are_not_exports():
     assert modules.export_address(X64, "kernel32.dll", "NoSuchFunction") is None
-    assert modules.export_address(X64, "kernelbase.dll", "VirtualAlloc") is None
+    if modules.names_of(X64, "kernelbase.dll") is None:    # from MinGW-w64
+        assert modules.export_address(X64, "kernelbase.dll",
+                                      "VirtualAlloc") is None
     base = modules.base_of(X64, "kernel32.dll")
     assert modules.name_at(X64, base) is None
     assert modules.name_at(X64, 0x1000) is None
@@ -94,12 +103,19 @@ def windows_lists(tmp_path, monkeypatch):
         (tmp_path / arch).mkdir()
         (tmp_path / arch / "kernel32.dll.txt").write_text(
             "# test\nGetCurrentProcessId\nHeapAlloc\tNTDLL.RtlAllocateHeap\n"
-            "Odd\tapi-ms-win-core-odd-l1-1-0.Odd\nByNumber\tNTDLL.#12\n")
+            "Odd\tapi-ms-win-core-odd-l1-1-0.Odd\nByNumber\tNTDLL.#12\n"
+            "InitOnceExecuteOnce\t"
+            "api-ms-win-core-synch-l1-2-0.InitOnceExecuteOnce\n")
         (tmp_path / arch / "ntdll.dll.txt").write_text(
             "# test\nRtlAllocateHeap\nmemcpy\n")
+        (tmp_path / arch / "kernelbase.dll.txt").write_text(
+            "# test\nInitOnceExecuteOnce\n")
+    (tmp_path / "apisets.txt").write_text(
+        "# test\napi-ms-win-core-synch-l1-2\tkernelbase.dll\n")
     monkeypatch.setattr(modules, "EXPORTS_DIR", tmp_path)
     caches = (modules._listed, modules.export_names, modules._layout,
-              modules._image, modules._index, modules._served_as)
+              modules._image, modules._index, modules._served_as,
+              modules._apisets)
     for cache in caches:
         cache.cache_clear()
     yield
@@ -112,7 +128,12 @@ def test_a_forwarded_export_leads_where_windows_says(arch, windows_lists):
     target = modules.export_address(arch, "ntdll.dll", "RtlAllocateHeap")
     assert target is not None
     assert modules.export_address(arch, "kernel32.dll", "HeapAlloc") == target
-    # A forwarder to a DLL not loaded here, or to an ordinal: not known.
+    # Through an API set, to the DLL the schema hosts it in.
+    assert modules.export_address(arch, "kernel32.dll", "InitOnceExecuteOnce") \
+        == modules.export_address(arch, "kernelbase.dll", "InitOnceExecuteOnce")
+    assert modules.export_address(arch, "kernel32.dll",
+                                  "InitOnceExecuteOnce") is not None
+    # A forwarder to an API set the schema lacks, or to an ordinal: not known.
     assert modules.export_address(arch, "kernel32.dll", "Odd") is None
     assert modules.export_address(arch, "kernel32.dll", "ByNumber") is None
     # In the image, the entry is the forwarder's text, inside the export
@@ -127,6 +148,47 @@ def test_a_forwarded_export_leads_where_windows_says(arch, windows_lists):
 def test_the_stub_of_a_forwarded_export_serves_its_target(arch, windows_lists):
     assert modules.stub_name(arch, "RtlAllocateHeap") == "HeapAlloc"
     assert modules.stub_name(arch, "GetCurrentProcessId") == "GetCurrentProcessId"
+
+
+def _schema(entries):
+    """An API set schema, version 6, as apisetschema.dll's .apiset holds."""
+    head, entry_size, value_size = 28, 24, 20
+    blob = bytearray(head + entry_size * len(entries)
+                     + value_size * sum(len(v) for _, v in entries))
+    strings = bytearray()
+
+    def put(text):
+        at = len(blob) + len(strings)
+        strings.extend(text.encode("utf-16-le"))
+        return at, len(text) * 2
+
+    values_at = head + entry_size * len(entries)
+    struct.pack_into("<IIIIIII", blob, 0, 6, 0, 0, len(entries), head, 0, 0)
+    for i, (name, values) in enumerate(entries):
+        name_at, name_length = put(name)
+        hashed = len(name.rpartition("-")[0]) * 2
+        struct.pack_into("<IIIIII", blob, head + entry_size * i, 0, name_at,
+                         name_length, hashed, values_at, len(values))
+        for importer, host in values:
+            i_at, i_length = put(importer) if importer else (0, 0)
+            h_at, h_length = put(host)
+            struct.pack_into("<IIIII", blob, values_at, 0, i_at, i_length,
+                             h_at, h_length)
+            values_at += value_size
+    return bytes(blob + strings)
+
+
+def test_an_api_set_schema_is_read_as_the_loader_reads_it():
+    data = _schema([
+        ("api-ms-win-core-synch-l1-2-0", [("", "kernelbase.dll")]),
+        ("api-ms-win-core-com-l1-1-1",
+         [("", "combase.dll"), ("ole32.dll", "other.dll")]),
+    ])
+    assert modules.parse_apiset_schema(data) == {
+        "api-ms-win-core-synch-l1-2": "kernelbase.dll",
+        "api-ms-win-core-com-l1-1": "combase.dll"}
+    with pytest.raises(ValueError):
+        modules.parse_apiset_schema(struct.pack("<IIIII", 4, 0, 0, 0, 0))
 
 
 def test_the_worlds_version_is_the_export_lists_windows(tmp_path, monkeypatch):
@@ -213,7 +275,8 @@ static unsigned char *module(const WCHAR *want)
 }
 static void *by_hash(unsigned char *base, unsigned hash)
 {
-    IMAGE_NT_HEADERS *nt = (IMAGE_NT_HEADERS *)(base + ((IMAGE_DOS_HEADER *)base)->e_lfanew);
+    IMAGE_NT_HEADERS *nt = (IMAGE_NT_HEADERS *)
+        (base + ((IMAGE_DOS_HEADER *)base)->e_lfanew);
     IMAGE_EXPORT_DIRECTORY *ex = (IMAGE_EXPORT_DIRECTORY *)(base +
         nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_EXPORT].VirtualAddress);
     DWORD *names = (DWORD *)(base + ex->AddressOfNames);
@@ -227,7 +290,8 @@ static void *by_hash(unsigned char *base, unsigned hash)
 int own_header(int n)
 {
     unsigned char *base = (unsigned char *)GetModuleHandleA(0);
-    IMAGE_NT_HEADERS *nt = (IMAGE_NT_HEADERS *)(base + ((IMAGE_DOS_HEADER *)base)->e_lfanew);
+    IMAGE_NT_HEADERS *nt = (IMAGE_NT_HEADERS *)
+        (base + ((IMAGE_DOS_HEADER *)base)->e_lfanew);
     return nt->FileHeader.NumberOfSections * 10 + n;
 }
 int own_base(int n)

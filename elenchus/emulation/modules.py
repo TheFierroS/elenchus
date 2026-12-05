@@ -38,7 +38,7 @@ everything it exports.
 from __future__ import annotations
 
 import struct
-from functools import lru_cache
+from functools import cache, lru_cache
 from pathlib import Path
 
 from elenchus.emulation import world
@@ -72,7 +72,7 @@ def _arch_dir(arch: Arch) -> str:
     return "x64" if arch.bits == 64 else "x86"
 
 
-@lru_cache(maxsize=None)
+@cache
 def _listed(bits: int, module: str) -> tuple | None:
     """(names, {name: forwarder}) as the export list has them, or None."""
     path = EXPORTS_DIR / ("x64" if bits == 64 else "x86") / f"{module}.txt"
@@ -91,7 +91,7 @@ def _listed(bits: int, module: str) -> tuple | None:
     return tuple(sorted(names, key=lambda n: n.encode())), forwarders
 
 
-@lru_cache(maxsize=None)
+@cache
 def export_names(arch_name: str, bits: int, module: str) -> tuple | None:
     """The names `module` exports, sorted as a PE export table is (by byte
     value), or None if they are not known here."""
@@ -162,7 +162,7 @@ class Layout:
         return self.thunks + THUNK_SIZE * index
 
 
-@lru_cache(maxsize=None)
+@cache
 def _layout(arch_name: str, bits: int, module: str) -> Layout | None:
     listed = _listed(bits, module)
     return None if listed is None else Layout(module, *listed)
@@ -172,7 +172,7 @@ def layout(arch: Arch, module: str) -> Layout | None:
     return _layout(arch.name, arch.bits, module)
 
 
-@lru_cache(maxsize=None)
+@cache
 def _image(arch: Arch, module: str) -> bytes:
     lay = layout(arch, module)
     base = base_of(arch, module)
@@ -265,15 +265,85 @@ def export_address(arch: Arch, module: str, name: str,
 
 def forwarded_to(target: str) -> tuple | None:
     """('ntdll.dll', 'RtlAllocateHeap') for 'NTDLL.RtlAllocateHeap', if the
-    DLL is one the world has loaded and the function is named."""
+    DLL is one the world has loaded and the function is named. An API set
+    ('api-ms-win-core-synch-l1-2-0.InitOnceExecuteOnce') is the DLL the
+    schema hosts it in (apiset_host)."""
     dll, _, function = target.rpartition(".")
-    module = dll.lower() + ".dll"
+    module = dll.lower()
+    if module.startswith(("api-", "ext-")):
+        module = apiset_host(module)
+        if module is None:
+            return None
+    else:
+        module += ".dll"
     if module not in MODULES or not function or function.startswith("#"):
         return None
     return module, function
 
 
-@lru_cache(maxsize=None)
+# --- API sets -------------------------------------------------------------------
+#
+# Since Windows 7 a DLL may forward to a virtual name - api-ms-win-core-
+# synch-l1-2-0 - which the loader resolves through the API set schema,
+# apisetschema.dll's .apiset section, to the DLL that hosts it (mostly
+# KERNELBASE.dll). experiments/export_names.py --windows reads that Windows's
+# schema into exports/apisets.txt; without it, no API set resolves.
+
+@cache
+def _apisets() -> dict:
+    try:
+        text = (EXPORTS_DIR / "apisets.txt").read_text()
+    except OSError:
+        return {}
+    hosts = {}
+    for line in text.splitlines():
+        name, _, host = line.partition("\t")
+        if name and host and not name.startswith("#"):
+            hosts[name.strip()] = host.strip()
+    return hosts
+
+
+def apiset_host(name: str) -> str | None:
+    """The DLL hosting API set `name`, as the loader finds it: the name
+    lowercased, without '.dll' and without its last '-N', looked up in the
+    schema (ntdll's ApiSetpSearchForApiSet compares that much)."""
+    name = name.lower().removesuffix(".dll")
+    key = name.rpartition("-")[0]
+    return _apisets().get(key)
+
+
+def parse_apiset_schema(data: bytes) -> dict:
+    """{hashed name: default host} from an API set schema of version 6
+    (Windows 10 and later): API_SET_NAMESPACE, then its entries
+    (API_SET_NAMESPACE_ENTRY: flags, name offset, name length, hashed
+    length, value offset, value count), each with its values
+    (API_SET_VALUE_ENTRY: flags, name offset, name length, value offset,
+    value length); the default host is the value with no importing-module
+    name. Offsets are from the namespace's start, names UTF-16."""
+    version, _size, _flags, count, entries = struct.unpack_from("<IIIII", data)
+    if version != 6:
+        raise ValueError(f"API set schema version {version}, not 6")
+
+    def text(offset, length):
+        return data[offset:offset + length].decode("utf-16-le")
+
+    hosts = {}
+    for index in range(count):
+        (_f, name_at, _name_length, hashed, values,
+         value_count) = struct.unpack_from("<IIIIII", data, entries + 24 * index)
+        name = text(name_at, hashed).lower()
+        default = None
+        for v in range(value_count):
+            (_vf, v_name_at, v_name_length, value_at,
+             value_length) = struct.unpack_from("<IIIII", data, values + 20 * v)
+            if v_name_length == 0 and value_length:
+                default = text(value_at, value_length).lower()
+        if default:
+            hosts[name] = default
+    return hosts
+
+
+@cache
 def _served_as(bits: int) -> dict:
     """{function: name} where a forwarded export reaches `function` and a
     stub serves the export by `name`: forwarding makes them one function
@@ -294,7 +364,7 @@ def stub_name(arch: Arch, name: str) -> str:
     return _served_as(arch.bits).get(name, name)
 
 
-@lru_cache(maxsize=None)
+@cache
 def _index(arch_name: str, bits: int, module: str) -> dict:
     lay = _layout(arch_name, bits, module)
     return {} if lay is None else {n: i for i, n in enumerate(lay.names)}
