@@ -363,7 +363,11 @@ no documented answer, and says exactly what it was.
   the export lists can be read from a real Windows's DLLs
   (`export_names.py --windows`), bringing KERNELBASE, ntdll's C runtime,
   forwarders (followed, the forwarding export's stub serving the target)
-  and that Windows's version for the world. The smoke
+  and that Windows's version for the world. *M2.2:* its first run on a
+  real Windows (10.0.26100) showed kernel32 forwarding 211 exports, many
+  to API sets, which nothing resolved - GetProcAddress fell silent on
+  InitOnceExecuteOnce. The API set schema is now read from the same
+  Windows (apisetschema.dll) and forwarders through it followed. The smoke
   test, on both targets: true claims unchanged, 0 refuted, and more wrong
   ones refuted: mutants 61 -> 63 on x86-64, 60 -> 62 on x86.
 - M3. Two worlds: a function that looked (debugger, clock, VM) is run

@@ -293,7 +293,13 @@ processors, not being debugged, on bare metal.
   "NTDLL.RtlAllocateHeap", inside the export directory, as a loader tells
   a forwarder by - GetProcAddress follows it, the stub of the export
   serves the function it leads to, and the world's version (the PEB's
-  OSMajorVersion, OSBuildNumber) is that Windows's. From MinGW-w64 there
+  OSMajorVersion, OSBuildNumber) is that Windows's. A forwarder to an API
+  set (kernel32!InitOnceExecuteOnce reads
+  "api-ms-win-core-synch-l1-2-0.InitOnceExecuteOnce") leads where that
+  Windows's API set schema hosts it - apisetschema.dll's .apiset section,
+  read into `exports/apisets.txt`, looked up as ntdll does, by the name
+  less its last "-N"; an API set the schema lacks, or hosts in a DLL the
+  world has not loaded, is not followed. From MinGW-w64 there
   are no forwarders, KERNELBASE's names are missing - reading its image
   ends the run, named - and ntdll's C runtime is left out.
 - **The program (M2.1).** A claim's reference runs as the binary's
