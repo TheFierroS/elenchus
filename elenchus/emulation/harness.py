@@ -959,6 +959,17 @@ class Machine:
             raise StubDeclined(f"write of {len(data)} bytes, past the sanity bound")
         if data:
             self._reach(address, len(data), "write")
+        if data and self.arena is not None:
+            # What a stub writes - sprintf's text - is the function's built
+            # string as much as its own stores are, written at the call; and
+            # told before it lands, so a string it erases (memset,
+            # SecureZeroMemory) is caught as it was (strings.Written).
+            from elenchus.emulation.strings import written
+            try:
+                site = self.call_site
+            except Exception:                       # noqa: BLE001 - no frame
+                site = 0
+            written(self.arena).data(address, data, site)
         self._uc.mem_write(address, data)
         # A stub writes through the emulator's API, which does not fire the
         # write hook, so its effect would otherwise be invisible: a -O0 build
@@ -968,15 +979,6 @@ class Machine:
         # writes count exactly like the function's own.
         if self._record is not None and data:
             self._record(address, len(data))
-        if data and self.arena is not None:
-            # What a stub writes - sprintf's text - is the function's built
-            # string as much as its own stores are, written at the call.
-            from elenchus.emulation.strings import written
-            try:
-                site = self.call_site
-            except Exception:                       # noqa: BLE001 - no frame
-                site = 0
-            written(self.arena).data(address, data, site)
         if self._log is not None and data:
             self._log.append((address, len(data), None))
 
@@ -1541,6 +1543,38 @@ def _hook_world(uc, arch, lay, state, seen, clock, ldr_fields=None,
     uc.hook_add(UC_HOOK_INTR, interrupt)
 
 
+def _pointer_arguments(uc, arch, count: int = 4) -> list:
+    """The first arguments of the call just made, as words: in rcx, rdx,
+    r8 and r9 on x86-64, on the stack above the return address on x86."""
+    from unicorn.x86_const import (
+        UC_X86_REG_ESP,
+        UC_X86_REG_R8,
+        UC_X86_REG_R9,
+        UC_X86_REG_RCX,
+        UC_X86_REG_RDX,
+    )
+    if arch.bits == 64:
+        return [uc.reg_read(r) for r in (UC_X86_REG_RCX, UC_X86_REG_RDX,
+                                         UC_X86_REG_R8, UC_X86_REG_R9)][:count]
+    sp = uc.reg_read(UC_X86_REG_ESP)
+    try:
+        raw = bytes(uc.mem_read(sp + 4, 4 * count))
+    except Exception:                               # noqa: BLE001 - unmapped
+        return []
+    return [int.from_bytes(raw[4 * i:4 * i + 4], "little") for i in range(count)]
+
+
+def _data_of(loader) -> bytes:
+    """The image with its code blanked: text found only among the code's
+    bytes - a string's letters as an instruction's immediate - is what a
+    stack string is made of, and was built, not copied (strings.py)."""
+    image = bytearray(loader.image())
+    for low, high in getattr(loader, "code_ranges", ()):
+        start, end = low - loader.base, high - loader.base
+        image[start:end] = bytes(end - start)
+    return bytes(image)
+
+
 def _supplied(state) -> list:
     """What the run gave the function, as blobs a built string is searched
     in: the images, the world, the inputs, and the input buffers' invented
@@ -1625,7 +1659,7 @@ def _run_in(uc, loader, address, placement, args, seed, budget, stub_resolver,
         arch, program_base, ldr=lay.base + modules.LDR_OFFSET,
         ldr_bytes=ldr_bytes, ldr_offset=modules.LDR_OFFSET, variant=variant)
     _map_copy(uc, lay.base, world_bytes)
-    state["supplied"] = [loader.image(), world_bytes] + [
+    state["supplied"] = [_data_of(loader), world_bytes] + [
         content for _, content in extras] + [
         bytes(content) for _, content in tuple(globals_in) + tuple(memory_in)
     ] + [
@@ -1817,6 +1851,7 @@ def _run_in(uc, loader, address, placement, args, seed, budget, stub_resolver,
             state["partial_writes"].append((addr, max(size, 1)))
 
     texts = strings.written(arena)
+    texts.read = uc.mem_read
     # The instruction running now, kept by on_code - which runs for every
     # instruction anyway - so a store's writer costs no call into Unicorn.
     current = [0]
@@ -1867,6 +1902,10 @@ def _run_in(uc, loader, address, placement, args, seed, budget, stub_resolver,
                 served = modules.stub_name(arch, name)
         if name is None:
             return
+        if texts.text:
+            # A string the function built, handed to this call, is said with
+            # it - even when the call has no stub and the run stops here.
+            texts.passed(_pointer_arguments(uc, arch), name)
         kind = world.API_KINDS.get(name)
         if kind is not None:
             sp = uc.reg_read(UC_X86_REG_RSP)

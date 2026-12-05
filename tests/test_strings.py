@@ -20,9 +20,11 @@ class Memory:
         self.bytes = {}
 
     def store(self, written, address, data, writer=0x401000):
+        # Told before it lands, as the write hook is.
+        written.read = self.read
+        written.data(address, data, writer)
         for i, byte in enumerate(data):
             self.bytes[address + i] = byte
-        written.data(address, data, writer)
 
     def read(self, address, size):
         return bytes(self.bytes.get(address + i, 0) for i in range(size))
@@ -41,11 +43,12 @@ def test_text_stored_a_letter_at_a_time_is_found_with_its_writer():
         ("gate.php", 0x1000, 0x401000)]
 
 
-def test_text_overwritten_afterwards_is_gone():
+def test_text_wiped_afterwards_is_caught_before_it_goes():
     w, m = strings.Written(), Memory()
     m.store(w, 0x1000, b"secret!!")
-    m.store(w, 0x1000, b"\x01\x02\x03\x04\x05\x06\x07\x08")
-    assert _found(w, m) == set()
+    m.store(w, 0x1000, b"\0" * 8)
+    built = w.strings(m.read)
+    assert [(s.text, s.wiped) for s in built] == [("secret!!", True)]
 
 
 def test_only_the_functions_own_letters_count():
@@ -67,7 +70,16 @@ def test_stores_without_text_are_not_kept():
     w = strings.Written()
     w.value(0x1000, 8, 0x0000_7FF7_0000_1000, lambda: 0x401000)
     w.value(0x1000, 4, 5, lambda: 0x401000)
-    assert w.stores == []
+    assert w.text == {} and w.captured == []
+
+
+def test_a_string_handed_to_a_call_is_said_with_it():
+    w, m = strings.Written(), Memory()
+    m.store(w, 0x2000, b"evil.dll\0")
+    w.passed([0x2000, 0x10, 0], "LoadLibraryA")
+    built = strings.built(w.strings(m.read), [])
+    assert [(s.text, s.passed_to) for s in built] == [("evil.dll",
+                                                       "LoadLibraryA")]
 
 
 def test_what_the_run_supplied_and_repeats_are_left_out():
@@ -128,6 +140,18 @@ int copies(const char *given, int n)
     b[16] = 0;
     return lstrlenA(a) + lstrlenA(b) + n;
 }
+int wipes(int n)
+{
+    char name[16];
+    unsigned i;
+    static const unsigned char enc[] = {0x30,0x23,0x3c,0x39,0x7b,0x31,0x39,0x39};
+    volatile unsigned char key = 0x55;     /* decoded at run time, not folded */
+    for (i = 0; i < sizeof enc; i++) name[i] = enc[i] ^ key;
+    name[i] = 0;
+    HMODULE h = LoadLibraryA(name);
+    SecureZeroMemory(name, sizeof name);
+    return (h != 0) + n;
+}
 int formats(int n)
 {
     char out[32];
@@ -169,6 +193,14 @@ def test_copies_of_the_binarys_text_and_of_the_input_are_not_reported(
     _, _, found = _run(tmp_path, target, compiler, "copies",
                        ["buf:64", "1"])
     assert found == {}
+
+
+@pytest.mark.parametrize("target, compiler", TARGETS)
+def test_a_string_used_and_wiped_is_found_with_its_call(tmp_path, target,
+                                                        compiler):
+    _, _, found = _run(tmp_path, target, compiler, "wipes", ["1"])
+    name = found[("evil.dll", False)]
+    assert name["passed_to"] == "LoadLibraryA" and name["wiped"]
 
 
 @pytest.mark.parametrize("target, compiler", TARGETS)

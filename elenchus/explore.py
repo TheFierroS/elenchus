@@ -420,8 +420,10 @@ def _strings(built) -> list:
         return []
     lines = ["strings    built while it ran (not in the binary or its input):"]
     for s in built:
-        kind = ", UTF-16" if s["wide"] else ""
-        lines.append(f"    {s['writer']}  {s['text']!r} ({s['where']}{kind})")
+        said = [s["where"]] + (["UTF-16"] if s["wide"] else []) + (
+            [f"passed to {s['passed_to']}"] if s.get("passed_to") else []) + (
+            ["wiped after use"] if s.get("wiped") else [])
+        lines.append(f"    {s['writer']}  {s['text']!r} ({', '.join(said)})")
     return lines
 
 

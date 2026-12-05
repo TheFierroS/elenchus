@@ -252,7 +252,8 @@ def _string(built, arch) -> dict:
     from elenchus.emulation.strings import region
     return {"text": built.text, "address": f"{built.address:#x}",
             "writer": f"{built.writer:#x}", "wide": built.wide,
-            "where": region(arch, built.address)}
+            "where": region(arch, built.address), "wiped": built.wiped,
+            "passed_to": built.passed_to}
 
 
 def _ran_out(result) -> bool:
