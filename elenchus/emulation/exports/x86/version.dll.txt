@@ -1,0 +1,15 @@
+# version.dll's exports, from mingw-w64 11.0.1-3build1's import library
+GetFileVersionInfoA
+GetFileVersionInfoSizeA
+GetFileVersionInfoSizeW
+GetFileVersionInfoW
+VerFindFileA
+VerFindFileW
+VerInstallFileA
+VerInstallFileW
+VerLanguageNameA
+VerLanguageNameW
+VerQueryValueA
+VerQueryValueIndexA
+VerQueryValueIndexW
+VerQueryValueW

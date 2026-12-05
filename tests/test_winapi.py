@@ -17,8 +17,6 @@ from elenchus.emulation.winapi import (
     ERROR_INSUFFICIENT_BUFFER,
     ERROR_MOD_NOT_FOUND,
     process_heap,
-    dynamic_name,
-    dynamic_trap,
     module_handle,
 )
 
@@ -184,13 +182,14 @@ def test_a_system_dll_has_a_handle_and_any_other_is_not_found():
 
 
 @pytest.mark.parametrize("arch", [X64, X86])
-def test_get_proc_address_hands_out_a_trap_by_name(arch):
+def test_get_proc_address_hands_out_the_export_tables_address(arch):
+    from elenchus.emulation.modules import export_address, name_at
     m = Machine(arch=arch)
     kernel32 = module_handle(m, "kernel32.dll")
     m.put(S, b"HeapAlloc\0")
     trap = m.call("GetProcAddress", kernel32, S)
-    assert trap == dynamic_trap(arch, "HeapAlloc")
-    assert dynamic_name(arch, trap) == "HeapAlloc"
+    assert trap == export_address(arch, "kernel32.dll", "HeapAlloc")
+    assert name_at(arch, trap) == ("kernel32.dll", "HeapAlloc")
     again = Machine(arch=arch)
     again.put(S, b"HeapAlloc\0")
     assert again.call("GetProcAddress", kernel32, S) == trap    # every run

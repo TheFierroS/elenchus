@@ -134,8 +134,10 @@ def _descriptor(base: int, limit: int, access: int, flags: int) -> bytes:
     return struct.pack("<Q", d)
 
 
-def image(arch: Arch, image_base: int) -> bytes:
-    """The world region's bytes: GDT, TEB, PEB, heap header."""
+def image(arch: Arch, image_base: int, ldr: int = 0,
+          ldr_bytes: bytes = b"", ldr_offset: int = 0) -> bytes:
+    """The world region's bytes: GDT, TEB, PEB, heap header, and the
+    loader's module list (modules.ldr) where it is given."""
     lay = layout(arch)
     bits = arch.bits
     block = bytearray(WORLD_SIZE)
@@ -158,9 +160,10 @@ def image(arch: Arch, image_base: int) -> bytes:
     teb("LastErrorValue", 0)
     peb("BeingDebugged", 0)
     peb("ImageBaseAddress", image_base)
-    # The loader's module list is M2's: 0 until it is modelled, so a walk
-    # of it faults at a null read, and its observation names why.
-    peb("Ldr", 0)
+    # The loader's module list (modules.ldr), when the run has one.
+    peb("Ldr", ldr)
+    if ldr_bytes:
+        block[ldr_offset:ldr_offset + len(ldr_bytes)] = ldr_bytes
     peb("ProcessParameters", 0)
     peb("ProcessHeap", lay.heap)
     peb("NumberOfProcessors", PROCESSORS)
@@ -304,6 +307,10 @@ EXCEPTION = "exception trick"
 SYSCALL = "system call"
 IMPORT = "dynamic import"
 SELF_MODIFYING = "self-modifying code"
+# Reading a function's own bytes: a check for a hook or a breakpoint at its
+# start, or the system-call number in an ntdll stub.
+HOOK_CHECK = "code read"
+MODULE_LIST = "module list"
 PROCESS_BLOCK = "process block"
 
 # Imports that are themselves an observation, by name.

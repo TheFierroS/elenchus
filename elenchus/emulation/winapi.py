@@ -674,6 +674,10 @@ def _get_module(wide: bool, load: bool):
             _set_last_error(m, ERROR_MOD_NOT_FOUND)
             m.set_return(0)
             return
+        # The DLL's address is the function's now: touching its image is
+        # not a wild touch (harness, admit_module).
+        m.arena.state.setdefault("modules_given", set()).add(
+            _module_of(m, handle))
         m.set_return(handle)
     stub.__doc__ = (f"HMODULE {'LoadLibrary' if load else 'GetModuleHandle'}"
                     f"{'W' if wide else 'A'}(name). A system DLL's handle; "
@@ -701,32 +705,15 @@ def free_library(m) -> None:
     m.set_return(1)
 
 
-def dynamic_names() -> tuple:
-    """Every name a stub serves, in a fixed order: GetProcAddress's trap for
-    a name is its place here, the same in every run and both versions."""
-    from elenchus.emulation.stubs import STUBS
-    return tuple(sorted(STUBS))
-
-
-def dynamic_trap(arch, name: str) -> int:
-    return arch.dynamic_trap_base + 16 * dynamic_names().index(name)
-
-
-def dynamic_name(arch, address: int) -> str | None:
-    """The stub a trap GetProcAddress handed out stands for, or None."""
-    offset = address - arch.dynamic_trap_base
-    names = dynamic_names()
-    if offset < 0 or offset % 16 or offset // 16 >= len(names):
-        return None
-    return names[offset // 16]
-
-
 @windows(2)
 def get_proc_address(m) -> None:
     """FARPROC GetProcAddress(HMODULE h, LPCSTR name). The function's
-    trap, which its stub serves when called - for a function a stub
-    serves and the module certainly exports. Anything else is declined:
-    an ordinal, a module no stub loaded, a name not known to be exported."""
+    address in the DLL's image - the one its export table holds, so found
+    either way it is one function (modules.py) - for a name the DLL
+    exports as far as is known here; called, its stub serves it, or the
+    run ends naming it. Anything else is declined: an ordinal, a module no
+    stub loaded, a name not known to be exported - NULL would say the DLL
+    lacks it, which is not known."""
     module = _module_of(m, m.arg(0) & _mask(m))
     if module is None:
         raise StubDeclined("GetProcAddress in a module no stub loaded")
@@ -735,9 +722,11 @@ def get_proc_address(m) -> None:
         raise StubDeclined("GetProcAddress by ordinal")
     name = _ansi(m, pointer, cap=256).decode("latin-1")
     _observe(m, world.IMPORT, f"asks for {module}!{name}")
-    if module not in EXPORTS.get(name, ()):
+    from elenchus.emulation.modules import export_address
+    address = export_address(_arch(m), module, name)
+    if address is None:
         raise StubDeclined(f"whether {module} exports {name} is not known here")
-    m.set_return(dynamic_trap(_arch(m), name))
+    m.set_return(address)
 
 
 MODULE_FUNCTIONS = {

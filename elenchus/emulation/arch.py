@@ -44,12 +44,6 @@ class Arch:
     world_base: int = 0
 
     @property
-    def dynamic_trap_base(self) -> int:
-        """The traps GetProcAddress hands out, one per stub by name, past
-        every import's trap (which must end below it)."""
-        return self.trap_base + 0x8000
-
-    @property
     def word(self) -> int:
         """Bytes in a pointer."""
         return self.bits // 8

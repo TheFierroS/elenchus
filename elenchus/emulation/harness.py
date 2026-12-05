@@ -1325,7 +1325,8 @@ _VECTORS = {0: "divide error", 4: "overflow", 5: "bound range exceeded",
             17: "alignment check", 19: "SIMD floating-point exception"}
 
 
-def _hook_world(uc, arch, lay, state, seen, clock) -> None:
+def _hook_world(uc, arch, lay, state, seen, clock, ldr_fields=None,
+                arena=None) -> None:
     """What the function does to look at its world: reads of the process
     block, cpuid, rdtsc, exceptions and system calls (world.py)."""
     from unicorn import UC_HOOK_INSN, UC_HOOK_INTR, UC_HOOK_MEM_READ
@@ -1353,12 +1354,43 @@ def _hook_world(uc, arch, lay, state, seen, clock) -> None:
                   (UC_X86_REG_EAX, UC_X86_REG_EBX, UC_X86_REG_ECX,
                    UC_X86_REG_EDX))
 
+    from elenchus.emulation import modules
+
     def world_read(uc_, access, address, size, value, _):
         field = world.field_at(arch, address)
         if field is not None:
+            if field == "PEB.ImageBaseAddress":
+                # Where the binary was loaded: the claim's reference is
+                # loaded elsewhere, so what follows is ours (F32).
+                state["read_invented"] = True
             seen.add(uc.reg_read(ip), world.field_kind(field), f"reads {field}")
+            return
+        found = (ldr_fields or {}).get(address)
+        if found is None:
+            return
+        module, part = found
+        if module == "program" and part in modules.PLACED:
+            state["read_invented"] = True
+        if part == "base" and module not in ("program", "list"):
+            # The module list handed out this DLL's base.
+            if arena is not None:
+                arena.state.setdefault("modules_given", set()).add(module)
+            seen.add(uc.reg_read(ip), world.MODULE_LIST,
+                     f"takes {modules.BASE_NAMES.get(module, module)}'s base "
+                     "from the module list")
+        else:
+            seen.add(uc.reg_read(ip), world.MODULE_LIST,
+                     "walks the loaded-module list (PEB.Ldr)")
 
     uc.hook_add(UC_HOOK_MEM_READ, world_read, None, lay.teb, lay.end - 1)
+
+    def module_read(uc_, access, address, size, value, _):
+        said = modules.observation(arch, address)
+        if said is not None:
+            seen.add(uc.reg_read(ip), *said)
+
+    low, high = modules.region(arch)
+    uc.hook_add(UC_HOOK_MEM_READ, module_read, None, low, high - 1)
 
     def cpuid(uc_):
         pc = uc.reg_read(ip)
@@ -1491,31 +1523,32 @@ def _run_in(uc, loader, address, placement, args, seed, budget, stub_resolver,
     trap_page = arch.trap_base & ~(PAGE - 1)
     trap_pages = ((max(loader.traps, default=arch.trap_base) - trap_page)
                   // PAGE + 1) * PAGE
-    if trap_page + trap_pages > arch.dynamic_trap_base:
+    if trap_page + trap_pages > arch.null_guard:
         raise ValueError("more imports than the trap pages hold")
     uc.mem_map(trap_page, trap_pages)
-    # The traps GetProcAddress hands out (winapi.dynamic_trap), a page of
-    # them for every 256 names.
-    from elenchus.emulation.winapi import dynamic_name, dynamic_names
-    dynamic_pages = (16 * len(dynamic_names()) // PAGE + 1) * PAGE
-    uc.mem_map(arch.dynamic_trap_base, dynamic_pages)
-    # The process's own structures - TEB, PEB, the heap's header - and the
-    # segment register that finds them (elenchus/emulation/world.py).
-    from elenchus.emulation import world
+    # The process's own structures - TEB, PEB, the heap's header, the
+    # loader's module list - and the segment register that finds them
+    # (elenchus/emulation/world.py, modules.py).
+    from elenchus.emulation import modules, world
     lay = world.layout(arch)
-    _map_copy(uc, lay.base, world.image(arch, loader.base))
+    ldr_bytes, ldr_fields = modules.ldr(arch, loader.base, loader.size)
+    _map_copy(uc, lay.base, world.image(
+        arch, loader.base, ldr=lay.base + modules.LDR_OFFSET,
+        ldr_bytes=ldr_bytes, ldr_offset=modules.LDR_OFFSET))
     world.install(uc, arch)
+    # The system DLLs' images are mapped when first touched (admit).
+    module_low, module_high = modules.region(arch)
     # Everything mapped above is the run's own, set up before the call. A
-    # stub's reads and writes must not try to map it again (F38).
-    premapped = (
+    # stub's reads and writes must not try to map it again (F38). A list:
+    # a DLL's image joins it when mapped.
+    premapped = [
         (lay.base, lay.end),
         (loader.base, loader.base + loader.size),
         (arch.stack_top - arch.stack_size, arch.stack_top),
         (arch.sentinel & ~(PAGE - 1), (arch.sentinel & ~(PAGE - 1)) + PAGE),
         (trap_page, trap_page + trap_pages),
-        (arch.dynamic_trap_base, arch.dynamic_trap_base + dynamic_pages),
-    ) + tuple((extra_base, extra_base + len(extra_image))
-              for extra_base, extra_image in extras)
+    ] + [(extra_base, extra_base + len(extra_image))
+         for extra_base, extra_image in extras]
 
     def frame(call_placement, call_args):
         """Lay a fresh call frame: a 16-byte-aligned stack with the sentinel
@@ -1571,6 +1604,8 @@ def _run_in(uc, loader, address, placement, args, seed, budget, stub_resolver,
             if state["first_wild"] is None:
                 state["first_wild"] = (kind, addr)
             return False
+        if module_low <= addr < module_high:
+            return admit_module(addr, kind)
         if len(mapped) >= UNMAPPED_FILL_LIMIT:
             state["status"] = Status.TOO_MUCH_MEMORY
             return False
@@ -1586,6 +1621,33 @@ def _run_in(uc, loader, address, placement, args, seed, budget, stub_resolver,
                 state["first_wild"] = (kind, addr)
         start, count = _fill_page(uc, page, seed, input_variant, arch)
         mapped.update(start + i * PAGE for i in range(count))
+        return True
+
+    def admit_module(addr, kind):
+        """A first touch of a system DLL: its image, mapped whole (M2).
+
+        A DLL's address reaches a function legitimately through the module
+        list, GetModuleHandle, LoadLibrary or GetProcAddress, and each says
+        so (modules_given). Reached any other way, the address came from
+        data we invented: the touch is weak, as any wild one is (F32)."""
+        module = modules.module_at(arch, addr)
+        if module not in arena.state.get("modules_given", ()):
+            state["read_invented"] = True
+            if state["first_wild"] is None:
+                state["first_wild"] = (kind, addr)
+        content = modules.image(arch, module)
+        base = modules.base_of(arch, module)
+        if content is None:
+            state["status"] = Status.FAULT
+            state["detail"] = (f"reads {module} at {addr:#x}, whose exports "
+                               "this world does not know")
+            return False
+        if addr >= base + len(content):
+            state["status"] = Status.FAULT
+            state["detail"] = f"access past {module}'s image at {addr:#x}"
+            return False
+        _map_copy(uc, base, content)
+        premapped.append((base, base + len(content)))
         return True
 
     def on_unmapped(uc, access, addr, size, value, _):
@@ -1678,9 +1740,12 @@ def _run_in(uc, loader, address, placement, args, seed, budget, stub_resolver,
         # here and either run a stub in the emulator's place, or end the run
         # naming the import.
         name = loader.traps.get(addr)
-        if name is None and (arch.dynamic_trap_base <= addr
-                             < arch.dynamic_trap_base + dynamic_pages):
-            name = dynamic_name(arch, addr)
+        if name is None and module_low <= addr < module_high:
+            # A system DLL's export, found by GetProcAddress or by walking
+            # its export table (modules.py).
+            found = modules.name_at(arch, addr)
+            if found is not None:
+                name = found[1]
         if name is None:
             return
         kind = world.API_KINDS.get(name)
@@ -1744,7 +1809,7 @@ def _run_in(uc, loader, address, placement, args, seed, budget, stub_resolver,
 
     uc.hook_add(UC_HOOK_INSN, privileged, None, 1, 0, UC_X86_INS_IN)
     uc.hook_add(UC_HOOK_INSN, privileged, None, 1, 0, UC_X86_INS_OUT)
-    _hook_world(uc, arch, lay, state, seen, clock)
+    _hook_world(uc, arch, lay, state, seen, clock, ldr_fields, arena)
 
     def watched_read(uc, access, address, size, value, user_data):
         if state["read_watched"] is None:
