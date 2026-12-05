@@ -233,6 +233,7 @@ families, each built on one tested core rather than one stub per name:
 | files | fopen, _open, _close, _write | a file system with no files: opening fails with ENOENT; handles 0-2 exist |
 | Windows: process | GetLastError, SetLastError, GetCurrentProcess/Thread(Id), CloseHandle, Sleep(Ex), IsDebuggerPresent, CheckRemoteDebuggerPresent | the last error in the TEB; pseudo-handles; an undebugged machine |
 | Windows: ntdll | NtQueryInformationProcess (Zw too) | ProcessBasicInformation and ProcessDebugPort only, for this process |
+| Windows: traces (M3.1) | CreateToolhelp32Snapshot, Process32First/Next(W), FindWindowA/W, RegOpenKeyExA/W, GetFileAttributesA/W, GetAdaptersInfo | per world, `system.py` |
 | Windows: time | GetTickCount(64), QueryPerformanceCounter/Frequency, GetSystemTime(Precise)AsFileTime, timeGetTime | one clock (the world's), 10 MHz |
 | Windows: memory | GetProcessHeap, HeapAlloc/Free/ReAlloc/Size, LocalAlloc/Free, VirtualAlloc/Free/Protect | the arena; VirtualAlloc's pages zeroed at 64 KiB |
 | Windows: strings | lstrlenA/W, MultiByteToWideChar, WideCharToMultiByte | UTF-8 exactly; the ANSI code page for ASCII only |
@@ -324,8 +325,23 @@ processors, not being debugged, on bare metal.
   | slow clock | a second between two reads of the clock, as a breakpoint or single-stepping makes it |
   | virtual machine | cpuid's hypervisor bit set; leaf 0x40000000 answers "VMwareVMware" |
 
-  A debugger's windows, a VM's registry keys, files and MAC address are
-  not modelled in any world, so a check on them reads the same in all.
+  Each world also has the traces its name implies, and only those
+  (`elenchus/emulation/system.py`, M3.1):
+
+  | Trace | clean / slow clock | debugged | virtual machine |
+  | --- | --- | --- | --- |
+  | processes (Toolhelp32) | the system's, explorer.exe, program.exe (its child) | and x64dbg.exe / x32dbg.exe, the program's parent | and vmtoolsd.exe, VGAuthService.exe |
+  | parent (ProcessBasicInformation) | explorer.exe | the debugger | explorer.exe |
+  | FindWindow | none | a known other debugger's class: none; else declined | the same |
+  | HKLM\SOFTWARE\VMware, Inc.\VMware Tools | absent | absent | present |
+  | drivers\vmmouse.sys, vmhgfs.sys | absent | absent | present |
+  | network card (GetAdaptersInfo) | Intel I219-V, 00:1B:21:... | the same | Intel 82574L as VMware emulates it, 00:0C:29:... |
+
+  What a world cannot say is declined: a window class not known to be
+  another tool's on a machine with a debugger open; a key or file not in
+  the table; a 32-bit program's view of the key or of System32, which
+  WOW64 redirects. PROCESSENTRY32 and IP_ADAPTER_INFO are laid out as the
+  SDK headers lay them out, per pointer width.
   `elenchus run` reports each world's result and, from both runs' block
   traces, where its path left the clean one. `elenchus verify` judges the
   claim in each world the binary's function looked for, after the clean

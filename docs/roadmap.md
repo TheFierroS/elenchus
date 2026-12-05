@@ -381,6 +381,15 @@ no documented answer, and says exactly what it was.
   was for, and the certificate names it. Tested on a function with all
   three checks, on both targets: each world's answer and parting reported;
   a claim missing any one check refuted on exactly that machine.
+  *M3.1, the same day:* the traces besides the CPU and the PEB, per world
+  (`elenchus/emulation/system.py`): the process list (a debugger's
+  process, the program's parent, VMware Tools' processes), FindWindow, the
+  VMware Tools registry key and driver files, the network card's MAC
+  prefix - the checks al-khaser and real anti-analysis code make. Before,
+  no world had any of them, so such checks read the same everywhere. The
+  structures are laid out as the SDK headers lay them, measured per
+  pointer width; what a world cannot say is declined. iphlpapi.dll joins
+  the loaded DLLs.
 - M4. Decoded strings: after a run, the readable strings the function wrote
   that were not in its input, with the instruction that wrote each - stack
   strings and decoders, FLOSS's question asked of every run.
