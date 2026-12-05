@@ -335,3 +335,72 @@ SYSTEM = {
     "GetFileAttributesW": windows(1)(_get_file_attributes(True)),
     "GetAdaptersInfo": get_adapters_info,
 }
+
+
+# --- exception handlers (M5, exceptions.py) ------------------------------------------
+
+def _dispatcher(m):
+    raising = m.arena.state.get("exceptions")
+    if raising is None:
+        raise StubDeclined("no exception dispatcher in this run")
+    return raising
+
+
+@windows(2)
+def add_vectored_exception_handler(m) -> None:
+    """PVOID AddVectoredExceptionHandler(ULONG first, handler). The handle
+    returned is opaque to the program; here it is the handler's address."""
+    handler = m.arg(1) & _mask(m)
+    _dispatcher(m).add_vectored(handler, bool(m.arg(0) & 0xFFFF_FFFF))
+    _observe(m, world.EXCEPTION, "adds a vectored exception handler")
+    m.set_return(handler)
+
+
+@windows(1)
+def remove_vectored_exception_handler(m) -> None:
+    """ULONG RemoveVectoredExceptionHandler(PVOID handle). Nonzero when it
+    was registered."""
+    m.set_return(1 if _dispatcher(m).remove_vectored(m.arg(0) & _mask(m))
+                 else 0)
+
+
+@windows(1)
+def set_unhandled_exception_filter(m) -> None:
+    """LPTOP_LEVEL_EXCEPTION_FILTER SetUnhandledExceptionFilter(filter). The
+    previous filter, none at first."""
+    raising = _dispatcher(m)
+    previous, raising.filter = raising.filter, m.arg(0) & _mask(m)
+    _observe(m, world.EXCEPTION, "sets an unhandled-exception filter")
+    m.set_return(previous)
+
+
+@windows(4)
+def raise_exception(m) -> None:
+    """void RaiseException(DWORD code, DWORD flags, DWORD count, const
+    ULONG_PTR *arguments). Raised to the run's handlers; a handler that
+    continues returns from the call."""
+    from elenchus.emulation.harness import RaiseRequested
+    arch = _arch(m)
+    code, flags = m.arg(0) & 0xFFFF_FFFF, m.arg(1) & 0xFFFF_FFFF
+    count, source = m.arg(2) & 0xFFFF_FFFF, m.arg(3) & _mask(m)
+    if count > 15:
+        raise StubDeclined("RaiseException with more than 15 arguments")
+    parameters = tuple(int.from_bytes(m.read(source + arch.word * i,
+                                             arch.word), "little")
+                       for i in range(count)) if source else ()
+    site = m.call_site
+    sp = m.stack_pointer
+    ret = int.from_bytes(m.read(sp, arch.word), "little")
+    # Continuing returns from RaiseException: past its return address, and
+    # on x86 past the four arguments it pops itself.
+    after = sp + arch.word + (16 if arch.bits == 32 else 0)
+    raise RaiseRequested(code, site, ret, parameters,
+                         flags & 0x1, after)
+
+
+SYSTEM.update({
+    "AddVectoredExceptionHandler": add_vectored_exception_handler,
+    "RemoveVectoredExceptionHandler": remove_vectored_exception_handler,
+    "SetUnhandledExceptionFilter": set_unhandled_exception_filter,
+    "RaiseException": raise_exception,
+})

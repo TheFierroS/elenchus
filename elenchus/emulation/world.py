@@ -372,7 +372,9 @@ def worth(observations) -> tuple:
     kinds = {o.kind for o in observations}
     whats = {o.what for o in observations}
     worlds = []
-    if kinds & {DEBUGGER, PROCESS_CHECK, WINDOW_CHECK}:
+    # An exception raised on purpose is a debugger check too: under a
+    # debugger, the debugger takes it first (exceptions.py).
+    if kinds & {DEBUGGER, PROCESS_CHECK, WINDOW_CHECK, EXCEPTION}:
         worlds.append(DEBUGGED)
     if TIMING in kinds:
         worlds.append(SLOW_CLOCK)

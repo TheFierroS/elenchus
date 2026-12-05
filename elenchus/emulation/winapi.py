@@ -889,6 +889,8 @@ _exported(["CreateToolhelp32Snapshot", "Process32First", "Process32FirstW",
            "Process32Next", "Process32NextW", "GetFileAttributesA",
            "GetFileAttributesW"], _KERNEL32)
 _exported(["FindWindowA", "FindWindowW"], ("user32.dll",))
+_exported(["AddVectoredExceptionHandler", "RemoveVectoredExceptionHandler",
+           "SetUnhandledExceptionFilter", "RaiseException"], _KERNEL32)
 _exported(["GetAdaptersInfo"], ("iphlpapi.dll",))
 _exported(REGISTRY, ("advapi32.dll",))
 _exported(["RegOpenKeyExA", "RegOpenKeyExW"], ("advapi32.dll",))

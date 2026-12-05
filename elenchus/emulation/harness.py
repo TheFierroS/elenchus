@@ -629,6 +629,12 @@ def _read_xmm0_low(uc) -> int:
     return uc.reg_read(UC_X86_REG_XMM0) & ((1 << 64) - 1)
 
 
+class RaiseRequested(Exception):
+    """A stub raises an exception (RaiseException): the run dispatches it
+    as Windows would (exceptions.py). Its arguments are those of
+    Dispatcher.raise_: code, address, resume, parameters, flags, sp_after."""
+
+
 class StubDeclined(Exception):
     """A stub cannot serve this call faithfully, so the input is inconclusive.
 
@@ -991,6 +997,11 @@ class Machine:
         """Write the system's bookkeeping - the TEB's last error - which is
         not the function's effect and is not recorded as one."""
         self._uc.mem_write(address, data)
+
+    @property
+    def stack_pointer(self) -> int:
+        """The stack pointer at the call: the return address is there."""
+        return self._uc.reg_read(_registers(_arch_of(self._uc))[0])
 
     @property
     def call_site(self) -> int:
@@ -1515,8 +1526,29 @@ def _hook_world(uc, arch, lay, state, seen, clock, ldr_fields=None,
     uc.hook_add(UC_HOOK_INSN, system_call, None, 1, 0, UC_X86_INS_SYSCALL)
     uc.hook_add(UC_HOOK_INSN, system_call, None, 1, 0, UC_X86_INS_SYSENTER)
 
+    from elenchus.emulation import exceptions as raising_codes
+    dispatched = {3: raising_codes.BREAKPOINT, 1: raising_codes.SINGLE_STEP,
+                  0: raising_codes.INTEGER_DIVIDE_BY_ZERO}
+
     def interrupt(uc_, vector, _):
         pc = uc.reg_read(ip)
+        raising = arena.state.get("exceptions") if arena is not None else None
+        if raising is not None and vector in dispatched and (
+                raising.has_handlers(uc, pc) or (variant == world.DEBUGGED
+                                                 and vector in (1, 3))):
+            # Raised to handlers (exceptions.py). Windows reports a
+            # breakpoint at the int3, a single-step trap after the icebp, a
+            # division fault at the division.
+            if vector == 3:
+                address = resume = _instruction_before(uc, pc, (b"\xcc",
+                                                                b"\xcd\x03"))
+            elif vector == 1:
+                address, resume = _instruction_before(uc, pc, (b"\xf1",)), pc
+            else:
+                address = resume = pc
+            state["raise"] = (dispatched[vector], address, resume, (), 0, None)
+            uc.emu_stop()
+            return
         if vector in world.INTERRUPTS:
             what, kind = world.INTERRUPTS[vector]
             start = _instruction_before(
@@ -1595,6 +1627,7 @@ def _run_in(uc, loader, address, placement, args, seed, budget, stub_resolver,
     lifetime and releases it. Split out so every return path is covered by
     run()'s finally without repeating the cleanup."""
     from unicorn import (
+        UC_ERR_INSN_INVALID,
         UC_HOOK_BLOCK,
         UC_HOOK_CODE,
         UC_HOOK_INSN,
@@ -1734,6 +1767,15 @@ def _run_in(uc, loader, address, placement, args, seed, budget, stub_resolver,
             state["detail"] = f"null dereference at {addr:#x}"
             if state["first_wild"] is None:
                 state["first_wild"] = ("null", addr)
+            raising = arena.state.get("exceptions")
+            if raising is not None and state.get("own_touch") \
+                    and raising.has_handlers(uc, current[0]):
+                # A handler would catch it: an access violation, raised to
+                # it (exceptions.py); if none takes it, the fault stands.
+                from elenchus.emulation.exceptions import ACCESS_VIOLATION
+                operation = {"read": 0, "write": 1, "fetch": 8}[kind]
+                state["raise"] = (ACCESS_VIOLATION, current[0], current[0],
+                                  (operation, addr), 0, None)
             return False
         if addr >= arch.user_space_end:
             # A user-mode access here faults on Windows, and is not ours to
@@ -1793,8 +1835,12 @@ def _run_in(uc, loader, address, placement, args, seed, budget, stub_resolver,
     def on_unmapped(uc, access, addr, size, value, _):
         kind = ("fetch" if access == UC_MEM_FETCH_UNMAPPED
                 else "write" if access == UC_MEM_WRITE_UNMAPPED else "read")
-        if admit(addr, kind):
-            return True
+        state["own_touch"] = True          # the function's, not a stub's
+        try:
+            if admit(addr, kind):
+                return True
+        finally:
+            state["own_touch"] = False
         uc.emu_stop()
         return False
 
@@ -1852,6 +1898,15 @@ def _run_in(uc, loader, address, placement, args, seed, budget, stub_resolver,
 
     texts = strings.written(arena)
     texts.read = uc.mem_read
+    # Exceptions raised on purpose and their handlers (exceptions.py): a
+    # handler returns to this trap, on the sentinel's page, mapped.
+    from elenchus.emulation import exceptions
+    handler_return = arch.sentinel + 0x40
+    images = [(loader.base, loader.size)] + [
+        (extra_base, len(extra_image)) for extra_base, extra_image in extras]
+    raising = exceptions.Dispatcher(arch, images, handler_return, seen,
+                                    variant, getattr(loader, "traps", {}))
+    arena.state["exceptions"] = raising
     # The instruction running now, kept by on_code - which runs for every
     # instruction anyway - so a store's writer costs no call into Unicorn.
     current = [0]
@@ -1874,6 +1929,10 @@ def _run_in(uc, loader, address, placement, args, seed, budget, stub_resolver,
         # Runs once per instruction (the hook is already here for imports), so
         # it also counts them: how many a function took is what V0 reads to
         # set the real budget.
+        if addr == handler_return:
+            state["handler_returned"] = True
+            uc.emu_stop()
+            return
         current[0] = addr
         state["count"] += 1
         if (state["count"] % TIMEOUT_CHECK == 0
@@ -1923,6 +1982,9 @@ def _run_in(uc, loader, address, placement, args, seed, budget, stub_resolver,
                       record_write,
                       state["write_log"] if record_writes else None,
                       premapped, stub_touch)
+        except RaiseRequested as raised:
+            state["raise"] = raised.args
+            uc.emu_stop()
         except _TouchStopped:
             # The stub's touch met the rule the function's own would have:
             # the status is set, and naming the stub says where (F39).
@@ -1993,6 +2055,38 @@ def _run_in(uc, loader, address, placement, args, seed, budget, stub_resolver,
         uc.hook_add(UC_HOOK_MEM_READ | UC_HOOK_MEM_WRITE, binary_data, None,
                     start, end - 1)
 
+    def dispatch():
+        """Raise the pending exception, or carry on after a handler
+        returned; where execution goes next, or None with the run's status
+        set when nothing handles it."""
+        from elenchus.emulation.exceptions import NAMES, Declined
+        raising = arena.state["exceptions"]
+        before = (state["status"], state["detail"])
+        try:
+            if state.pop("handler_returned", False):
+                target = raising.returned(uc)
+            else:
+                pending = state.pop("raise")
+                state["last_raise"] = pending
+                target = raising.raise_(uc, *pending[:5], sp_after=pending[5])
+        except Declined as declined:
+            state["status"] = Status.EXCEPTION
+            state["detail"] = str(declined)
+            return None
+        if target is None:
+            code, address = state["last_raise"][0], state["last_raise"][1]
+            if before[0] is not None:
+                # A fault nothing took: it stands as the fault it was.
+                state["status"], state["detail"] = before
+            else:
+                state["status"] = Status.EXCEPTION
+                state["detail"] = (f"unhandled "
+                                   f"{NAMES.get(code, hex(code))} at "
+                                   f"{address:#x}")
+            return None
+        state["status"], state["detail"] = None, ""
+        return target
+
     def execute(call_address, call_placement, call_args):
         """Run one call to its return, and say how it ended.
 
@@ -2014,10 +2108,28 @@ def _run_in(uc, loader, address, placement, args, seed, budget, stub_resolver,
             state["deadline"] = time.monotonic() + timeout_us / 1_000_000
             try:
                 uc.emu_start(entry, arch.sentinel, count=remaining)
-            except UcError:
-                if state["status"] is None and not state["detail"]:
-                    state["detail"] = _trap_detail(uc)
-                return state["status"] or Status.FAULT
+            except UcError as error:
+                if error.errno == UC_ERR_INSN_INVALID and not state.get("raise"):
+                    raising = arena.state["exceptions"]
+                    pc = uc.reg_read(UC_X86_REG_RIP)
+                    if raising.has_handlers(uc, pc):
+                        from elenchus.emulation.exceptions import (
+                            ILLEGAL_INSTRUCTION,
+                        )
+                        state["raise"] = (ILLEGAL_INSTRUCTION, pc, pc, (), 0,
+                                          None)
+                if not state.get("raise"):
+                    if state["status"] is None and not state["detail"]:
+                        state["detail"] = _trap_detail(uc)
+                    return state["status"] or Status.FAULT
+            if state.get("raise") or state.get("handler_returned"):
+                # An exception raised, or a handler returned (exceptions.py):
+                # on to wherever dispatch sends execution next.
+                target = dispatch()
+                if target is None:
+                    return state["status"]
+                entry = target
+                continue
             if state["status"] is not None:
                 return state["status"]
             if state["resume_at"] is not None:
