@@ -233,6 +233,9 @@ class Outcome:
     # (TRACE_BLOCKS), the start of every basic block it ran, in order.
     world: str = "clean"
     blocks: tuple = ()
+    # The strings the function built (strings.Built): text it wrote that
+    # the run did not give it. Reported, never compared (M4).
+    strings: tuple = ()
 
 
 # The content a page gets is a window into one bounded random block, indexed
@@ -965,6 +968,15 @@ class Machine:
         # writes count exactly like the function's own.
         if self._record is not None and data:
             self._record(address, len(data))
+        if data and self.arena is not None:
+            # What a stub writes - sprintf's text - is the function's built
+            # string as much as its own stores are, written at the call.
+            from elenchus.emulation.strings import written
+            try:
+                site = self.call_site
+            except Exception:                       # noqa: BLE001 - no frame
+                site = 0
+            written(self.arena).data(address, data, site)
         if self._log is not None and data:
             self._log.append((address, len(data), None))
 
@@ -1174,6 +1186,10 @@ def run(loader: Loader, address: int, placement: Placement, args,
         if state["arena"] is not None:
             from elenchus.emulation.world import observations
             outcome.observations = observations(state["arena"]).result()
+            from elenchus.emulation import strings
+            found = strings.written(state["arena"]).strings(uc.mem_read)
+            if found:
+                outcome.strings = strings.built(found, _supplied(state))
         outcome.world = WORLD.get()
         if state.get("blocks") is not None:
             outcome.blocks = tuple(state["blocks"])
@@ -1277,6 +1293,11 @@ def _watch_branch(uc, addr, size, state, decoder, force,
             lambda address, width: _safe_read(uc, address, width, seed,
                                               input_variant))
 
+
+# How many input pages a run's built strings are checked against: more is
+# a run that walked far into invented memory, where nothing it builds is
+# reported anyway once the other seed disagrees (strings.agreed).
+INPUT_FILL_LIMIT = 256
 
 _CPUID_DEFAULTS: dict = {}
 
@@ -1520,6 +1541,17 @@ def _hook_world(uc, arch, lay, state, seen, clock, ldr_fields=None,
     uc.hook_add(UC_HOOK_INTR, interrupt)
 
 
+def _supplied(state) -> list:
+    """What the run gave the function, as blobs a built string is searched
+    in: the images, the world, the inputs, and the input buffers' invented
+    bytes, made again from their seed (strings.py)."""
+    blobs = list(state.get("supplied", ()))
+    remake = state.get("input_fill")
+    if remake is not None:
+        blobs += remake()
+    return blobs
+
+
 def _run_in(uc, loader, address, placement, args, seed, budget, stub_resolver,
             timeout_us, input_variant=0, prepare=None, state=None,
             record_predicates=False, force=None, record_writes=False,
@@ -1578,7 +1610,7 @@ def _run_in(uc, loader, address, placement, args, seed, budget, stub_resolver,
     # The process's own structures - TEB, PEB, the heap's header, the
     # loader's module list - and the segment register that finds them
     # (elenchus/emulation/world.py, modules.py).
-    from elenchus.emulation import modules, world
+    from elenchus.emulation import modules, strings, world
     lay = world.layout(arch)
     # The program the process is (WithCallees.program: the binary, in K's
     # runs), and whether it is somewhere else than in the claim's reference
@@ -1589,9 +1621,23 @@ def _run_in(uc, loader, address, placement, args, seed, budget, stub_resolver,
     program_elsewhere = getattr(loader, "program_elsewhere", False)
     ldr_bytes, ldr_fields = modules.ldr(arch, program_base, program_size)
     variant = WORLD.get()
-    _map_copy(uc, lay.base, world.image(
+    world_bytes = world.image(
         arch, program_base, ldr=lay.base + modules.LDR_OFFSET,
-        ldr_bytes=ldr_bytes, ldr_offset=modules.LDR_OFFSET, variant=variant))
+        ldr_bytes=ldr_bytes, ldr_offset=modules.LDR_OFFSET, variant=variant)
+    _map_copy(uc, lay.base, world_bytes)
+    state["supplied"] = [loader.image(), world_bytes] + [
+        content for _, content in extras] + [
+        bytes(content) for _, content in tuple(globals_in) + tuple(memory_in)
+    ] + [
+        # The integer arguments: spilled to the stack, their bytes are what
+        # the run gave, whatever letters they happen to spell.
+        (value & arch.word_mask).to_bytes(arch.word, "little")
+        for value in args if isinstance(value, int)]
+    state["input_fill"] = lambda: [
+        _fill(page, _fill_seed_for(page, seed, input_variant, arch),
+              arch.fill_mask, arch.word)
+        for page in sorted(mapped)[:INPUT_FILL_LIMIT]
+        if arch.input_base <= page < arch.input_end]
     world.install(uc, arch)
     # The system DLLs' images are mapped when first touched (admit).
     module_low, module_high = modules.region(arch)
@@ -1707,6 +1753,7 @@ def _run_in(uc, loader, address, placement, args, seed, budget, stub_resolver,
             return False
         _map_copy(uc, base, content)
         premapped.append((base, base + len(content)))
+        state["supplied"].append(content)
         return True
 
     def on_unmapped(uc, access, addr, size, value, _):
@@ -1769,10 +1816,19 @@ def _run_in(uc, loader, address, placement, args, seed, budget, stub_resolver,
             # exactly this, writing eight bytes four below a buffer.
             state["partial_writes"].append((addr, max(size, 1)))
 
+    texts = strings.written(arena)
+    # The instruction running now, kept by on_code - which runs for every
+    # instruction anyway - so a store's writer costs no call into Unicorn.
+    current = [0]
+
+    def pc():
+        return current[0]
+
     def on_write(uc, access, addr, size, value, _):
         if record_writes:
             state["write_log"].append((addr, size, value))
         record_write(addr, size)
+        texts.value(addr, size, value, pc)
         for low, high in code_ranges:
             if low <= addr < high:
                 seen.add(uc.reg_read(UC_X86_REG_RIP), world.SELF_MODIFYING,
@@ -1783,6 +1839,7 @@ def _run_in(uc, loader, address, placement, args, seed, budget, stub_resolver,
         # Runs once per instruction (the hook is already here for imports), so
         # it also counts them: how many a function took is what V0 reads to
         # set the real budget.
+        current[0] = addr
         state["count"] += 1
         if (state["count"] % TIMEOUT_CHECK == 0
                 and time.monotonic() > state["deadline"]):

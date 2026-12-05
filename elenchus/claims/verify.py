@@ -234,6 +234,27 @@ def repeated_for_variables(vectors: list, wanted: int) -> list:
     return out
 
 
+def _built_strings(q_loader, address, place, args, stubs, budget) -> tuple:
+    """What the binary's function builds on the first input, both seeds
+    agreeing (strings.agreed)."""
+    from elenchus.emulation.harness import run
+    from elenchus.emulation.strings import agreed
+    def built(seed):
+        return run(q_loader, address, place, args, seed=seed, budget=budget,
+                   stub_resolver=stubs).strings
+    first = built(1)
+    # Most functions build none: the second seed is asked only when the
+    # first found some.
+    return agreed(first, built(2)) if first else ()
+
+
+def _string(built, arch) -> dict:
+    from elenchus.emulation.strings import region
+    return {"text": built.text, "address": f"{built.address:#x}",
+            "writer": f"{built.writer:#x}", "wide": built.wide,
+            "where": region(arch, built.address)}
+
+
 def _ran_out(result) -> bool:
     """Whether no input was judged on its own path, and some ran out of
     budget. A survival on forced paths alone counts as unjudged here: it
@@ -487,6 +508,14 @@ def verify_equivalence(binary, address: int, source: str, function: str, *,
         certificate["observations"] = [
             {"address": f"{o.address:#x}", "kind": o.kind, "what": o.what,
              "count": o.count} for o in result.q_observations]
+    built = _built_strings(q_loader, address, place, vectors[0], kind.stubs,
+                           budget)
+    if built:
+        # The strings the binary's function built (strings.py, M4), from a
+        # run of its own with its own data - the comparison gives its
+        # globals invented contents, and a decoder decoding invented bytes
+        # builds nothing worth reading. Written only when there are any.
+        certificate["strings"] = [_string(s, q_loader.arch) for s in built]
 
     if result.verdict.value == "refuted":
         at = result.refuting_input

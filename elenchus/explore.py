@@ -337,7 +337,20 @@ def as_json(report: Report) -> dict:
         **({"worlds": [_world(report, name, outcome, part, runs[0], image)
                        for name, outcome, part in report.worlds]}
            if report.worlds else {}),
+        **({"strings": built} if (built := _built(report)) else {}),
     }
+
+
+def _built(report) -> list:
+    """The strings the function built in both seeds' runs (strings.py)."""
+    from elenchus.claims.verify import _string
+    from elenchus.emulation.strings import agreed
+    if not report.runs:
+        return []
+    first = report.runs[0].strings
+    if len(report.runs) > 1:
+        first = agreed(first, report.runs[1].strings)
+    return [_string(s, targets.get(report.target).arch) for s in first]
 
 
 # What a run produced, for telling two worlds' runs apart.
@@ -398,6 +411,17 @@ def _seen(observations) -> list:
                 more.append(f"at {places} places")
             times = f" ({', '.join(more)})" if more else ""
             lines.append(f"    {address}  {what}{times}")
+    return lines
+
+
+def _strings(built) -> list:
+    """The strings the function built, with the instruction that wrote each."""
+    if not built:
+        return []
+    lines = ["strings    built while it ran (not in the binary or its input):"]
+    for s in built:
+        kind = ", UTF-16" if s["wide"] else ""
+        lines.append(f"    {s['writer']}  {s['text']!r} ({s['where']}{kind})")
     return lines
 
 
@@ -480,6 +504,7 @@ def summary(result: dict) -> str:
     elif r.get("calls"):
         lines.append(f"calls      {', '.join(r['calls'])}")
     lines += _seen(r.get("observations", ()))
+    lines += _strings(result.get("strings", ()))
     lines += _worlds(result.get("worlds", ()))
     if not result["stable"]:
         lines.append("UNSTABLE   the two seeds gave different results: it "
