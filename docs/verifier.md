@@ -365,6 +365,15 @@ processors, not being debugged, on bare metal.
   code bytes are not searched: a stack string's letters are immediates
   there, and it was built.
 
+- **Exceptions (M5).** An exception the function raises on purpose is
+  dispatched as Windows does (`exceptions.py`): vectored handlers, then
+  the SEH chain (x86) or the function's .pdata language handler (x86-64;
+  __C_specific_handler's scope table evaluated here), then the
+  unhandled-exception filter. Only when something could catch it: a fault
+  nothing catches ends the run as it always did. Under a debugger, a
+  breakpoint or single-step trap is the debugger's, and the filter is
+  never called.
+
 What the function does to see any of it - every read of the process
 block, every cpuid and rdtsc, every call of a debugger, timing or
 dynamic-import API, every store into its own code, every step of a walk

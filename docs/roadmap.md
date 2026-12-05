@@ -416,9 +416,30 @@ no documented answer, and says exactly what it was.
   is made of. Letters are tracked as they are stored; an erased letter
   triggers a scan of memory only when it stood among four in a row. About
   5% on the most store-heavy function measured.
-- M5. Exceptions handled: SEH on x86 and the table-based unwinding of x64,
-  so a function that raises one to its own handler runs through; the
-  system-call numbers of one named Windows build, mapped to the same stubs.
+- M5. *Done 5 December (`elenchus/emulation/exceptions.py`).* Exceptions
+  raised on purpose are dispatched as Windows dispatches them: the
+  vectored handlers, then the frame handlers - x86's SEH chain at fs:[0],
+  each handler checked as the loader checks it (NO_SEH, SafeSEH), and
+  x86-64's language handler from .pdata, with __C_specific_handler's
+  scope table (MSVC's __try/__except) evaluated as its documented layout
+  says - then the unhandled-exception filter. The record and the context
+  are written on the stack as the SDK lays them out, and a handler that
+  continues resumes from the context as it left it. Sources: int3, icebp,
+  division by zero, an invalid instruction, a null access - each only
+  when something could catch it, so a fault nothing catches ends the run
+  exactly as before - and RaiseException. In the debugged world the
+  debugger takes a breakpoint or a single-step trap and the handlers never
+  run, and the unhandled-exception filter is never called: the classic
+  checks part there. A handler reading Dr0-Dr7 from the context is a
+  debugger check. Declined, named: an exception that must be unwound
+  through other frames to reach its handler, a handler in a system DLL, a
+  context left with hardware breakpoints set. Tested on both targets with
+  a vectored handler, an SEH handler, a filter after RaiseException, and
+  on x86-64 a __try around a division by zero and around a null read with
+  a filter, written as MSVC lays them out.
+- M5.1. The system-call numbers of the Windows the export lists came
+  from, read from its ntdll's stubs, mapped to the same stubs; an
+  exception unwound through frames (RtlVirtualUnwind over .pdata).
 - M6. A memory dump as the binary: a packed program's code exists only
   once it has unpacked itself, so the analyst's dump (x64dbg, Scylla) is
   loaded at its base.
