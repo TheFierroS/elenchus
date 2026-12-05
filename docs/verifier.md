@@ -359,6 +359,11 @@ processors, not being debugged, on bare metal.
   input's buffers, strings, globals and integer arguments; and a string
   only one seed built. A certificate's strings come from two runs with the
   binary's own data on the first input, not from the comparison's runs.
+  A string erased before the end is caught just before the store that
+  erases it ("wiped after use"); one handed to a call, with the call
+  ("passed to LoadLibraryA"), even when the call has no stub. The binary's
+  code bytes are not searched: a stack string's letters are immediates
+  there, and it was built.
 
 What the function does to see any of it - every read of the process
 block, every cpuid and rdtsc, every call of a debugger, timing or

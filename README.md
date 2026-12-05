@@ -181,11 +181,15 @@ assembled on the stack, formatted - with the instruction that wrote it:
 
 ```
 strings    built while it ran (not in the binary or its input):
+    0x1400014b1  'http://example.test/gate.php' (stack, passed to lstrlenA)
+    0x140001520  'Software\\Run' (stack, UTF-16, passed to lstrlenW)
     0x1400014da  'kernel32.dll' (stack)
     0x1400014fd  'Software\\Run' (stack)
-    0x140001520  'Software\\Run' (stack, UTF-16)
-    0x1400014b1  'http://example.test/gate.php' (stack)
 ```
+
+A string decoded, used and wiped is caught before it goes, and said with
+the call it was handed to: `'evil.dll' (stack, passed to LoadLibraryA,
+wiped after use)`.
 
 `elenchus verify` judges a claim on those machines too: a decompilation
 that dropped a check agrees on a clean machine and is refuted on the one

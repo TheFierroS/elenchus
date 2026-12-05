@@ -405,6 +405,17 @@ no documented answer, and says exactly what it was.
   are filtered for text at C speed and the writer read from the
   instruction hook already running: about 7% on the most store-heavy
   function measured.
+  *M4.1, the same day:* what M4 missed. A string decoded, used and wiped
+  (SecureZeroMemory) is caught just before the store that erases it - the
+  write hook runs before the write lands - and reported as wiped after
+  use, from where the wipe began. A string handed to a call is reported
+  with the call ("passed to LoadLibraryA"), even when the call has no stub
+  and the run stops there - often the most useful line an analyst gets.
+  Text that appears only among the code's bytes - a string's letters as an
+  instruction's immediate - counts as built: that is what a stack string
+  is made of. Letters are tracked as they are stored; an erased letter
+  triggers a scan of memory only when it stood among four in a row. About
+  5% on the most store-heavy function measured.
 - M5. Exceptions handled: SEH on x86 and the table-based unwinding of x64,
   so a function that raises one to its own handler runs through; the
   system-call numbers of one named Windows build, mapped to the same stubs.
