@@ -41,6 +41,7 @@ from elenchus.emulation.crt import (
     runtime_state,
 )
 from elenchus.emulation.harness import StubDeclined
+from elenchus.emulation.system import SYSTEM
 from elenchus.emulation.winapi import WINDOWS
 
 
@@ -587,7 +588,9 @@ STUBS = _merge(BLOCK_MEMORY, ALLOCATION, CSTRING, RUNTIME_STATE, TERMINATION,
                # C9.2: the Windows API, by the census over real programs
                WINDOWS,
                # M1: 64-bit arithmetic a 32-bit compiler calls out for
-               COMPILER_HELPERS)
+               COMPILER_HELPERS,
+               # M3.1: the machine's traces, per world
+               SYSTEM)
 
 
 def resolver(name):

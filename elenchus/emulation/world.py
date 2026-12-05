@@ -372,11 +372,13 @@ def worth(observations) -> tuple:
     kinds = {o.kind for o in observations}
     whats = {o.what for o in observations}
     worlds = []
-    if DEBUGGER in kinds:
+    if kinds & {DEBUGGER, PROCESS_CHECK, WINDOW_CHECK}:
         worlds.append(DEBUGGED)
     if TIMING in kinds:
         worlds.append(SLOW_CLOCK)
-    if VM in kinds or any(w.startswith("cpuid leaf 0x1 ") for w in whats):
+    if kinds & {VM, PROCESS_CHECK, WINDOW_CHECK, REGISTRY_CHECK, FILE_CHECK,
+                ADAPTER_CHECK} or any(w.startswith("cpuid leaf 0x1 ")
+                                      for w in whats):
         worlds.append(VIRTUAL)
     return tuple(worlds)
 
@@ -410,6 +412,12 @@ SELF_MODIFYING = "self-modifying code"
 # start, or the system-call number in an ntdll stub.
 HOOK_CHECK = "code read"
 MODULE_LIST = "module list"
+# The machine's other traces (system.py, M3.1).
+PROCESS_CHECK = "process list"
+WINDOW_CHECK = "window check"
+REGISTRY_CHECK = "registry check"
+FILE_CHECK = "file check"
+ADAPTER_CHECK = "network card"
 PROCESS_BLOCK = "process block"
 
 # Imports that are themselves an observation, by name.
@@ -436,6 +444,9 @@ API_KINDS = {
     "SleepEx": TIMING,
     "NtDelayExecution": TIMING,
     "GetProcAddress": IMPORT,
+    "EnumWindows": WINDOW_CHECK,
+    "EnumProcesses": PROCESS_CHECK,
+    "GetAdaptersAddresses": ADAPTER_CHECK,
     "LdrGetProcedureAddress": IMPORT,
     "LoadLibraryA": IMPORT,
     "LoadLibraryW": IMPORT,

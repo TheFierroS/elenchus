@@ -180,7 +180,10 @@ def close_handle(m) -> None:
         _set_last_error(m, ERROR_INVALID_HANDLE)
         m.set_return(0)
     else:
-        raise StubDeclined("CloseHandle of a handle no stub made")
+        from elenchus.emulation.system import close_snapshot
+        if not close_snapshot(m, handle):
+            raise StubDeclined("CloseHandle of a handle no stub made")
+        m.set_return(1)
 
 
 @windows(1)
@@ -262,9 +265,10 @@ def nt_query_information_process(m) -> None:
         # ExitStatus, PebBaseAddress, AffinityMask, BasePriority,
         # UniqueProcessId, InheritedFromUniqueProcessId: each a word (the
         # 4-byte fields padded to one on x64).
+        from elenchus.emulation.system import parent_id
         values = (STATUS_PENDING, world.layout(arch).peb,
                   (1 << world.PROCESSORS) - 1, 8, world.PROCESS_ID,
-                  world.PARENT_PROCESS_ID)
+                  parent_id(world.variant_of(m.arena)))
         data = b"".join(v.to_bytes(w, "little") for v in values)
     else:
         raise StubDeclined(f"NtQueryInformationProcess class {klass}")
@@ -626,7 +630,7 @@ MODULES = ("kernel32.dll", "kernelbase.dll", "ntdll.dll", "user32.dll",
            "advapi32.dll", "oleaut32.dll", "ole32.dll", "msvcrt.dll",
            "ws2_32.dll", "shell32.dll", "shlwapi.dll", "gdi32.dll",
            "crypt32.dll", "bcrypt.dll", "wininet.dll", "winhttp.dll",
-           "version.dll", "winmm.dll")
+           "version.dll", "winmm.dll", "iphlpapi.dll")
 MODULE_STRIDE = {64: 0x0100_0000, 32: 0x0010_0000}
 
 # Which of these DLLs export each function a stub serves - only where it is
@@ -770,12 +774,6 @@ def _root(m, index: int) -> bool:
         m.arg(index) & _mask(m)) >> 32 in (0, 0xFFFFFFFF)
 
 
-def _reg_open(m) -> None:
-    if not _root(m, 0):
-        raise StubDeclined("a registry key no stub opened")
-    m.set_return(ERROR_FILE_NOT_FOUND)
-
-
 def _reg_query(m) -> None:
     if not _root(m, 0):
         raise StubDeclined("a registry key no stub opened")
@@ -784,16 +782,16 @@ def _reg_query(m) -> None:
 
 @windows(1)
 def reg_close_key(m) -> None:
-    """LSTATUS RegCloseKey(HKEY h). A predefined root closes; any other key
-    came from nowhere here."""
-    if not _root(m, 0):
+    """LSTATUS RegCloseKey(HKEY h). A predefined root, or a key a stub
+    opened (system.py), closes; any other came from nowhere here."""
+    from elenchus.emulation.system import opened_key
+    if not _root(m, 0) and not opened_key(m.arg(0) & _mask(m)):
         raise StubDeclined("a registry key no stub opened")
     m.set_return(ERROR_SUCCESS)
 
 
+# RegOpenKeyEx is system.py's: a VM's key exists on a virtual machine.
 REGISTRY = {
-    "RegOpenKeyExA": windows(5)(_reg_open),
-    "RegOpenKeyExW": windows(5)(_reg_open),
     "RegQueryValueExA": windows(6)(_reg_query),
     "RegQueryValueExW": windows(6)(_reg_query),
     "RegCloseKey": reg_close_key,
@@ -886,7 +884,14 @@ _exported(list(PROCESS) + list(MEMORY) + list(STRINGS) + list(MODULE_FUNCTIONS)
 _exported(TIME, _KERNEL32)
 _exported(["timeGetTime"], ("winmm.dll",))
 _exported(NTDLL, ("ntdll.dll",))
+# The machine's traces (system.py).
+_exported(["CreateToolhelp32Snapshot", "Process32First", "Process32FirstW",
+           "Process32Next", "Process32NextW", "GetFileAttributesA",
+           "GetFileAttributesW"], _KERNEL32)
+_exported(["FindWindowA", "FindWindowW"], ("user32.dll",))
+_exported(["GetAdaptersInfo"], ("iphlpapi.dll",))
 _exported(REGISTRY, ("advapi32.dll",))
+_exported(["RegOpenKeyExA", "RegOpenKeyExW"], ("advapi32.dll",))
 _exported(BSTR, ("oleaut32.dll",))
 _exported(["memcpy", "memmove", "memset", "memcmp", "strlen", "strcmp",
            "strncmp", "strchr", "strrchr", "strstr", "strcpy", "strncpy",

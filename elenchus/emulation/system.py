@@ -1,0 +1,337 @@
+"""The machine's other traces, in each world (M3.1, world.py).
+
+Anti-analysis code does not only ask the CPU and the PEB. It lists the
+running processes for a debugger or a VM's tools and checks its own parent,
+looks for a debugger's window, opens a VM's registry key, asks whether a
+VM's driver file exists, reads the network card's MAC address. Before
+this, the world had no processes, no windows, no files and no keys in any
+world, so such a check read the same on every machine - not wrong, but
+blind.
+
+Each world now has the traces its name implies, and only those:
+
+  clean             a bare-metal Windows desktop: the system's processes,
+                    explorer.exe, the program (its child); an Intel network
+                    card; no VM key, no VM driver file, no debugger window.
+  debugged          the same, and x64dbg (x32dbg for a 32-bit program)
+                    running the program: its process, the program's parent.
+  slow clock        as clean.
+  virtual machine   the same as clean, inside VMware with its Tools: their
+                    processes (vmtoolsd.exe, VGAuthService.exe), the key
+                    HKLM\\SOFTWARE\\VMware, Inc.\\VMware Tools, the drivers
+                    vmmouse.sys and vmhgfs.sys, and a network card with
+                    VMware's address prefix 00:0C:29, which VMware's
+                    emulated Intel 82574L reports.
+
+What a world cannot say is declined, not guessed: a window asked for by
+a class that is not a known other tool's, on a machine with a debugger
+open; a file or key not in the table; a 32-bit program's view of a key or
+a System32 path, which WOW64 redirects.
+
+Layouts are measured from the Windows SDK headers (MinGW-w64's):
+PROCESSENTRY32(W) and IP_ADAPTER_INFO, per pointer width.
+"""
+
+from __future__ import annotations
+
+from elenchus.emulation import world
+from elenchus.emulation.harness import StubDeclined
+from elenchus.emulation.winapi import (
+    ERROR_FILE_NOT_FOUND,
+    ERROR_SUCCESS,
+    _ansi,
+    _arch,
+    _mask,
+    _observe,
+    _root,
+    _set_last_error,
+    _wide,
+    windows,
+)
+
+ERROR_NO_MORE_FILES = 18
+ERROR_BUFFER_OVERFLOW = 111
+INVALID_FILE_ATTRIBUTES = 0xFFFF_FFFF
+FILE_ATTRIBUTE_ARCHIVE = 0x20
+TH32CS_SNAPPROCESS = 0x2
+HKEY_LOCAL_MACHINE = 0x8000_0002
+KEY_WOW64_64KEY = 0x0100
+
+# --- the processes ----------------------------------------------------------------
+
+PROGRAM_ID = world.PROCESS_ID
+EXPLORER_ID = world.PARENT_PROCESS_ID
+DEBUGGER_ID = 0x0E00
+
+# (id, parent, name), in the order a snapshot lists them.
+SYSTEM_PROCESSES = (
+    (0, 0, "[System Process]"),
+    (4, 0, "System"),
+    (0x7C, 4, "Registry"),
+    (0x1A4, 4, "smss.exe"),
+    (0x234, 0x1EC, "csrss.exe"),
+    (0x298, 0x1EC, "wininit.exe"),
+    (0x2F4, 0x298, "services.exe"),
+    (0x30C, 0x298, "lsass.exe"),
+    (0x3A0, 0x2F4, "svchost.exe"),
+)
+VM_PROCESSES = (
+    (0x6C0, 0x2F4, "VGAuthService.exe"),
+    (0x700, 0x2F4, "vmtoolsd.exe"),
+)
+
+
+def parent_id(variant: str) -> int:
+    """The program's parent: the debugger running it, or explorer."""
+    return DEBUGGER_ID if variant == world.DEBUGGED else EXPLORER_ID
+
+
+def processes(variant: str, bits: int) -> tuple:
+    listed = list(SYSTEM_PROCESSES)
+    if variant == world.VIRTUAL:
+        listed += VM_PROCESSES
+    listed.append((EXPLORER_ID, 0x2E0, "explorer.exe"))
+    if variant == world.DEBUGGED:
+        name = "x64dbg.exe" if bits == 64 else "x32dbg.exe"
+        listed.append((DEBUGGER_ID, EXPLORER_ID, name))
+    listed.append((PROGRAM_ID, parent_id(variant), "program.exe"))
+    return tuple(listed)
+
+
+# PROCESSENTRY32 / PROCESSENTRY32W: (size A, size W, th32ProcessID,
+# th32ParentProcessID, pcPriClassBase, szExeFile), from the SDK headers.
+ENTRY_LAYOUT = {64: (304, 568, 8, 32, 36, 44),
+                32: (296, 556, 8, 24, 28, 36)}
+
+
+def _snapshots(m) -> dict:
+    return m.arena.state.setdefault("snapshots", {})
+
+
+SNAPSHOT_HANDLE = 0x0000_0A00
+
+
+@windows(2)
+def create_toolhelp32_snapshot(m) -> None:
+    """HANDLE CreateToolhelp32Snapshot(DWORD flags, DWORD pid). The
+    process list (TH32CS_SNAPPROCESS) only; threads, modules and heaps are
+    declined."""
+    flags = m.arg(0) & 0xFFFF_FFFF
+    if flags & ~0x8000_0000 != TH32CS_SNAPPROCESS:   # TH32CS_INHERIT aside
+        raise StubDeclined(f"a toolhelp snapshot of {flags:#x}")
+    snapshots = _snapshots(m)
+    handle = SNAPSHOT_HANDLE + 4 * len(snapshots)
+    snapshots[handle] = [processes(world.variant_of(m.arena),
+                                   _arch(m).bits), 0]
+    _observe(m, world.PROCESS_CHECK, "lists the running processes")
+    m.set_return(handle)
+
+
+def _process32(wide: bool, first: bool):
+    def stub(m) -> None:
+        handle = m.arg(0) & _mask(m)
+        snapshot = _snapshots(m).get(handle)
+        if snapshot is None:
+            raise StubDeclined("a snapshot no stub made")
+        entry = m.arg(1) & _mask(m)
+        size_a, size_w, pid, parent, priority, exe = \
+            ENTRY_LAYOUT[_arch(m).bits]
+        size = size_w if wide else size_a
+        if int.from_bytes(m.read(entry, 4), "little") != size:
+            # A dwSize not set to the structure's size fails on Windows;
+            # with what error is not documented.
+            raise StubDeclined("PROCESSENTRY32.dwSize is not its size")
+        if first:
+            snapshot[1] = 0
+        listed, at = snapshot
+        if at >= len(listed):
+            _set_last_error(m, ERROR_NO_MORE_FILES)
+            m.set_return(0)
+            return
+        process_id, parent_of, name = listed[at]
+        snapshot[1] = at + 1
+        block = bytearray(size)
+        block[0:4] = size.to_bytes(4, "little")
+        block[pid:pid + 4] = process_id.to_bytes(4, "little")
+        block[parent:parent + 4] = parent_of.to_bytes(4, "little")
+        block[priority:priority + 4] = (8).to_bytes(4, "little")
+        text = name.encode("utf-16-le" if wide else "ascii")
+        block[exe:exe + len(text)] = text
+        m.write(entry, bytes(block))
+        m.set_return(1)
+    return stub
+
+
+def close_snapshot(m, handle: int) -> bool:
+    """CloseHandle's part: a snapshot closes (winapi.close_handle)."""
+    return _snapshots(m).pop(handle, None) is not None
+
+
+# --- windows ---------------------------------------------------------------------
+
+# The window classes of debuggers other than x64dbg, as the anti-debugging
+# references list them: no world runs one, so none has such a window.
+OTHER_TOOLS = {"ollydbg", "windbgframeclass", "id", "zeta debugger",
+               "rock debugger", "obsidiangui"}
+
+
+def _find_window(wide: bool):
+    def stub(m) -> None:
+        def text(index):
+            address = m.arg(index) & _mask(m)
+            if address == 0:
+                return None
+            if address < 0x10000:
+                raise StubDeclined("a window class given as an atom")
+            raw = _wide(m, address) if wide else _ansi(m, address)
+            return raw.decode("utf-16-le" if wide else "latin-1",
+                              "replace")
+        klass, title = text(0), text(1)
+        _observe(m, world.WINDOW_CHECK,
+                 f"looks for a window: class {klass!r}, title {title!r}")
+        variant = world.variant_of(m.arena)
+        if variant in (world.CLEAN, world.SLOW_CLOCK):
+            m.set_return(0)           # a desktop with no other windows
+        elif klass is not None and klass.lower() in OTHER_TOOLS:
+            m.set_return(0)
+        else:
+            raise StubDeclined(f"which windows a {variant} machine shows")
+    return stub
+
+
+# --- the registry and files ---------------------------------------------------------
+
+VM_KEYS = {"software\\vmware, inc.\\vmware tools"}
+VM_FILES = {"c:\\windows\\system32\\drivers\\vmmouse.sys",
+            "c:\\windows\\system32\\drivers\\vmhgfs.sys"}
+VM_KEY_HANDLE = 0x0000_02A0
+
+
+def _normal(path: str) -> str:
+    return path.replace("/", "\\").strip().lower()
+
+
+def _reg_open(wide: bool):
+    def stub(m) -> None:
+        """RegOpenKeyEx: the VM's key on a virtual machine, under
+        HKEY_LOCAL_MACHINE; any other key under a root, as before, does
+        not exist."""
+        if not _root(m, 0):
+            raise StubDeclined("a registry key no stub opened")
+        address = m.arg(1) & _mask(m)
+        name = ""
+        if address:
+            raw = _wide(m, address) if wide else _ansi(m, address)
+            name = raw.decode("utf-16-le" if wide else "latin-1", "replace")
+        key = _normal(name)
+        if (m.arg(0) & 0xFFFF_FFFF) == HKEY_LOCAL_MACHINE and key in VM_KEYS:
+            _observe(m, world.REGISTRY_CHECK, f"opens HKLM\\{name}")
+            if _arch(m).bits == 32 and not m.arg(3) & KEY_WOW64_64KEY:
+                raise StubDeclined("a 32-bit view of the key, which WOW64 "
+                                   "redirects")
+            if world.variant_of(m.arena) == world.VIRTUAL:
+                out = m.arg(4) & _mask(m)
+                m.write(out, VM_KEY_HANDLE.to_bytes(_arch(m).word, "little"))
+                m.set_return(ERROR_SUCCESS)
+                return
+        m.set_return(ERROR_FILE_NOT_FOUND)
+    return stub
+
+
+def opened_key(handle: int) -> bool:
+    return handle == VM_KEY_HANDLE
+
+
+def _get_file_attributes(wide: bool):
+    def stub(m) -> None:
+        """DWORD GetFileAttributes(path). A VM's driver files: there on a
+        virtual machine (archive), absent elsewhere. Any other path is
+        not known here."""
+        address = m.arg(0) & _mask(m)
+        raw = _wide(m, address) if wide else _ansi(m, address)
+        path = raw.decode("utf-16-le" if wide else "latin-1", "replace")
+        if _normal(path) not in VM_FILES:
+            raise StubDeclined(f"whether {path!r} exists is not known here")
+        _observe(m, world.FILE_CHECK, f"asks whether {path} exists")
+        if _arch(m).bits == 32:
+            raise StubDeclined("a 32-bit view of System32, which WOW64 "
+                               "redirects")
+        if world.variant_of(m.arena) == world.VIRTUAL:
+            m.set_return(FILE_ATTRIBUTE_ARCHIVE)
+        else:
+            _set_last_error(m, ERROR_FILE_NOT_FOUND)
+            m.set_return(INVALID_FILE_ATTRIBUTES)
+    return stub
+
+
+# --- the network card ----------------------------------------------------------------
+
+# IP_ADAPTER_INFO, from the SDK header: size, IP_ADDR_STRING's size, and the
+# offsets of Description, AddressLength, Address, Index, Type, DhcpEnabled,
+# IpAddressList, GatewayList, DhcpServer.
+ADAPTER_LAYOUT = {64: (704, 48, 272, 404, 408, 416, 420, 424, 440, 488, 536),
+                  32: (640, 40, 268, 400, 404, 412, 416, 420, 428, 468, 508)}
+ADAPTER_NAME = "{2B3C4D5E-6F70-4182-93A4-B5C6D7E8F901}"
+CLEAN_CARD = ("Intel(R) Ethernet Connection (7) I219-V",
+              bytes.fromhex("001B2154A3C7"))
+VM_CARD = ("Intel(R) 82574L Gigabit Network Connection",
+           bytes.fromhex("000C295A1B7E"))
+MIB_IF_TYPE_ETHERNET = 6
+
+
+def card(variant: str) -> tuple:
+    return VM_CARD if variant == world.VIRTUAL else CLEAN_CARD
+
+
+@windows(2)
+def get_adapters_info(m) -> None:
+    """ULONG GetAdaptersInfo(PIP_ADAPTER_INFO info, PULONG size). One
+    Ethernet card; a buffer too small gets the size and
+    ERROR_BUFFER_OVERFLOW, as documented."""
+    bits = _arch(m).bits
+    (size, _, description, length, address, index, kind, dhcp,
+     ip_list, gateway, server) = ADAPTER_LAYOUT[bits]
+    _observe(m, world.ADAPTER_CHECK, "reads the network card")
+    out, size_at = m.arg(0) & _mask(m), m.arg(1) & _mask(m)
+    if size_at == 0:
+        m.set_return(87)                              # ERROR_INVALID_PARAMETER
+        return
+    given = int.from_bytes(m.read(size_at, 4), "little")
+    if out == 0 or given < size:
+        m.write(size_at, size.to_bytes(4, "little"))
+        m.set_return(ERROR_BUFFER_OVERFLOW)
+        return
+    name, mac = card(world.variant_of(m.arena))
+    block = bytearray(size)
+    w = 8 if bits == 64 else 4
+    block[w:w + 4] = (1).to_bytes(4, "little")                       # ComboIndex
+    block[w + 4:w + 4 + len(ADAPTER_NAME)] = ADAPTER_NAME.encode()
+    block[description:description + len(name)] = name.encode()
+    block[length:length + 4] = (6).to_bytes(4, "little")
+    block[address:address + 6] = mac
+    block[index:index + 4] = (1).to_bytes(4, "little")
+    block[kind:kind + 4] = MIB_IF_TYPE_ETHERNET.to_bytes(4, "little")
+    block[dhcp:dhcp + 4] = (1).to_bytes(4, "little")
+    for at, ip, mask in ((ip_list, "192.168.1.23", "255.255.255.0"),
+                         (gateway, "192.168.1.1", "0.0.0.0"),
+                         (server, "192.168.1.1", "255.255.255.255")):
+        block[at + w:at + w + len(ip)] = ip.encode()
+        block[at + w + 16:at + w + 16 + len(mask)] = mask.encode()
+    m.write(out, bytes(block))
+    m.set_return(ERROR_SUCCESS)
+
+
+SYSTEM = {
+    "CreateToolhelp32Snapshot": create_toolhelp32_snapshot,
+    "Process32First": windows(2)(_process32(False, True)),
+    "Process32FirstW": windows(2)(_process32(True, True)),
+    "Process32Next": windows(2)(_process32(False, False)),
+    "Process32NextW": windows(2)(_process32(True, False)),
+    "FindWindowA": windows(2)(_find_window(False)),
+    "FindWindowW": windows(2)(_find_window(True)),
+    "RegOpenKeyExA": windows(5)(_reg_open(False)),
+    "RegOpenKeyExW": windows(5)(_reg_open(True)),
+    "GetFileAttributesA": windows(1)(_get_file_attributes(False)),
+    "GetFileAttributesW": windows(1)(_get_file_attributes(True)),
+    "GetAdaptersInfo": get_adapters_info,
+}

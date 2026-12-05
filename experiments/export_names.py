@@ -35,7 +35,7 @@ LIBS = {
 }
 DLLS = ("kernel32", "ntdll", "user32", "advapi32", "oleaut32", "ole32",
         "msvcrt", "ws2_32", "shell32", "shlwapi", "gdi32", "crypt32",
-        "bcrypt", "wininet", "winhttp", "version", "winmm")
+        "bcrypt", "wininet", "winhttp", "version", "winmm", "iphlpapi")
 OUT = Path(__file__).resolve().parent.parent / "elenchus/emulation/exports"
 
 
