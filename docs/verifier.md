@@ -286,13 +286,26 @@ processors, not being debugged, on bare metal.
   KERNELBASE.dll, ... in load and memory order; ntdll, KERNELBASE,
   KERNEL32 in initialisation order - so code that walks it to a DLL and
   the DLL's export table to a name by its hash finds the function.
-  Where the lists fall short: KERNELBASE.dll's names are not in MinGW-w64,
-  so reading its image ends the run, named; MinGW-w64's ntdll leaves out
-  the C runtime functions ntdll also exports. The program's own entry
-  says where the binary was loaded, which differs between the binary and
-  the claim's reference: a read of it (or of PEB.ImageBaseAddress) makes
-  what follows weak, as a read of invented memory is (F32). So does
-  touching a DLL whose address the function was never handed.
+  The lists can come from a Windows installation's own DLLs instead
+  (`experiments/export_names.py --windows /mnt/c/Windows`): then every
+  name is there, KERNELBASE's and ntdll's C runtime included, a forwarded
+  export's entry is its forwarder text - kernel32!HeapAlloc reads
+  "NTDLL.RtlAllocateHeap", inside the export directory, as a loader tells
+  a forwarder by - GetProcAddress follows it, the stub of the export
+  serves the function it leads to, and the world's version (the PEB's
+  OSMajorVersion, OSBuildNumber) is that Windows's. From MinGW-w64 there
+  are no forwarders, KERNELBASE's names are missing - reading its image
+  ends the run, named - and ntdll's C runtime is left out.
+- **The program (M2.1).** A claim's reference runs as the binary's
+  process: the binary's image is mapped beside it, and the PEB, the module
+  list and GetModuleHandle(NULL) say the program is the binary, at its
+  base. So a function that looks at where it was loaded, reads its own
+  headers or code, is compared in both versions' runs alike - a wrong
+  claim on it is refuted. Its headers, code and read-only data are the
+  same bytes in both; its writable data, as before, is weak in the
+  reference's run (EQ18). Where the two images overlap the reference runs
+  as its own process, and such a look is weak instead. A DLL touched at
+  an address nothing handed the function is weak too.
 
 What the function does to see any of it - every read of the process
 block, every cpuid and rdtsc, every call of a debugger, timing or

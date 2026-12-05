@@ -354,7 +354,16 @@ no documented answer, and says exactly what it was.
   function - the walk takes about 97,000 - so a claim none of whose
   inputs was judged on its own path, and some ran out, now probes one
   input at 1,000,000 and, if both versions finish, is judged at that; a
-  survival on forced paths alone no longer stands in for it. The smoke
+  survival on forced paths alone no longer stands in for it.
+  *M2.1, the same day:* what M2 had to excuse, served. A claim's reference
+  runs as the binary's process - the binary's image beside it, the PEB,
+  module list and GetModuleHandle(NULL) naming the binary - so a function
+  reading where it was loaded or its own headers is compared, not weak: a
+  wrong claim on its own PE header, inconclusive before, is refuted. And
+  the export lists can be read from a real Windows's DLLs
+  (`export_names.py --windows`), bringing KERNELBASE, ntdll's C runtime,
+  forwarders (followed, the forwarding export's stub serving the target)
+  and that Windows's version for the world. The smoke
   test, on both targets: true claims unchanged, 0 refuted, and more wrong
   ones refuted: mutants 61 -> 63 on x86-64, 60 -> 62 on x86.
 - M3. Two worlds: a function that looked (debugger, clock, VM) is run
