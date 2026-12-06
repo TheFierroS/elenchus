@@ -421,7 +421,9 @@ WRONG = {"resolved": ("(int)f() + n", "(int)f() - n"),
          # of where it was loaded, and of its own headers, is compared: a
          # wrong claim on it falls instead of surviving as invented.
          "own_header": ("NumberOfSections * 10", "NumberOfSections * 11"),
-         "own_base": ("& 0xFFFF) +", "& 0xFFF) +")}
+         # Not a mask of the base: whether two masks differ depends on
+         # where the image was based, which the build's path decides.
+         "own_base": ("(base == (ULONG_PTR)", "(base != (ULONG_PTR)")}
 
 
 @pytest.mark.parametrize("target, compiler", TARGETS)
