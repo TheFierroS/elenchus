@@ -57,7 +57,7 @@ THUNK_SIZE = 32              # ntdll's system-call stubs are 32 apart
 THUNK_BYTES = b"\x90" * (THUNK_SIZE - 1) + b"\xC3"
 
 PROGRAM_NAME = "program.exe"
-PROGRAM_PATH = "C:\\Users\\Public\\program.exe"
+PROGRAM_PATH = world.PROGRAM_PATH
 SYSTEM32 = "C:\\Windows\\System32\\"
 # The base names as Windows 10's loader records them.
 BASE_NAMES = {"ntdll.dll": "ntdll.dll", "kernel32.dll": "KERNEL32.DLL",
@@ -604,6 +604,14 @@ def stub_name(arch: Arch, name: str) -> str:
 def _index(arch_name: str, bits: int, module: str) -> dict:
     lay = _layout(arch_name, bits, module)
     return {} if lay is None else {n: i for i, n in enumerate(lay.names)}
+
+
+def full_name(module: str) -> str:
+    """The module's path as the loader's list holds it (ldr) - what
+    GetModuleFileName returns. "program" is the program."""
+    if module == "program":
+        return PROGRAM_PATH
+    return SYSTEM32 + BASE_NAMES.get(module, module)
 
 
 def name_at(arch: Arch, address: int) -> tuple | None:

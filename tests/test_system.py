@@ -370,3 +370,112 @@ def test_a_claim_that_drops_a_trace_check_falls_on_that_machine(
     wrong = verify(SOURCE.replace(old, new))
     assert wrong["verdict"] == "refuted", wrong["reason"]
     assert wrong["world"] == dropped
+
+
+# ------------------------------------------------------- M5.3
+
+
+def test_no_world_has_virtualboxs_tray_window():
+    for variant in (world.CLEAN, world.DEBUGGED, world.VIRTUAL):
+        m = _in(variant)
+        m.put(S, b"VBoxTrayToolWndClass\0")
+        assert m.call("FindWindowA", S, 0) == 0
+        m.put(S, b"VBoxTrayToolWnd\0")
+        assert m.call("FindWindowA", 0, S) == 0
+
+
+@pytest.mark.parametrize("arch", ARCHES)
+def test_the_process_parameters_hold_the_path_and_command_line(arch):
+    lay = world.layout(arch)
+    block = world.image(arch, 0x400000)
+    pointer = int.from_bytes(block[world.PEB_OFFSET + (0x20 if arch.bits == 64
+                                                       else 0x10):][:arch.word],
+                             "little")
+    assert pointer == world.params_address(arch)
+    params = pointer - lay.base
+    for name, text in (("ImagePathName", world.PROGRAM_PATH),
+                       ("CommandLine", world.COMMAND_LINE)):
+        field = params + world.PARAMS_FIELDS[arch.bits][name]
+        length = int.from_bytes(block[field:field + 2], "little")
+        buffer = int.from_bytes(block[field + arch.word:field + 2 * arch.word],
+                                "little") - lay.base
+        assert block[buffer:buffer + length].decode("utf-16-le") == text
+    wide = world.command_line_address(arch, True) - lay.base
+    assert block[wide:wide + 2 * len(world.COMMAND_LINE)].decode(
+        "utf-16-le") == world.COMMAND_LINE
+    ansi = world.command_line_address(arch, False) - lay.base
+    assert block[ansi:ansi + len(world.COMMAND_LINE) + 1] == \
+        world.COMMAND_LINE.encode() + b"\0"
+    m = Machine(arch=arch)
+    assert m.call("GetCommandLineW") == world.command_line_address(arch, True)
+    assert m.call("GetCommandLineA") == world.command_line_address(arch, False)
+
+
+@pytest.mark.parametrize("arch", ARCHES)
+def test_get_module_file_name_says_the_loaders_paths(arch):
+    from elenchus.emulation.winapi import module_handle
+    m = Machine(arch=arch)
+    m.arena.state["program"] = (0x400000, False)
+    assert m.call("GetModuleFileNameA", 0, S, 260) == len(world.PROGRAM_PATH)
+    assert m.read(S, len(world.PROGRAM_PATH) + 1) == \
+        world.PROGRAM_PATH.encode() + b"\0"
+    kernel32 = module_handle(m, "kernel32.dll")
+    count = m.call("GetModuleFileNameW", kernel32, S, 260)
+    assert m.read(S, 2 * count).decode("utf-16-le").lower() == \
+        "c:\\windows\\system32\\kernel32.dll"
+    # Too small: cut, terminated, the size returned, ERROR_INSUFFICIENT_BUFFER.
+    assert m.call("GetModuleFileNameA", 0, S, 6) == 6
+    assert m.read(S, 6) == b"C:\\Us\0" and last_error(m) == 122
+
+
+@pytest.mark.parametrize("arch", ARCHES)
+def test_get_adapters_addresses_lists_the_card_and_loopback(arch):
+    import struct
+    bits, w = arch.bits, arch.word
+    a = system.ADDRESSES_LAYOUT[bits]
+    m = Machine(arch=arch)
+    size_at, out = 0x40000, 0x50000
+    m.put(size_at, (0).to_bytes(4, "little"))
+    assert m.call("GetAdaptersAddresses", 0, 0, 0, 0, size_at) == 111
+    need = int.from_bytes(m.read(size_at, 4), "little")
+    flags = system.GAA_FLAG_INCLUDE_PREFIX | system.GAA_FLAG_INCLUDE_GATEWAYS
+    m.call("GetAdaptersAddresses", 0, flags, 0, 0, size_at)
+    need = int.from_bytes(m.read(size_at, 4), "little")
+    assert m.call("GetAdaptersAddresses", 0, flags, 0, out, size_at) == 0
+
+    def word(address):
+        return int.from_bytes(m.read(address, w), "little")
+
+    def wide(address):
+        data = b""
+        while (pair := m.read(address + len(data), 2)) != b"\0\0":
+            data += pair
+        return data.decode("utf-16-le")
+
+    def ipv4(socket_address):
+        sockaddr = word(socket_address)
+        return tuple(m.read(sockaddr + 4, 4))
+
+    first = out
+    second = word(first + a["next"])
+    assert word(second + a["next"]) == 0
+    assert wide(word(first + a["friendly"])) == "Ethernet"
+    assert m.read(first + a["mac"], 6) == system.card(world.CLEAN)[1]
+    assert int.from_bytes(m.read(first + a["mac_length"], 4), "little") == 6
+    unicast = word(first + a["unicast"])
+    assert ipv4(unicast + system.UNICAST[bits][1]) == (192, 168, 1, 23)
+    assert m.read(unicast + system.UNICAST[bits][2], 1) == bytes([24])
+    gateway = word(first + a["gateway"])
+    assert ipv4(gateway + system.LISTED[bits][1]) == (192, 168, 1, 1)
+    prefixes, prefix = [], word(first + a["prefix"])
+    while prefix:
+        length = struct.unpack_from("<I", m.read(prefix + system.PREFIX[bits][2],
+                                                 4))[0]
+        prefixes.append((ipv4(prefix + system.PREFIX[bits][1]), length))
+        prefix = word(prefix + 8)
+    assert prefixes[0] == ((192, 168, 1, 0), 24) and len(prefixes) == 5
+    assert int.from_bytes(m.read(second + a["kind"], 4), "little") == 24
+    assert int.from_bytes(m.read(second + a["mac_length"], 4), "little") == 0
+    assert need <= 4096
+    # IPv6 is off: none.
+    assert m.call("GetAdaptersAddresses", 23, 0, 0, out, size_at) == 232

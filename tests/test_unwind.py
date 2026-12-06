@@ -91,10 +91,11 @@ def test_an_epilog_is_finished_not_unwound():
 # outer: __try { inner() } __except (1) { return rbx + 1000 } - rbx set to 7
 # before the call; inner (pushes rbx, sets 99) divides by zero, or calls a
 # leaf with no unwind data that does. The unwind must give rbx back as 7.
-# shielded: inner's division under a __finally of its own - unwinding to
-# outer's __except would run it: declined.
+# shielded: the division under a __finally of its own (it adds 500 to
+# `counted`), which unwinding to outer's __except runs first.
 FRAMES = r"""
 #include <windows.h>
+int counted;
 __asm__(
 "    .text\n"
 "    .globl outer\n    .def outer; .scl 2; .type 32; .endef\n"
@@ -116,6 +117,7 @@ __asm__(
 "8:  call shielded\n"
 "    jmp 2b\n"
 "3:  lea 1000(%rbx), %eax\n"
+"    add counted(%rip), %eax\n"
 "    add $32, %rsp\n    pop %rbx\n    ret\n"
 "    .seh_handler __C_specific_handler, @except\n"
 "    .seh_handlerdata\n"
@@ -148,10 +150,12 @@ __asm__(
 "    .seh_handler __C_specific_handler, @except, @unwind\n"
 "    .seh_handlerdata\n"
 "    .long 1\n"
-"    .rva 4b, 5b, 6b\n"
+"    .rva 4b, 5b, 9f\n"
 "    .long 0\n"
 "    .text\n"
 "    .seh_endproc\n"
+"9:  addl $500, counted(%rip)\n"
+"    ret\n"
 );
 """
 
@@ -185,12 +189,16 @@ def test_an_exception_in_a_callee_reaches_the_callers_try(tmp_path, argument):
     assert any("unwound through 1 frame" in w for w in said), said
 
 
-def test_a_finally_on_the_way_is_declined(tmp_path):
+def test_a_finally_on_the_way_runs_first(tmp_path):
     from elenchus.emulation.harness import Status
     dll, symbols = _assembled(tmp_path, FRAMES, "frames")
     outcome = _run(dll, symbols["outer"], "pe-x86_64-win64", ("2",)).runs[0]
-    assert outcome.status is Status.EXCEPTION
-    assert "__finally" in outcome.detail
+    assert outcome.status is Status.COMPLETED, outcome.detail
+    assert outcome.ret_int & 0xFFFF_FFFF == 1507
+    said = [o.what for o in outcome.observations]
+    assert "its __finally block runs, unwinding" in said
+    assert said.index("its __finally block runs, unwinding") < \
+        said.index("its __except block runs")
 
 
 WALK = r"""

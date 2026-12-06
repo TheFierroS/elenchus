@@ -971,7 +971,59 @@ def get_proc_address(m) -> None:
     m.set_return(address)
 
 
+def _get_module_file_name(wide: bool):
+    def stub(m) -> None:
+        """DWORD GetModuleFileName(HMODULE, LPTSTR buffer, DWORD size).
+        The path the loader's list holds (modules.full_name): the
+        program's for NULL or its own handle, a system DLL's for its
+        handle. Too small a buffer gets the path cut to size - 1 characters
+        and a terminator, returns size and sets ERROR_INSUFFICIENT_BUFFER,
+        as documented since Windows Vista."""
+        from elenchus.emulation.modules import full_name
+        handle = m.arg(0) & _mask(m)
+        base, elsewhere = m.arena.state.get("program", (0, True))
+        if handle == 0 or (base and handle == base):
+            if handle and elsewhere:
+                raise StubDeclined("the program's own handle, which the "
+                                   "claim's reference does not share")
+            module = "program"
+        else:
+            module = _module_of(m, handle)
+            if module is None:
+                raise StubDeclined("GetModuleFileName of a module no stub "
+                                   "loaded")
+        path = full_name(module)
+        _observe(m, world.PROCESS_BLOCK, f"asks for its module path ({path})")
+        buffer, size = m.arg(1) & _mask(m), m.arg(2) & 0xFFFF_FFFF
+        unit = 2 if wide else 1
+        if size == 0 or not buffer:
+            raise StubDeclined("GetModuleFileName with no buffer")
+        text = path[:size - 1]
+        data = text.encode("utf-16-le" if wide else "latin-1") + bytes(unit)
+        m.write(buffer, data)
+        if len(path) >= size:
+            _set_last_error(m, ERROR_INSUFFICIENT_BUFFER)
+            m.set_return(size)
+            return
+        m.set_return(len(path))
+    return stub
+
+
+def _get_command_line(wide: bool):
+    def stub(m) -> None:
+        """LPTSTR GetCommandLine(void). The process's command line, where
+        the parameters hold it (W) or kernelbase's ANSI copy (A): the
+        program started from Explorer, its quoted path."""
+        _observe(m, world.PROCESS_BLOCK, "asks for its command line")
+        m.set_return(world.command_line_address(_arch(m), wide))
+    return stub
+
+
 MODULE_FUNCTIONS = {
+    "GetModuleFileNameA": windows(3)(_get_module_file_name(False)),
+    "GetModuleFileNameW": windows(3)(_get_module_file_name(True)),
+    "GetCommandLineA": windows(0)(_get_command_line(False)),
+    "GetCommandLineW": windows(0)(_get_command_line(True)),
     "GetModuleHandleA": windows(1)(_get_module(False, False)),
     "GetModuleHandleW": windows(1)(_get_module(True, False)),
     "LoadLibraryA": windows(1)(_get_module(False, True)),
@@ -1120,7 +1172,7 @@ _exported(["GetThreadContext", "SetThreadContext", "RtlUnwind",
 _exported(["NtGetContextThread", "ZwGetContextThread", "NtSetContextThread",
            "ZwSetContextThread", "RtlUnwind", "RtlCaptureContext",
            "RtlLookupFunctionEntry", "RtlVirtualUnwind"], ("ntdll.dll",))
-_exported(["GetAdaptersInfo"], ("iphlpapi.dll",))
+_exported(["GetAdaptersInfo", "GetAdaptersAddresses"], ("iphlpapi.dll",))
 _exported(REGISTRY, ("advapi32.dll",))
 _exported(["RegOpenKeyExA", "RegOpenKeyExW"], ("advapi32.dll",))
 _exported(BSTR, ("oleaut32.dll",))

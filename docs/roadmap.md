@@ -486,9 +486,30 @@ no documented answer, and says exactly what it was.
   setting. Still silent, on purpose: int 2d (what Windows does with the
   instruction pointer after it is not documented), Heaven's Gate (64-bit
   code in a 32-bit process: the emulator runs one width per run).
-- M5.3. The process parameters (command line, image path:
-  GetCommandLine, GetModuleFileName), GetAdaptersAddresses, VirtualBox's
-  traces answered as absent in every world.
+- M5.3. *Done 6 December.* An x86-64 unwind now runs the termination
+  handlers (__finally) it leaves, innermost first, as __C_specific_handler
+  runs them, before the __except block. The process parameters
+  (RTL_USER_PROCESS_PARAMETERS: the image path and the command line, the
+  program started from Explorer) with GetCommandLineA/W and
+  GetModuleFileNameA/W (the loader list's paths; a short buffer cut as
+  documented). GetAdaptersAddresses: the Ethernet card and the loopback
+  pseudo-interface, with unicast, multicast, DNS, gateway and prefix
+  lists as the flags ask, IPv4 only (IPv6 off in the world). VirtualBox's
+  traces absent in every world (its tray window; its keys, files and
+  processes already were). The measuring kit
+  (`experiments/measure_windows/`): one program per width, run on a real
+  Windows on its own and under x64dbg, measuring what no document settles
+  - int 2d, a program's own hardware breakpoint under the debugger, an
+  I/O breakpoint, the debug registers at start, an invalid handle closed
+  under the debugger, kernel32's path in a 32-bit process, and the
+  debugger's window class and title. Its results become the worlds' data
+  in the next step, and any user can measure their own machine.
+- M5.4. Heaven's Gate: 64-bit code in a 32-bit process, on a second engine
+  sharing the memory.
+- P. Patches proved: from where the worlds part, the smallest patch that
+  makes a function behave as on a clean machine, proved so in every
+  world; a user's patch checked against a claim; a patched copy written,
+  the original untouched.
 - M6. A memory dump as the binary: a packed program's code exists only
   once it has unpacked itself, so the analyst's dump (x64dbg, Scylla) is
   loaded at its base.

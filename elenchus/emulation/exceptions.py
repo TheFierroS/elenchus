@@ -40,9 +40,11 @@ instruction at an execute breakpoint, after one that touched a data
 breakpoint's bytes - and RF in the context lets the instruction run once,
 as on the processor. GetThreadContext reads them back.
 
-Declined, named, rather than guessed: a termination handler (__finally)
-that an unwind to another frame would run on x86-64, a frame handler
-other than __C_specific_handler that unwinding would call, a handler in a
+M5.3: the termination handlers (__finally) an x86-64 unwind leaves run
+first, innermost first, as __C_specific_handler runs them.
+
+Declined, named, rather than guessed: a frame handler other than
+__C_specific_handler that unwinding would call, a handler in a
 system DLL, an I/O breakpoint, a program's own hardware breakpoint under a
 debugger (whether the debugger passes it on is its own setting), int 2d.
 In the debugged world (world.py) a breakpoint or a single-step trap is the
@@ -121,6 +123,8 @@ class Raised:
     step: tuple = ()                 # what the handler now running is
     scope: tuple = ()                # a __try being evaluated
     frames: list = field(default_factory=list)   # x64: the walk (_walk)
+    queue: list = field(default_factory=list)    # __finally blocks to run
+    pending: tuple = ()                          # then: (target, frame)
 
 
 def _registers(bits):
@@ -475,18 +479,36 @@ class Dispatcher:
         return self._next(uc)
 
     def _execute(self, uc, target):
-        """Resume at a __except block, as RtlUnwindEx gets there: the
-        frame's registers as the unwind restores them - its own stack, the
-        callee-saved registers it had - and the exception code in rax.
-        Unwinding runs the termination handlers (__finally) of the frames
-        it leaves and of the __try's own frame below the __try; any that
-        would run is declined."""
+        """Go to a __except block, as RtlUnwindEx gets there: first each
+        termination handler (__finally) the unwind leaves - those of the
+        frames it unwinds through, innermost first, then those of the
+        __try's own frame inside the __try - called as
+        __C_specific_handler calls them, (TRUE, establisher frame); then
+        the block, with the frame's registers as the unwind restores them
+        and the exception code in rax. A frame whose unwind handler is not
+        __C_specific_handler is declined."""
         raised = self.raised
         index, entries, at = raised.scope
         frame = raised.frames[index]
+        queue = []
         for inner in raised.frames[:index]:
-            self._no_termination(uc, inner, len(entries) + 256)
-        self._no_termination(uc, frame, at - 1, entries)
+            queue += self._terminations(uc, inner)
+        queue += self._terminations(uc, frame, entries[:at - 1],
+                                    target - frame["base"])
+        raised.pending = (target, index)
+        raised.queue = queue
+        return self._unwind_queue(uc)
+
+    def _unwind_queue(self, uc):
+        raised = self.raised
+        if raised.queue:
+            handler, establisher = raised.queue.pop(0)
+            self.seen.add(handler, world.EXCEPTION,
+                          "its __finally block runs, unwinding")
+            raised.step = ("termination",)
+            return self._call(uc, handler, [1, establisher])
+        target, index = raised.pending
+        frame = raised.frames[index]
         self.seen.add(target, world.EXCEPTION, "its __except block runs")
         if index:
             self.seen.add(target, world.EXCEPTION,
@@ -499,25 +521,29 @@ class Dispatcher:
         self._done(uc)
         return target
 
-    def _no_termination(self, uc, frame, before, entries=None) -> None:
-        """Decline if unwinding `frame` would run a termination handler:
-        a __finally of __C_specific_handler's covering where the frame is
-        (among its first `before` entries), or another unwind handler."""
+    def _terminations(self, uc, frame, entries=None, target=None) -> list:
+        """The termination handlers unwinding `frame` runs, in order:
+        [(handler, establisher)]. In the target frame (`target`, an RVA)
+        a __finally whose range holds the target is not left, so not run."""
         if not frame["handler"] or not frame["flags"] & UNW_FLAG_UHANDLER:
-            return
+            return []
         if not _is_c_specific(uc, frame["handler"], self.traps):
             raise Declined("unwinding would call a frame's own unwind "
-                           "handler, which is not modelled")
+                           "handler, which is not __C_specific_handler")
         if entries is None:
             data = frame["data"]
             count = int.from_bytes(uc.mem_read(data, 4), "little")
             entries = [struct.unpack("<IIII", bytes(uc.mem_read(
                 data + 4 + 16 * i, 16))) for i in range(min(count, 256))]
         offset = frame["ctx"]["rip"] - frame["base"]
-        for begin, end, _, jump in entries[:before]:
-            if jump == 0 and begin <= offset < end:
-                raise Declined("unwinding would run a __finally block, "
-                               "which is not modelled")
+        found = []
+        for begin, end, handler, jump in entries:
+            if jump != 0 or not begin <= offset < end:
+                continue
+            if target is not None and begin <= target < end:
+                continue
+            found.append((frame["base"] + handler, frame["establisher"]))
+        return found
 
     # --- a handler returned --------------------------------------------------------
 
@@ -549,6 +575,8 @@ class Dispatcher:
             if answer != CONTINUE_SEARCH:
                 raise Declined(f"a frame handler answered {answer}")
             return self._next(uc)
+        if kind == "termination":
+            return self._unwind_queue(uc)
         if kind == "scope filter":
             if signed > 0:
                 return self._execute(uc, raised.step[1])

@@ -45,6 +45,31 @@ GDT_OFFSET = 0x0000        # 32-bit only: the descriptor fs selects
 TEB_OFFSET = 0x1000        # two pages: the x64 TEB is 0x1838 bytes
 PEB_OFFSET = 0x4000
 HEAP_OFFSET = 0x5000       # the process heap's header
+PARAMS_OFFSET = 0x3000     # RTL_USER_PROCESS_PARAMETERS and its strings (M5.3)
+
+# The program, as the world has it: where it is and how it was started -
+# from Explorer, which quotes the path and adds nothing.
+PROGRAM_PATH = "C:\\Users\\Public\\program.exe"
+COMMAND_LINE = f'"{PROGRAM_PATH}"'
+# RTL_USER_PROCESS_PARAMETERS: ImagePathName and CommandLine, each a
+# UNICODE_STRING, measured from MinGW-w64's winternl.h (offsetof).
+PARAMS_FIELDS = {64: {"ImagePathName": 0x60, "CommandLine": 0x70},
+                 32: {"ImagePathName": 0x38, "CommandLine": 0x40}}
+PARAMS_STRINGS = 0x200     # in the parameters' page: the strings, wide
+ANSI_COMMAND_LINE = 0x800  # and GetCommandLineA's copy, ANSI
+
+
+def params_address(arch: Arch) -> int:
+    return arch.world_base + PARAMS_OFFSET
+
+
+def command_line_address(arch: Arch, wide: bool) -> int:
+    """Where GetCommandLineW's (the parameters' own) or GetCommandLineA's
+    (kernelbase's ANSI copy) string is."""
+    base = params_address(arch)
+    if wide:
+        return base + PARAMS_STRINGS + 2 * (len(PROGRAM_PATH) + 1)
+    return base + ANSI_COMMAND_LINE
 FS_INDEX = 7               # the GDT slot of the fs descriptor (selector 0x3B)
 SS_INDEX = 2               # a flat 32-bit stack segment (selector 0x10)
 
@@ -227,7 +252,22 @@ def image(arch: Arch, image_base: int, ldr: int = 0,
     peb("Ldr", ldr)
     if ldr_bytes:
         block[ldr_offset:ldr_offset + len(ldr_bytes)] = ldr_bytes
-    peb("ProcessParameters", 0)
+    # The process parameters: the image's path and the command line.
+    params = PARAMS_OFFSET
+    at = params + PARAMS_STRINGS
+    for name, text in (("ImagePathName", PROGRAM_PATH),
+                       ("CommandLine", COMMAND_LINE)):
+        data = text.encode("utf-16-le")
+        block[at:at + len(data)] = data
+        field = params + PARAMS_FIELDS[bits][name]
+        _put(block, field, len(data), 2)                  # Length
+        _put(block, field + 2, len(data) + 2, 2)          # MaximumLength
+        _put(block, field + (8 if bits == 64 else 4), lay.base + at,
+             8 if bits == 64 else 4)                      # Buffer
+        at += len(data) + 2
+    ansi = COMMAND_LINE.encode("latin-1")
+    block[params + ANSI_COMMAND_LINE:params + ANSI_COMMAND_LINE + len(ansi)] = ansi
+    peb("ProcessParameters", lay.base + params)
     peb("ProcessHeap", lay.heap)
     peb("NumberOfProcessors", PROCESSORS)
     peb("NtGlobalFlag", DEBUG_GLOBAL_FLAG if debugged else 0)

@@ -188,6 +188,11 @@ OTHER_TOOLS = {"ollydbg", "windbgframeclass", "id", "zeta debugger",
                "rock debugger", "obsidiangui"}
 
 
+# VirtualBox's guest tray window, class and title (al-khaser's checks): the
+# virtual machine here is VMware's, so no world has it.
+VIRTUALBOX_WINDOWS = {"vboxtraytoolwndclass", "vboxtraytoolwnd"}
+
+
 def _find_window(wide: bool):
     def stub(m) -> None:
         def text(index):
@@ -207,6 +212,9 @@ def _find_window(wide: bool):
             m.set_return(0)           # a desktop with no other windows
         elif klass is not None and klass.lower() in OTHER_TOOLS:
             m.set_return(0)
+        elif (klass or "").lower() in VIRTUALBOX_WINDOWS or \
+                (title or "").lower() in VIRTUALBOX_WINDOWS:
+            m.set_return(0)           # no world is a VirtualBox guest
         else:
             raise StubDeclined(f"which windows a {variant} machine shows")
     return stub
@@ -441,7 +449,203 @@ def get_adapters_info(m) -> None:
     m.set_return(ERROR_SUCCESS)
 
 
+# --- GetAdaptersAddresses (M5.3) -------------------------------------------------
+#
+# IP_ADAPTER_ADDRESSES and the lists it points to, measured from MinGW-w64's
+# iptypes.h (offsetof, sizeof) per width. The machine's network, as
+# GetAdaptersInfo has it: the Ethernet card (192.168.1.23/24, router and
+# DNS at 192.168.1.1) and, as Windows lists it here too, the loopback
+# pseudo-interface (127.0.0.1/8). IPv6 is off on both: no IPv6 address,
+# Ipv6IfIndex 0 - the world's choice, so no address is made up for it.
+
+ADDRESSES_LAYOUT = {
+    64: dict(size=448, next=8, name=16, unicast=24, anycast=32, multicast=40,
+             dns=48, suffix=56, description=64, friendly=72, mac=80,
+             mac_length=88, flags=92, mtu=96, kind=100, status=104,
+             prefix=176, transmit=184, receive=192, gateway=208),
+    32: dict(size=376, next=8, name=12, unicast=16, anycast=20, multicast=24,
+             dns=28, suffix=32, description=36, friendly=40, mac=44,
+             mac_length=52, flags=56, mtu=60, kind=64, status=68,
+             prefix=140, transmit=144, receive=152, gateway=164),
+}
+# Each list entry: (size, the SOCKET_ADDRESS's offset); a unicast entry
+# also OnLinkPrefixLength's and PrefixOrigin's (then SuffixOrigin, DadState,
+# ValidLifetime, PreferredLifetime, LeaseLifetime, 4 bytes each), a prefix
+# entry PrefixLength's.
+UNICAST = {64: (64, 16, 56, 32), 32: (48, 12, 44, 20)}
+PREFIX = {64: (40, 16, 32), 32: (24, 12, 20)}
+LISTED = {64: (32, 16), 32: (24, 12)}        # multicast, DNS, gateway
+SOCKADDR_IN = 16
+AF_INET, AF_UNSPEC, AF_INET6 = 2, 0, 23
+GAA_FLAG_SKIP_UNICAST, GAA_FLAG_SKIP_ANYCAST = 0x1, 0x2
+GAA_FLAG_SKIP_MULTICAST, GAA_FLAG_SKIP_DNS_SERVER = 0x4, 0x8
+GAA_FLAG_INCLUDE_PREFIX, GAA_FLAG_SKIP_FRIENDLY_NAME = 0x10, 0x20
+GAA_FLAG_INCLUDE_GATEWAYS = 0x80
+GAA_KNOWN = 0xFF
+IF_TYPE_SOFTWARE_LOOPBACK = 24
+IP_ADAPTER_DHCP_ENABLED, IP_ADAPTER_IPV4_ENABLED = 0x4, 0x80
+LOOPBACK_NAME = "{6A1B2C3D-4E5F-4061-8293-A4B5C6D7E8F9}"
+
+
+def _adapters(variant: str) -> list:
+    """The machine's interfaces, in the order Windows lists them."""
+    name, mac = card(variant)
+    return [
+        dict(name=ADAPTER_NAME, index=7, description=name, friendly="Ethernet",
+             mac=mac, flags=IP_ADAPTER_DHCP_ENABLED | IP_ADAPTER_IPV4_ENABLED,
+             mtu=1500, kind=MIB_IF_TYPE_ETHERNET, speed=1_000_000_000,
+             address=(192, 168, 1, 23), length=24,
+             prefixes=[((192, 168, 1, 0), 24), ((192, 168, 1, 23), 32),
+                       ((192, 168, 1, 255), 32), ((224, 0, 0, 0), 4),
+                       ((255, 255, 255, 255), 32)],
+             multicast=[(224, 0, 0, 1)], dns=[(192, 168, 1, 1)],
+             gateway=[(192, 168, 1, 1)],
+             origin=3, lease=86_400),           # by DHCP, leased for a day
+        dict(name=LOOPBACK_NAME, index=1,
+             description="Software Loopback Interface 1",
+             friendly="Loopback Pseudo-Interface 1", mac=b"",
+             flags=IP_ADAPTER_IPV4_ENABLED, mtu=0xFFFF_FFFF,
+             kind=IF_TYPE_SOFTWARE_LOOPBACK, speed=1_073_741_824,
+             address=(127, 0, 0, 1), length=8,
+             prefixes=[((127, 0, 0, 0), 8), ((127, 0, 0, 1), 32),
+                       ((127, 255, 255, 255), 32), ((224, 0, 0, 0), 4),
+                       ((255, 255, 255, 255), 32)],
+             multicast=[(224, 0, 0, 1)], dns=[], gateway=[],
+             origin=2, lease=0xFFFF_FFFF),      # well known, for ever
+    ]
+
+
+def addresses_block(bits: int, base: int, variant: str, flags: int) -> bytes:
+    """The adapters' structures and everything they point to, laid out
+    from `base` as one block - GetAdaptersAddresses's buffer."""
+    w = 8 if bits == 64 else 4
+    a = ADDRESSES_LAYOUT[bits]
+    block = bytearray()
+
+    def take(size):
+        at = (len(block) + 7) & ~7
+        block.extend(bytes(at + size - len(block)))
+        return at
+
+    def put(at, value, size=None):
+        size = size or w
+        block[at:at + size] = (value & ((1 << 8 * size) - 1)).to_bytes(
+            size, "little")
+
+    def text(value, wide):
+        data = value.encode("utf-16-le" if wide else "latin-1") + bytes(
+            2 if wide else 1)
+        at = take(len(data))
+        block[at:at + len(data)] = data
+        return base + at
+
+    def sockaddr(address):
+        at = take(SOCKADDR_IN)
+        put(at, AF_INET, 2)
+        block[at + 4:at + 8] = bytes(address)
+        return base + at
+
+    def chain(items, layout, fill=None):
+        """A linked list: [(address, extra)], returns the first's address."""
+        first, previous = 0, None
+        for address, extra in items:
+            size, socket = layout[:2]
+            at = take(size)
+            put(at, size, 4)                              # Length
+            put(at + socket, sockaddr(address))
+            put(at + socket + w, SOCKADDR_IN, 4)
+            if fill is not None:
+                fill(at, extra)
+            if previous is None:
+                first = base + at
+            else:
+                put(previous + 8, base + at)              # Next
+            previous = at
+        return first
+
+    adapters = _adapters(variant)
+    heads = [take(a["size"]) for _ in adapters]
+    for i, (at, adapter) in enumerate(zip(heads, adapters)):
+        put(at, a["size"], 4)                             # Length
+        put(at + 4, adapter["index"], 4)                  # IfIndex
+        if i + 1 < len(heads):
+            put(at + a["next"], base + heads[i + 1])
+        put(at + a["name"], text(adapter["name"], False))
+        if not flags & GAA_FLAG_SKIP_UNICAST:
+            def unicast(entry, length, adapter=adapter):
+                u = UNICAST[bits]
+                origin, lease = adapter["origin"], adapter["lease"]
+                put(entry + u[3], origin, 4)              # PrefixOrigin
+                put(entry + u[3] + 4, origin, 4)          # SuffixOrigin
+                put(entry + u[3] + 8, 4, 4)               # DadState: preferred
+                for i in (12, 16, 20):                    # the lifetimes
+                    put(entry + u[3] + i, lease, 4)
+                put(entry + u[2], length, 1)              # OnLinkPrefixLength
+            put(at + a["unicast"], chain(
+                [(adapter["address"], adapter["length"])], UNICAST[bits],
+                unicast))
+        if not flags & GAA_FLAG_SKIP_MULTICAST:
+            put(at + a["multicast"], chain(
+                [(x, None) for x in adapter["multicast"]], LISTED[bits]))
+        if not flags & GAA_FLAG_SKIP_DNS_SERVER:
+            put(at + a["dns"], chain([(x, None) for x in adapter["dns"]],
+                                     LISTED[bits]))
+        put(at + a["suffix"], text("", True))
+        put(at + a["description"], text(adapter["description"], True))
+        put(at + a["friendly"], text(
+            "" if flags & GAA_FLAG_SKIP_FRIENDLY_NAME else adapter["friendly"],
+            True))
+        block[at + a["mac"]:at + a["mac"] + len(adapter["mac"])] = adapter["mac"]
+        put(at + a["mac_length"], len(adapter["mac"]), 4)
+        put(at + a["flags"], adapter["flags"], 4)
+        put(at + a["mtu"], adapter["mtu"], 4)
+        put(at + a["kind"], adapter["kind"], 4)
+        put(at + a["status"], 1, 4)                       # IfOperStatusUp
+        put(at + a["transmit"], adapter["speed"], 8)
+        put(at + a["receive"], adapter["speed"], 8)
+        if flags & GAA_FLAG_INCLUDE_PREFIX:
+            def prefix(entry, length):
+                put(entry + PREFIX[bits][2], length, 4)
+            put(at + a["prefix"], chain(adapter["prefixes"], PREFIX[bits],
+                                        prefix))
+        if flags & GAA_FLAG_INCLUDE_GATEWAYS:
+            put(at + a["gateway"], chain(
+                [(x, None) for x in adapter["gateway"]], LISTED[bits]))
+    return bytes(block)
+
+
+@windows(5)
+def get_adapters_addresses(m) -> None:
+    """ULONG GetAdaptersAddresses(ULONG family, ULONG flags, PVOID,
+    PIP_ADAPTER_ADDRESSES, PULONG size). The machine's interfaces
+    (_adapters) with what `flags` asks for; IPv4 only, so AF_INET6 finds
+    none (ERROR_NO_DATA). A buffer too small gets the size and
+    ERROR_BUFFER_OVERFLOW, as documented. Flags past the documented
+    eight are declined."""
+    family, flags = m.arg(0) & 0xFFFF_FFFF, m.arg(1) & 0xFFFF_FFFF
+    out, size_at = m.arg(3) & _mask(m), m.arg(4) & _mask(m)
+    _observe(m, world.ADAPTER_CHECK, "reads the network adapters")
+    if family not in (AF_UNSPEC, AF_INET, AF_INET6) or not size_at:
+        m.set_return(87)                              # ERROR_INVALID_PARAMETER
+        return
+    if flags & ~GAA_KNOWN:
+        raise StubDeclined(f"GetAdaptersAddresses flags {flags:#x}")
+    if family == AF_INET6:
+        m.set_return(232)                             # ERROR_NO_DATA
+        return
+    bits, variant = _arch(m).bits, world.variant_of(m.arena)
+    need = len(addresses_block(bits, 0, variant, flags))
+    given = int.from_bytes(m.read(size_at, 4), "little")
+    if not out or given < need:
+        m.write(size_at, need.to_bytes(4, "little"))
+        m.set_return(ERROR_BUFFER_OVERFLOW)
+        return
+    m.write(out, addresses_block(bits, out, variant, flags))
+    m.set_return(ERROR_SUCCESS)
+
+
 SYSTEM = {
+    "GetAdaptersAddresses": get_adapters_addresses,
     "CreateToolhelp32Snapshot": create_toolhelp32_snapshot,
     "Process32First": windows(2)(_process32(False, True)),
     "Process32FirstW": windows(2)(_process32(True, True)),

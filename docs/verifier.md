@@ -233,6 +233,7 @@ families, each built on one tested core rather than one stub per name:
 | files | fopen, _open, _close, _write | a file system with no files: opening fails with ENOENT; handles 0-2 exist |
 | Windows: process | GetLastError, SetLastError, GetCurrentProcess/Thread(Id), CloseHandle, Sleep(Ex), IsDebuggerPresent, CheckRemoteDebuggerPresent | the last error in the TEB; pseudo-handles; an undebugged machine |
 | Windows: ntdll | NtQueryInformationProcess, NtClose, NtAllocate/Free/ProtectVirtualMemory, NtDelayExecution, NtQueryPerformanceCounter, NtSetInformationThread (Zw too) | this process and thread only; ProcessBasicInformation and ProcessDebugPort; ThreadHideFromDebugger; called or reached by a system call (M5.1) |
+| Windows: the process (M5.3) | GetCommandLineA/W, GetModuleFileNameA/W, GetAdaptersAddresses | the world's process and network, `world.py`, `system.py` |
 | Windows: context, unwind (M5.2) | GetThreadContext, SetThreadContext, NtGet/SetContextThread, RtlUnwind (x86), RtlCaptureContext, RtlLookupFunctionEntry, RtlVirtualUnwind (x64) | this thread's debug registers only; `exceptions.py`, `unwind.py` |
 | Windows: traces (M3.1) | CreateToolhelp32Snapshot, Process32First/Next(W), FindWindowA/W, RegOpenKeyExA/W, GetFileAttributesA/W, GetAdaptersInfo | per world, `system.py`; files from a stock Windows's listing (M5.1) |
 | Windows: time | GetTickCount(64), QueryPerformanceCounter/Frequency, GetSystemTime(Precise)AsFileTime, timeGetTime | one clock (the world's), 10 MHz |
@@ -412,7 +413,14 @@ processors, not being debugged, on bare metal.
   an executed address; after a write or read of watched bytes), RF in the
   context lets one instruction past; GetThreadContext reads them. An I/O
   breakpoint, and the program's own breakpoint under a debugger, are
-  declined.
+  declined. M5.3: the unwind runs the __finally blocks it leaves first.
+
+- **The process and the network (M5.3).** The PEB's process parameters
+  hold the image path and the command line (`world.PROGRAM_PATH`, started
+  from Explorer: the path in quotes); GetCommandLineA/W return them and
+  GetModuleFileNameA/W the loader list's paths. GetAdaptersAddresses lists
+  the Ethernet card GetAdaptersInfo has and the loopback pseudo-interface,
+  IPv4 only. VirtualBox leaves no trace in any world.
 
 What the function does to see any of it - every read of the process
 block, every cpuid and rdtsc, every call of a debugger, timing or

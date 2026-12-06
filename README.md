@@ -263,6 +263,16 @@ described in `docs/verifier.md` and `docs/experiments.md`.
 
 The name is Socrates' method: test a claim by trying to refute it.
 
+## Use
+
+Elenchus is made for security research, malware analysis, teaching, and
+understanding your own programs: verifying what a decompiler or a person
+says a function does, and how it behaves on a clean machine, under a
+debugger or in a virtual machine. Like any reverse-engineering tool it can
+be pointed at anything; what you do with it, and whether you may do it
+with a given program, is yours to answer for. Never put a malware sample
+in this repository.
+
 ## License
 
 MIT.
