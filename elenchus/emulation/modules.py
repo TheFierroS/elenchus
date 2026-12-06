@@ -128,7 +128,10 @@ def parse_list(text: str, served: set = frozenset()) -> Listed:
             ordinals[name] = ordinal
         if target:
             forwarders[name] = target
-    names |= set(served)
+    if not complete:
+        # A list that is not a Windows's own may lack a name a stub serves;
+        # a Windows's own is the whole truth, on that width.
+        names |= set(served)
     ordered = tuple(sorted(names, key=lambda n: n.encode()))
     numbered = bool(ordinals or unnamed)
     if numbered:

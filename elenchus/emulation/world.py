@@ -553,6 +553,8 @@ API_KINDS = {
     "OutputDebugStringW": DEBUGGER,
     "GetThreadContext": DEBUGGER,
     "NtGetContextThread": DEBUGGER,
+    "SetThreadContext": EXCEPTION,
+    "NtSetContextThread": EXCEPTION,
     "GetTickCount": TIMING,
     "GetTickCount64": TIMING,
     "QueryPerformanceCounter": TIMING,

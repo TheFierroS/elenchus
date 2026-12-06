@@ -68,7 +68,14 @@ def test_every_dll_fits_its_place_and_the_stubs_exports_are_in_it(arch):
                     "--windows again")
     for name, dlls in EXPORTS.items():
         for dll in dlls:
+            if modules.complete(arch, dll) and \
+                    name not in modules.names_of(arch, dll):
+                continue          # a Windows's own list: not on this width
             assert modules.export_address(arch, dll, name) is not None, name
+    # A stub's name a Windows's own list lacks is not made an export.
+    if modules.complete(X86, "ntdll.dll"):
+        assert modules.export_address(X86, "ntdll.dll",
+                                      "RtlLookupFunctionEntry") is None
 
 
 def test_unknown_names_and_places_are_not_exports():
@@ -475,8 +482,8 @@ def numbered_lists(tmp_path, monkeypatch):
 def test_the_export_table_numbers_functions_as_windows_does(arch, numbered_lists):
     pe = pefile.PE(data=modules.image(arch, "kernel32.dll"))
     exports = pe.DIRECTORY_ENTRY_EXPORT
-    # The stubs' names the list lacks are numbered after its last (11).
-    assert exports.struct.Base == 5 and exports.struct.NumberOfFunctions > 7
+    # A Windows's own list: the stubs' names it lacks are not added.
+    assert exports.struct.Base == 5 and exports.struct.NumberOfFunctions == 7
     by_ordinal = {s.ordinal: s for s in exports.symbols}
     assert by_ordinal[5].name == b"GetCurrentProcessId"
     assert by_ordinal[7].forwarder == b"NTDLL.RtlAllocateHeap"
@@ -529,4 +536,7 @@ def test_export_lists_are_read_in_every_shape():
     new = modules.parse_list("# x, from Windows 10.0.1 (System32)\n"
                              "B\t@3\nA\t@8\tNTDLL.X\n\t@4\n", {"C"})
     assert new.complete and new.numbered
-    assert new.ordinals == {"A": 8, "B": 3, "C": 9} and new.unnamed == {4: ""}
+    assert new.ordinals == {"A": 8, "B": 3} and new.unnamed == {4: ""}
+    # Not a Windows's own: a stub's name it lacks is added, numbered after.
+    other = modules.parse_list("# x\nB\t@3\nA\t@8\n", {"C"})
+    assert other.ordinals == {"A": 8, "B": 3, "C": 9}

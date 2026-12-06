@@ -1114,6 +1114,12 @@ _exported(["CreateToolhelp32Snapshot", "Process32First", "Process32FirstW",
 _exported(["FindWindowA", "FindWindowW"], ("user32.dll",))
 _exported(["AddVectoredExceptionHandler", "RemoveVectoredExceptionHandler",
            "SetUnhandledExceptionFilter", "RaiseException"], _KERNEL32)
+_exported(["GetThreadContext", "SetThreadContext", "RtlUnwind",
+           "RtlCaptureContext", "RtlLookupFunctionEntry", "RtlVirtualUnwind"],
+          _KERNEL32)
+_exported(["NtGetContextThread", "ZwGetContextThread", "NtSetContextThread",
+           "ZwSetContextThread", "RtlUnwind", "RtlCaptureContext",
+           "RtlLookupFunctionEntry", "RtlVirtualUnwind"], ("ntdll.dll",))
 _exported(["GetAdaptersInfo"], ("iphlpapi.dll",))
 _exported(REGISTRY, ("advapi32.dll",))
 _exported(["RegOpenKeyExA", "RegOpenKeyExW"], ("advapi32.dll",))

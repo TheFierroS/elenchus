@@ -632,7 +632,8 @@ def _read_xmm0_low(uc) -> int:
 class RaiseRequested(Exception):
     """A stub raises an exception (RaiseException): the run dispatches it
     as Windows would (exceptions.py). Its arguments are those of
-    Dispatcher.raise_: code, address, resume, parameters, flags, sp_after."""
+    Dispatcher.raise_: code, address, resume, parameters, flags, sp_after;
+    or "unwind" and those of Dispatcher.unwind_seh (x86's RtlUnwind)."""
 
 
 class StubDeclined(Exception):
@@ -1972,6 +1973,13 @@ def _run_in(uc, loader, address, placement, args, seed, budget, stub_resolver,
             state["status"] = Status.TIMED_OUT
             uc.emu_stop()
             return
+        if raising.armed and raising.breakpoint(addr) is not None:
+            # A hardware breakpoint (Dr0-Dr7, exceptions.py): the
+            # processor's single-step exception, before this instruction.
+            from elenchus.emulation.exceptions import SINGLE_STEP
+            state["raise"] = (SINGLE_STEP, addr, addr, (), 0, None)
+            uc.emu_stop()
+            return
         if watching:
             _watch_branch(uc, addr, size, state, decoder, force, seed,
                           input_variant)
@@ -2179,8 +2187,13 @@ def _run_in(uc, loader, address, placement, args, seed, budget, stub_resolver,
                 target = raising.returned(uc)
             else:
                 pending = state.pop("raise")
-                state["last_raise"] = pending
-                target = raising.raise_(uc, *pending[:5], sp_after=pending[5])
+                if pending[0] == "unwind":
+                    # x86's RtlUnwind (exceptions.Dispatcher.unwind_seh).
+                    target = raising.unwind_seh(uc, *pending[1:])
+                else:
+                    state["last_raise"] = pending
+                    target = raising.raise_(uc, *pending[:5],
+                                            sp_after=pending[5])
         except Declined as declined:
             state["status"] = Status.EXCEPTION
             state["detail"] = str(declined)

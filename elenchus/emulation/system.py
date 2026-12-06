@@ -42,6 +42,7 @@ PROCESSENTRY32(W) and IP_ADAPTER_INFO, per pointer width.
 
 from __future__ import annotations
 
+import struct
 from functools import cache
 
 from elenchus.emulation import world
@@ -516,6 +517,227 @@ def raise_exception(m) -> None:
     raise RaiseRequested(code, site, ret, parameters,
                          flags & 0x1, after)
 
+
+# --- the thread's context, and unwinding (M5.2) ----------------------------------
+
+CONTEXT_DEBUG_REGISTERS = 0x10
+CONTEXT_ARCH = {64: 0x10_0000, 32: 0x1_0000}     # CONTEXT_AMD64, CONTEXT_i386
+
+
+def _this_thread_context(m, function: str) -> int:
+    """The CONTEXT argument of a Get/SetThreadContext on this thread asking
+    for the debug registers alone - what anti-debugging code and
+    hardware-breakpoint hooks ask for - or a decline. Another thread, or
+    other registers - which for the running thread are whatever they
+    were inside the call - are not modelled."""
+    arch = _arch(m)
+    if m.arg(0) & _mask(m) != _mask(m) - 1:
+        raise StubDeclined(f"{function} of another thread")
+    context = m.arg(1) & _mask(m)
+    if not context:
+        raise StubDeclined(f"{function} without a context")
+    from elenchus.emulation.exceptions import CONTEXT
+    flags = int.from_bytes(m.read(context + CONTEXT[arch.bits]["flags"], 4),
+                           "little")
+    if flags & ~CONTEXT_ARCH[arch.bits] != CONTEXT_DEBUG_REGISTERS:
+        raise StubDeclined(f"{function} of registers other than the debug "
+                           f"registers (flags {flags:#x})")
+    return context
+
+
+def _debug_registers(m, context: int) -> list:
+    from elenchus.emulation.exceptions import CONTEXT
+    arch = _arch(m)
+    at = context + CONTEXT[arch.bits]["dr0"]
+    return [int.from_bytes(m.read(at + arch.word * i, arch.word), "little")
+            for i in range(6)]
+
+
+def _get_context(m) -> None:
+    context = _this_thread_context(m, "GetThreadContext")
+    raising = _dispatcher(m)
+    arch = _arch(m)
+    from elenchus.emulation.exceptions import CONTEXT
+    at = context + CONTEXT[arch.bits]["dr0"]
+    for i, value in enumerate(raising.dr + [raising.dr6, raising.dr7]):
+        m.write(at + arch.word * i, value.to_bytes(arch.word, "little"))
+    _observe(m, world.DEBUGGER, "reads its debug registers (Dr0-Dr7)")
+
+
+def _set_context(m) -> None:
+    from elenchus.emulation.exceptions import Declined
+    context = _this_thread_context(m, "SetThreadContext")
+    values = _debug_registers(m, context)
+    raising = _dispatcher(m)
+    try:
+        raising.set_debug(m._uc, values[:4], values[5])
+    except Declined as reason:
+        raise StubDeclined(str(reason))
+    raising.dr6 = values[4] | 0xFFFF_0FF0
+    _observe(m, world.EXCEPTION, "sets hardware breakpoints (Dr0-Dr7)")
+
+
+@windows(2)
+def get_thread_context(m) -> None:
+    """BOOL GetThreadContext(HANDLE thread, CONTEXT *). This thread's
+    Dr0-Dr3, Dr6, Dr7: none set unless the program set them - no world
+    here has an analyst's hardware breakpoints."""
+    _get_context(m)
+    m.set_return(1)
+
+
+@windows(2)
+def set_thread_context(m) -> None:
+    """BOOL SetThreadContext(HANDLE thread, const CONTEXT *). This
+    thread's debug registers: hardware breakpoints that fire as the
+    processor's do (exceptions.Dispatcher.set_debug)."""
+    _set_context(m)
+    m.set_return(1)
+
+
+@windows(2)
+def nt_get_context_thread(m) -> None:
+    """NTSTATUS NtGetContextThread(HANDLE, CONTEXT *): GetThreadContext's."""
+    _get_context(m)
+    m.set_return(0)
+
+
+@windows(2)
+def nt_set_context_thread(m) -> None:
+    """NTSTATUS NtSetContextThread(HANDLE, const CONTEXT *)."""
+    _set_context(m)
+    m.set_return(0)
+
+
+@windows(4)
+def rtl_unwind(m) -> None:
+    """void RtlUnwind(TargetFrame, TargetIp, ExceptionRecord, ReturnValue),
+    x86: the SEH frames above the target called to unwind and unlinked,
+    then back to the caller (exceptions.Dispatcher.unwind_seh). On x64 it
+    is RtlUnwindEx's work, not modelled."""
+    from elenchus.emulation.harness import RaiseRequested
+    arch = _arch(m)
+    if arch.bits == 64:
+        raise StubDeclined("RtlUnwind on x64 (RtlUnwindEx's unwind)")
+    sp = m.stack_pointer
+    ret = int.from_bytes(m.read(sp, 4), "little")
+    raise RaiseRequested("unwind", m.arg(0) & _mask(m), m.arg(1) & _mask(m),
+                         m.arg(2) & _mask(m), m.arg(3) & _mask(m), ret,
+                         sp + 4 + 16)
+
+
+X64_SEGMENT_CS, X64_SEGMENT_SS = 0x33, 0x2B      # x64 user mode's selectors
+
+
+@windows(1)
+def rtl_capture_context(m) -> None:
+    """void RtlCaptureContext(CONTEXT *), x64: the caller's registers as
+    they are at the call - rip its return address, rsp past it - with
+    ContextFlags saying control and integer registers only (the floating
+    point state is not captured here)."""
+    from elenchus.emulation.exceptions import CONTEXT
+    from elenchus.emulation.unwind import REGISTERS
+    arch = _arch(m)
+    if arch.bits != 64:
+        raise StubDeclined("RtlCaptureContext on 32-bit is not modelled")
+    context = m.arg(0) & _mask(m)
+    layout = CONTEXT[64]
+    regs = _dispatcher(m).regs
+    uc = m._uc
+    sp = m.stack_pointer
+    m.write(context + layout["flags"], (0x10_0003).to_bytes(4, "little"))
+    for name in REGISTERS:
+        m.write(context + layout[name], uc.reg_read(regs[name]).to_bytes(
+            8, "little"))
+    m.write(context + layout["rsp"], (sp + 8).to_bytes(8, "little"))
+    m.write(context + layout["rip"], m.read(sp, 8))
+    m.write(context + layout["eflags"],
+            (uc.reg_read(regs["eflags"]) & 0xFFFF_FFFF).to_bytes(4, "little"))
+    m.write(context + 0x38, X64_SEGMENT_CS.to_bytes(2, "little"))
+    m.write(context + 0x42, X64_SEGMENT_SS.to_bytes(2, "little"))
+
+
+def _read_of(m):
+    return lambda address, size: bytes(m._uc.mem_read(address, size))
+
+
+@windows(3)
+def rtl_lookup_function_entry(m) -> None:
+    """PRUNTIME_FUNCTION RtlLookupFunctionEntry(DWORD64 pc, PDWORD64
+    image_base, history), x64: the program's .pdata entry for pc, and
+    the image's base; NULL where no image holds it. An address in a
+    system DLL - whose tables are not modelled - is declined."""
+    from elenchus.emulation import modules, unwind
+    arch = _arch(m)
+    if arch.bits != 64:
+        raise StubDeclined("RtlLookupFunctionEntry on 32-bit")
+    pc = m.arg(0) & _mask(m)
+    if modules.module_at(arch, pc) is not None:
+        raise StubDeclined("a function table of a system DLL")
+    raising = _dispatcher(m)
+    found = unwind.lookup(_read_of(m), raising.images, pc, raising.pdata)
+    if found is None or found[1] is None:
+        m.set_return(0)
+        return
+    base_out = m.arg(1) & _mask(m)
+    if base_out:
+        m.write(base_out, found[0].to_bytes(8, "little"))
+    m.set_return(found[1][3])
+
+
+@windows(8)
+def rtl_virtual_unwind(m) -> None:
+    """PEXCEPTION_ROUTINE RtlVirtualUnwind(type, image_base, pc, function,
+    CONTEXT *, PVOID *handler_data, PDWORD64 establisher, pointers), x64:
+    one frame undone in the context (unwind.virtual_unwind); the handler
+    if it has one of `type`. The nonvolatile-register pointers are not
+    modelled: asked for, declined."""
+    from elenchus.emulation import unwind
+    from elenchus.emulation.exceptions import CONTEXT
+    arch = _arch(m)
+    if arch.bits != 64:
+        raise StubDeclined("RtlVirtualUnwind on 32-bit")
+    kind, base, pc = (m.arg(0) & 0xFFFF_FFFF, m.arg(1) & _mask(m),
+                      m.arg(2) & _mask(m))
+    entry, context = m.arg(3) & _mask(m), m.arg(4) & _mask(m)
+    data_out, frame_out = m.arg(5) & _mask(m), m.arg(6) & _mask(m)
+    if m.arg(7) & _mask(m):
+        raise StubDeclined("RtlVirtualUnwind's context pointers")
+    if not entry or not context:
+        raise StubDeclined("RtlVirtualUnwind without a function or context")
+    layout = CONTEXT[64]
+    ctx = {name: int.from_bytes(m.read(context + layout[name], 8), "little")
+           for name in unwind.REGISTERS}
+    ctx["rip"] = pc
+    function = struct.unpack("<III", m.read(entry, 12)) + (entry,)
+    try:
+        handler, data, establisher, _ = unwind.virtual_unwind(
+            _read_of(m), base, function, ctx, kind)
+    except unwind.Unwindable as reason:
+        raise StubDeclined(str(reason))
+    except Exception as error:                   # noqa: BLE001 - unmapped
+        raise StubDeclined(f"unwind data that cannot be read: {error}")
+    for name in unwind.REGISTERS + ("rip",):
+        m.write(context + layout[name], ctx[name].to_bytes(8, "little"))
+    if data_out:
+        m.write(data_out, (data or 0).to_bytes(8, "little"))
+    if frame_out:
+        m.write(frame_out, establisher.to_bytes(8, "little"))
+    m.set_return(handler or 0)
+
+
+SYSTEM.update({
+    "GetThreadContext": get_thread_context,
+    "SetThreadContext": set_thread_context,
+    "NtGetContextThread": nt_get_context_thread,
+    "ZwGetContextThread": nt_get_context_thread,
+    "NtSetContextThread": nt_set_context_thread,
+    "ZwSetContextThread": nt_set_context_thread,
+    "RtlUnwind": rtl_unwind,
+    "RtlCaptureContext": rtl_capture_context,
+    "RtlLookupFunctionEntry": rtl_lookup_function_entry,
+    "RtlVirtualUnwind": rtl_virtual_unwind,
+})
 
 SYSTEM.update({
     "AddVectoredExceptionHandler": add_vectored_exception_handler,

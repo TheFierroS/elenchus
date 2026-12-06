@@ -233,6 +233,7 @@ families, each built on one tested core rather than one stub per name:
 | files | fopen, _open, _close, _write | a file system with no files: opening fails with ENOENT; handles 0-2 exist |
 | Windows: process | GetLastError, SetLastError, GetCurrentProcess/Thread(Id), CloseHandle, Sleep(Ex), IsDebuggerPresent, CheckRemoteDebuggerPresent | the last error in the TEB; pseudo-handles; an undebugged machine |
 | Windows: ntdll | NtQueryInformationProcess, NtClose, NtAllocate/Free/ProtectVirtualMemory, NtDelayExecution, NtQueryPerformanceCounter, NtSetInformationThread (Zw too) | this process and thread only; ProcessBasicInformation and ProcessDebugPort; ThreadHideFromDebugger; called or reached by a system call (M5.1) |
+| Windows: context, unwind (M5.2) | GetThreadContext, SetThreadContext, NtGet/SetContextThread, RtlUnwind (x86), RtlCaptureContext, RtlLookupFunctionEntry, RtlVirtualUnwind (x64) | this thread's debug registers only; `exceptions.py`, `unwind.py` |
 | Windows: traces (M3.1) | CreateToolhelp32Snapshot, Process32First/Next(W), FindWindowA/W, RegOpenKeyExA/W, GetFileAttributesA/W, GetAdaptersInfo | per world, `system.py`; files from a stock Windows's listing (M5.1) |
 | Windows: time | GetTickCount(64), QueryPerformanceCounter/Frequency, GetSystemTime(Precise)AsFileTime, timeGetTime | one clock (the world's), 10 MHz |
 | Windows: memory | GetProcessHeap, HeapAlloc/Free/ReAlloc/Size, LocalAlloc/Free, VirtualAlloc/Free/Protect | the arena; VirtualAlloc's pages zeroed at 64 KiB |
@@ -398,6 +399,20 @@ processors, not being debugged, on bare metal.
   one, the folders WOW64 exempts the real ones - and LoadLibrary of a DLL
   that is not on disk is NULL, ERROR_MOD_NOT_FOUND; of one that is, but
   is not modelled, declined.
+
+- **Unwinding and hardware breakpoints (M5.2).** On x86-64 the
+  exception's frames are walked with their unwind data (`unwind.py`, the
+  rules of RtlVirtualUnwind), so a __try in a caller catches an exception
+  in its callee and its __except resumes with the caller's registers; a
+  __finally on the way is declined. RtlCaptureContext,
+  RtlLookupFunctionEntry and RtlVirtualUnwind use the same unwinder. x86's
+  RtlUnwind calls the SEH frames above its target to unwind and unlinks
+  them. Dr0-Dr3 and Dr7, set by SetThreadContext or in a handler's
+  context, raise EXCEPTION_SINGLE_STEP where the processor would (before
+  an executed address; after a write or read of watched bytes), RF in the
+  context lets one instruction past; GetThreadContext reads them. An I/O
+  breakpoint, and the program's own breakpoint under a debugger, are
+  declined.
 
 What the function does to see any of it - every read of the process
 block, every cpuid and rdtsc, every call of a debugger, timing or

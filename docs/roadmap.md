@@ -462,9 +462,30 @@ no documented answer, and says exactly what it was.
   WOW64's redirection included: GetFileAttributes answers from it, and
   LoadLibrary of a DLL that is not there is NULL - a sandbox's DLL, a
   VM's - and of one that is there but not modelled, declined.
-- M5.2. An exception unwound through frames (RtlVirtualUnwind over
-  .pdata; x86's RtlUnwind); hardware breakpoints set through the context
-  (Dr0-Dr3, Dr7) and GetThreadContext/SetThreadContext on this thread.
+- M5.2. *Done 6 December (`unwind.py`, `exceptions.py`, `system.py`).*
+  On x86-64 an exception is looked for frame by frame, as
+  RtlDispatchException does: each function's unwind data (.pdata,
+  UNWIND_INFO, chained info; a leaf's return address on top; an epilog
+  finished by interpreting it) undoes its frame, so an exception in a
+  callee reaches a __try in its caller, and the __except resumes there
+  with the registers the unwind restores. A __finally the unwind would run,
+  or another frame's own unwind handler, is declined. The same unwinder
+  serves RtlCaptureContext, RtlLookupFunctionEntry and RtlVirtualUnwind,
+  so a program walking its own stack gets its real frames. On x86
+  RtlUnwind calls each SEH frame above its target with the record marked
+  unwinding (MSVC's handlers run their __finally blocks so), unlinks
+  them, and returns. Hardware breakpoints: Dr0-Dr3 and Dr7, set with
+  SetThreadContext (NtSetContextThread) or in a handler's context, fire
+  as the processor's do - EXCEPTION_SINGLE_STEP before an instruction at
+  an execute breakpoint, after one that wrote (or read) a data
+  breakpoint's bytes - and RF lets the instruction run once: the
+  patchless hook (a vectored handler on a breakpoint at a function) and
+  the variable watch both run. GetThreadContext reads them back, none set
+  in any world. Declined: an I/O breakpoint, and a program's own
+  breakpoint under a debugger, whose passing it on is the debugger's own
+  setting. Still silent, on purpose: int 2d (what Windows does with the
+  instruction pointer after it is not documented), Heaven's Gate (64-bit
+  code in a 32-bit process: the emulator runs one width per run).
 - M5.3. The process parameters (command line, image path:
   GetCommandLine, GetModuleFileName), GetAdaptersAddresses, VirtualBox's
   traces answered as absent in every world.
