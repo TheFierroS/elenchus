@@ -422,6 +422,16 @@ processors, not being debugged, on bare metal.
   the Ethernet card GetAdaptersInfo has and the loopback pseudo-interface,
   IPv4 only. VirtualBox leaves no trace in any world.
 
+- **Measured, not guessed (M5.3.1).** Where no document settles what
+  Windows or a debugger does, the measuring kit
+  (`experiments/measure_windows/`) runs on a real machine, alone and under
+  x64dbg, and `exports/measured.json` holds what it saw: int 2d, which
+  exceptions x64dbg passes on, I/O breakpoints, Dr6 and Dr7 as read, an
+  invalid handle closed under the debugger, the loader's paths, the
+  kernel's build, x64dbg's windows. Anyone can measure their own machine
+  and digest it; the debugged world is x64dbg, default settings, Run at
+  each stop.
+
 What the function does to see any of it - every read of the process
 block, every cpuid and rdtsc, every call of a debugger, timing or
 dynamic-import API, every store into its own code, every step of a walk

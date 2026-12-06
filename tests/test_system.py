@@ -93,7 +93,18 @@ def test_a_window_is_looked_for_as_the_world_allows():
     m = _in(world.DEBUGGED)
     m.put(S, b"OLLYDBG\0")
     assert m.call("FindWindowA", S, 0) == 0         # not the debugger open
+    # x64dbg's windows, as the kit measured them: by class, by title.
     m.put(S, b"Qt5QWindowIcon\0")
+    assert m.call("FindWindowA", S, 0) != 0
+    m.put(S, b"X64DBG\0")
+    assert m.call("FindWindowA", 0, S) != 0
+    m32 = _in(world.DEBUGGED, X86)
+    m32.put(S, b"x32dbg\0")
+    assert m32.call("FindWindowA", 0, S) != 0
+    m32.put(S, b"x64dbg\0")
+    with pytest.raises(StubDeclined):
+        m32.call("FindWindowA", 0, S)               # not the debugger open
+    m.put(S, b"SomeToolWindow\0")
     with pytest.raises(StubDeclined):
         m.call("FindWindowA", S, 0)                  # not known: declined
 

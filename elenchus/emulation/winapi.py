@@ -181,6 +181,7 @@ def close_handle(m) -> None:
         _set_last_error(m, ERROR_INVALID_HANDLE)
         m.set_return(0)
     elif _invalid_handle(handle, m):
+        m.arena.state["error_before"] = _last_error(m)
         _set_last_error(m, ERROR_INVALID_HANDLE)
         m.set_return(0)
         _closed_invalid(m, "CloseHandle", 1)
@@ -208,15 +209,29 @@ def _invalid_handle(handle: int, m) -> bool:
 
 
 def _closed_invalid(m, function: str, slots: int) -> None:
-    """Closing a handle that is none: an error, except under a debugger,
-    where Windows raises EXCEPTION_INVALID_HANDLE (0xC0000008) - an
-    anti-debugging check the references list. A handler that continues
-    returns from the call with its error already set."""
+    """Closing a handle that is none: an error (the caller has set it),
+    except under a debugger, where Windows raises EXCEPTION_INVALID_HANDLE
+    (0xC0000008) - an anti-debugging check the references list, and the
+    measuring kit saw under x64dbg. A handler that continues returns from
+    the call with what the kit measured it returns then: on x64 the error,
+    on 32-bit (WOW64) success - CloseHandle TRUE, NtClose 0, the last
+    error untouched."""
     _observe(m, world.DEBUGGER, f"{function} of an invalid handle")
     if not _debugged(m):
         return
     from elenchus.emulation.harness import RaiseRequested
     arch = _arch(m)
+    found = world.measured().get("invalid_handle_under_debugger", {}).get(
+        str(arch.bits))
+    if found is not None:
+        if not found["raised"]:
+            return
+        if function == "CloseHandle":
+            if found["close_handle"]:
+                _set_last_error(m, m.arena.state.get("error_before", 0))
+            m.set_return(found["close_handle"])
+        else:
+            m.set_return(found["nt_close"])
     sp = m.stack_pointer
     ret = int.from_bytes(m.read(sp, arch.word), "little")
     after = sp + arch.word + (4 * slots if arch.bits == 32 else 0)

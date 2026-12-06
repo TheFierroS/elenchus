@@ -10,6 +10,11 @@ cd "$(dirname "$0")"
 DEST="${1:-}"
 if [ -z "$DEST" ]; then
     WINUSER="$(cmd.exe /c 'echo %USERNAME%' 2>/dev/null | tr -d '\r' || true)"
+    if [ -z "$WINUSER" ]; then
+        echo "The Windows user name could not be found from WSL; give the" >&2
+        echo "folder: $0 /mnt/c/Users/<you>/Downloads/elenchus-measure" >&2
+        exit 2
+    fi
     DEST="/mnt/c/Users/${WINUSER}/Downloads/elenchus-measure"
 fi
 mkdir -p "$DEST"

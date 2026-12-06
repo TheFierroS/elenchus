@@ -58,7 +58,9 @@ THUNK_BYTES = b"\x90" * (THUNK_SIZE - 1) + b"\xC3"
 
 PROGRAM_NAME = "program.exe"
 PROGRAM_PATH = world.PROGRAM_PATH
-SYSTEM32 = "C:\\Windows\\System32\\"
+# The system folder as the loader's list names it (measured: "C:\\WINDOWS\\
+# System32\\" for both widths - a 32-bit process's too, not SysWOW64).
+SYSTEM32 = world.measured().get("system32", "C:\\Windows\\System32\\")
 # The base names as Windows 10's loader records them.
 BASE_NAMES = {"ntdll.dll": "ntdll.dll", "kernel32.dll": "KERNEL32.DLL",
               "kernelbase.dll": "KERNELBASE.dll"}

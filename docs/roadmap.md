@@ -504,6 +504,25 @@ no documented answer, and says exactly what it was.
   under the debugger, kernel32's path in a 32-bit process, and the
   debugger's window class and title. Its results become the worlds' data
   in the next step, and any user can measure their own machine.
+- M5.3.1. *Done 6 December: measured.* The kit was run on Windows build
+  26300, alone and under x64dbg/x32dbg (default settings, Run at each
+  stop); `experiments/measure_windows/digest.py` turns its results
+  (`results/`) into `exports/measured.json`, which the worlds read. What
+  it settled: int 2d raises EXCEPTION_BREAKPOINT with the instruction
+  pointer past the instruction and the address one past that, under the
+  debugger as alone; x64dbg passes the program's own int3, int 2d and
+  hardware breakpoint on to its handlers - so the debugged world no
+  longer takes them, and an int3 check does not see x64dbg; an I/O
+  breakpoint is kept and never fires; Dr6 reads 0 at the start, Dr7
+  reads back with bit 10 set on x64; closing an invalid handle under the
+  debugger raises EXCEPTION_INVALID_HANDLE on both widths, and a handler
+  that continues gets the error on x64 but success on 32-bit; the
+  loader's paths are under C:\\WINDOWS\\System32 for both widths; the
+  kernel's build (26300) is past ntdll's file version (26100), and the
+  worlds report the kernel's; x64dbg's windows are Qt5QWindowIcon and
+  Qt5QWindowPopupDropShadowSaveBits, titled x64dbg (x32dbg for 32-bit),
+  which FindWindow now finds in the debugged world. Still declined under
+  the debugger: what the kit did not measure (icebp, the trap flag).
 - M5.4. Heaven's Gate: 64-bit code in a 32-bit process, on a second engine
   sharing the memory.
 - P. Patches proved: from where the worlds part, the smallest patch that

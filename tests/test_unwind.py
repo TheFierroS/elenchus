@@ -343,6 +343,58 @@ int watches(int n)
     return seen * 10 + calls;
 }
 
+#ifdef _WIN64
+#define IP(c) ((c)->Rip)
+#else
+#define IP(c) ((c)->Eip)
+#endif
+static volatile LONG_PTR int2d_gap;
+static LONG CALLBACK on_int2d(EXCEPTION_POINTERS *e)
+{
+    if (e->ExceptionRecord->ExceptionCode != EXCEPTION_BREAKPOINT)
+        return EXCEPTION_CONTINUE_SEARCH;
+    int2d_gap = (LONG_PTR)e->ExceptionRecord->ExceptionAddress
+                - (LONG_PTR)IP(e->ContextRecord);
+    IP(e->ContextRecord) += 2;                     /* past the two nops */
+    return EXCEPTION_CONTINUE_EXECUTION;
+}
+
+int kernel_debug_service(int n)
+{
+    PVOID h = AddVectoredExceptionHandler(1, on_int2d);
+    int2d_gap = 0;
+    __asm__ volatile("xor %%eax, %%eax\n int $0x2d\n nop\n nop\n"
+                     ::: "eax", "memory");
+    RemoveVectoredExceptionHandler(h);
+    return n * 10 + (int)int2d_gap;
+}
+
+int io_kept(int n)
+{
+    CONTEXT r = {0};
+    arm(0x80, 0, 1 | (2 << 16));
+    r.ContextFlags = CONTEXT_DEBUG_REGISTERS;
+    GetThreadContext(GetCurrentThread(), &r);
+    arm(0, 0, 0);
+    return (int)(r.Dr7 - (1 | (2 << 16))) + (int)r.Dr0 + n;
+}
+
+static LONG CALLBACK on_handle(EXCEPTION_POINTERS *e)
+{
+    return e->ExceptionRecord->ExceptionCode == 0xC0000008
+        ? EXCEPTION_CONTINUE_EXECUTION : EXCEPTION_CONTINUE_SEARCH;
+}
+
+int closes(int n)
+{
+    PVOID h = AddVectoredExceptionHandler(1, on_handle);
+    SetLastError(0);
+    BOOL ok = CloseHandle((HANDLE)(ULONG_PTR)0x12345678);
+    DWORD error = GetLastError();
+    RemoveVectoredExceptionHandler(h);
+    return n + ok * 100 + (int)error * 10;
+}
+
 int looks(int n)
 {
     CONTEXT c = {0};
@@ -379,8 +431,50 @@ def test_hardware_breakpoints_fire_as_the_processors_do(
         assert (world.DEBUGGER, "reads its debug registers (Dr0-Dr7)") in said
     else:
         assert any("hardware breakpoint" in w for _, w in said), said
-        # Under a debugger, whether it passes a breakpoint it did not set
-        # on to the program is its own setting: not guessed.
+        # Under x64dbg the program's own breakpoint reaches its handler,
+        # as the kit measured: the same answer as on a clean machine.
         worlds = {name: o for name, o, _ in report.worlds}
-        assert worlds[world.DEBUGGED].status is Status.EXCEPTION
-        assert "debugger" in worlds[world.DEBUGGED].detail
+        if "hardware_breakpoint" in world.measured().get("debugger_passes",
+                                                         ()):
+            debugged = worlds[world.DEBUGGED]
+            assert debugged.status is Status.COMPLETED, debugged.detail
+            assert debugged.ret_int & 0xFFFF_FFFF == expected
+
+
+# ------------------------------------------------------- as measured (M5.3)
+
+
+@pytest.mark.parametrize("target, compiler", TARGETS)
+def test_what_the_kit_measured_is_what_the_worlds_do(tmp_path, target,
+                                                     compiler):
+    """int 2d: a breakpoint one past the instruction pointer, which is past
+    the instruction; an I/O breakpoint kept, Dr7 read back with bit 10 on
+    x64; an invalid handle closed under the debugger, continued: an error
+    on x64, success on 32-bit - each as experiments/measure_windows saw on
+    a real Windows and x64dbg."""
+    from elenchus.emulation.harness import Status
+    measured = world.measured()
+    if not measured:
+        pytest.skip("no measurements here")
+    bits = "64" if "64" in target else "32"
+    gap = measured["int2d"]["address_offset"] - measured["int2d"]["ip_offset"]
+    dr7 = measured["dr7_read_or"][bits]
+    handle = measured["invalid_handle_under_debugger"][bits]
+    expected = {
+        "kernel_debug_service": {None: 30 + gap},
+        "io_kept": {None: dr7 + 0x80 + 3},
+        "closes": {None: 63, world.DEBUGGED: 3 + 100 * handle["close_handle"]
+                   + 10 * handle["error"]},
+    }
+    for function, answers in expected.items():
+        path, address = _built(tmp_path / function, target, compiler, function)
+        report = _run(path, address, target)
+        outcome = report.runs[0]
+        assert outcome.status is Status.COMPLETED, (function, outcome.detail)
+        assert outcome.ret_int & 0xFFFF_FFFF == answers[None], function
+        worlds = {name: o for name, o, _ in report.worlds}
+        for name, value in answers.items():
+            if name is None:
+                continue
+            assert worlds[name].status is Status.COMPLETED, worlds[name].detail
+            assert worlds[name].ret_int & 0xFFFF_FFFF == value, (function, name)

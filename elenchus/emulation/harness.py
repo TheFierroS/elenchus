@@ -1556,17 +1556,34 @@ def _hook_world(uc, arch, lay, state, seen, clock, ldr_fields=None,
     def interrupt(uc_, vector, _):
         pc = uc.reg_read(ip)
         raising = arena.state.get("exceptions") if arena is not None else None
-        if raising is not None and vector in dispatched and (
+        int2d = world.measured().get("int2d") if vector == 0x2D else None
+        if vector == 0x2D and (int2d is None or
+                               uc.reg_read(UC_X86_REG_EAX) & 0xFFFF_FFFF):
+            int2d = None                  # only eax 0 was measured
+        if raising is not None and (vector in dispatched or int2d) and (
                 raising.has_handlers(uc, pc) or (
-                    raising.variant == world.DEBUGGED and vector in (1, 3))):
+                    raising.variant == world.DEBUGGED and vector in (1, 3))
+                or (int2d and raising.variant == world.DEBUGGED)):
             # Raised to handlers (exceptions.py). Windows reports a
             # breakpoint at the int3, a single-step trap after the icebp, a
-            # division fault at the division.
+            # division fault at the division; int 2d as the kit measured
+            # it, a breakpoint past the instruction.
             if vector == 3:
                 address = resume = _instruction_before(uc, pc, (b"\xcc",
                                                                 b"\xcd\x03"))
+                raising.source = "int3"
             elif vector == 1:
                 address, resume = _instruction_before(uc, pc, (b"\xf1",)), pc
+                raising.source = "icebp"
+            elif int2d:
+                site = _instruction_before(uc, pc, (b"\xcd\x2d",))
+                address = site + int2d["address_offset"]
+                resume = site + int2d["ip_offset"]
+                raising.source = "int2d"
+                state["raise"] = (raising_codes.BREAKPOINT, address, resume,
+                                  (), 0, None)
+                uc.emu_stop()
+                return
             else:
                 address = resume = pc
             state["raise"] = (dispatched[vector], address, resume, (), 0, None)

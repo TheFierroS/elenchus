@@ -128,13 +128,19 @@ def test_a_handled_exception_runs_on(tmp_path, target, compiler, function,
 
 
 @pytest.mark.parametrize("target, compiler", TARGETS)
-def test_a_debugger_takes_the_breakpoint_and_the_handler_never_runs(
+def test_the_debugger_passes_the_breakpoint_on_as_measured(
         tmp_path, target, compiler):
+    """Under x64dbg, default settings, Run at each stop, the program's own
+    int3 reaches its handler (experiments/measure_windows): the same as on
+    a clean machine - an int3 check does not see x64dbg."""
+    if "int3" not in world.measured().get("debugger_passes", ()):
+        pytest.skip("not measured here")
     path, address = _built(tmp_path, target, compiler, "vectored")
-    worlds = {name: (outcome.ret_int & 0xFFFF_FFFF, part)
-              for name, outcome, part in _run(path, address, target).worlds}
-    value, part = worlds[world.DEBUGGED]
-    assert value == 3 and part is not None
+    report = _run(path, address, target)
+    worlds = {name: outcome for name, outcome, _ in report.worlds}
+    assert worlds[world.DEBUGGED].ret_int & 0xFFFF_FFFF == 103
+    assert any(o.what == "the debugger passes the exception on to its handlers"
+               for o in worlds[world.DEBUGGED].observations)
 
 
 @pytest.mark.parametrize("target, compiler", TARGETS)

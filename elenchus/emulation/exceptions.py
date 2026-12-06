@@ -43,12 +43,16 @@ as on the processor. GetThreadContext reads them back.
 M5.3: the termination handlers (__finally) an x86-64 unwind leaves run
 first, innermost first, as __C_specific_handler runs them.
 
+M5.3, measured (experiments/measure_windows, exports/measured.json): int
+2d raises EXCEPTION_BREAKPOINT with the address and instruction pointer
+the kit saw; an I/O breakpoint is kept and never fires; under x64dbg
+(default settings, Run at each stop) an int3, an int 2d and the program's
+own hardware breakpoint reach the program's handlers.
+
 Declined, named, rather than guessed: a frame handler other than
-__C_specific_handler that unwinding would call, a handler in a
-system DLL, an I/O breakpoint, a program's own hardware breakpoint under a
-debugger (whether the debugger passes it on is its own setting), int 2d.
-In the debugged world (world.py) a breakpoint or a single-step trap is the
-debugger's: it continues past it and the program's handlers never see it.
+__C_specific_handler that unwinding would call, a handler in a system DLL,
+and under the debugger any breakpoint or single-step the kit did not
+measure (icebp, the trap flag, RaiseException of one).
 """
 
 from __future__ import annotations
@@ -162,8 +166,11 @@ class Dispatcher:
         self.unwinding = None            # x86 RtlUnwind under way
         # The debug registers: Dr0-Dr3, Dr6, Dr7 (M5.2).
         self.dr = [0, 0, 0, 0]
-        self.dr6 = DR6_RESERVED
+        # Dr6 reads 0 at the start, the kit measured; after a breakpoint,
+        # its reserved bits read 1 with the breakpoint's.
+        self.dr6 = world.measured().get("dr6_at_start", DR6_RESERVED)
         self.dr7 = 0
+        self.source = None               # what raised it: int3, int2d, icebp
         self.executes = {}               # address: breakpoint index
         self.data_hooks = []
         self.hit = None                  # a data breakpoint touched
@@ -213,17 +220,19 @@ class Dispatcher:
         name = NAMES.get(code, f"exception {code:#x}")
         self.seen.add(address, world.EXCEPTION, f"raises {name}")
         hardware, self.hardware = self.hardware, False
-        if hardware and self.variant == world.DEBUGGED:
-            raise Declined("a hardware breakpoint the program set, under a "
-                           "debugger: whether it passes the exception on is "
-                           "the debugger's own setting")
+        source, self.source = self.source, None
         if self.variant == world.DEBUGGED and code in (BREAKPOINT, SINGLE_STEP):
-            # The debugger takes its own kind of exception and goes on past
-            # it; the program's handlers never see it.
+            # Under x64dbg, default settings, Run at each stop: the kit
+            # measured which of these it passes on to the program's
+            # handlers - an int3, an int 2d, a hardware breakpoint the
+            # program set. What it was not measured on is not guessed.
+            what = "hardware_breakpoint" if hardware else source
+            if what not in world.measured().get("debugger_passes", ()):
+                raise Declined(f"what the debugger does with "
+                               f"{what or name} is not measured")
             self.seen.add(address, world.DEBUGGER,
-                          "the debugger takes the exception; its handlers "
-                          "never run")
-            return resume + 1 if code == BREAKPOINT else resume
+                          "the debugger passes the exception on to its "
+                          "handlers")
         regs, w = self.regs, self.w
         sp = uc.reg_read(regs["rsp" if self.arch.bits == 64 else "esp"])
         layout_c, layout_r = CONTEXT[self.arch.bits], RECORD[self.arch.bits]
@@ -266,7 +275,7 @@ class Dispatcher:
         if self.arch.bits == 64:
             struct.pack_into("<I", block, layout["mxcsr"], 0x1F80)
         # The debug registers as they stand (M5.2).
-        for i, value in enumerate(self.dr + [self.dr6, self.dr7]):
+        for i, value in enumerate(self.dr + [self.dr6, self.dr7_read()]):
             struct.pack_into(fmt, block, layout["dr0"] + self.w * i, value)
         uc.mem_write(at, bytes(block))
 
@@ -676,7 +685,14 @@ class Dispatcher:
             kind = dr7 >> (16 + 4 * i) & 3
             length = dr7 >> (18 + 4 * i) & 3
             if kind == 2:
-                raise Declined("an I/O breakpoint (Dr7 R/W 10)")
+                # An I/O breakpoint: Windows keeps it (the kit read it
+                # back), and no user-mode instruction reaches a port, so it
+                # never fires.
+                kept = world.measured().get("io_breakpoint", {}).get(
+                    str(self.arch.bits))
+                if kept != "kept":
+                    raise Declined("an I/O breakpoint (Dr7 R/W 10)")
+                continue
             if kind == 0:
                 if length:
                     raise Declined("an execute breakpoint with a length")
@@ -701,6 +717,14 @@ class Dispatcher:
             uc.ctl_flush_tb()
         self.dr, self.dr7, self.executes = dr, dr7, executes
         self.armed = bool(executes or data or self.skip)
+
+    def dr7_read(self) -> int:
+        """Dr7 as reading it gives it back: on x64 Windows sets bit 10 of
+        a Dr7 that is not 0 (measured); on 32-bit nothing."""
+        if not self.dr7:
+            return 0
+        return self.dr7 | world.measured().get("dr7_read_or", {}).get(
+            str(self.arch.bits), 0)
 
     def breakpoint(self, address: int) -> int | None:
         """Called before each instruction while armed: the breakpoint that

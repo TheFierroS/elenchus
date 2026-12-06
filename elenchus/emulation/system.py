@@ -193,6 +193,28 @@ OTHER_TOOLS = {"ollydbg", "windbgframeclass", "id", "zeta debugger",
 VIRTUALBOX_WINDOWS = {"vboxtraytoolwndclass", "vboxtraytoolwnd"}
 
 
+def debugger_window(bits: int, klass: str | None, title: str | None) -> int:
+    """The open debugger's window FindWindow finds, as the kit measured
+    x64dbg's (x32dbg's for a 32-bit program): its class and its exact
+    title, matched as FindWindow matches them, without regard to case. A
+    window handle for it, or 0 if none matches. Its main window's title
+    names the program and the language's words, so only its class finds
+    it."""
+    windows = world.measured().get("debugger_windows", {}).get(str(bits), [])
+    for i, (known_class, known_title) in enumerate(windows):
+        if klass is not None and klass.lower() != known_class.lower():
+            continue
+        if title is not None and title.lower() != known_title.lower():
+            continue
+        if klass is None and title is None:
+            continue
+        return DEBUGGER_WINDOW + 4 * i
+    return 0
+
+
+DEBUGGER_WINDOW = 0x0001_02A4          # the window handles it is given
+
+
 def _find_window(wide: bool):
     def stub(m) -> None:
         def text(index):
@@ -210,6 +232,9 @@ def _find_window(wide: bool):
         variant = world.variant_of(m.arena)
         if variant in (world.CLEAN, world.SLOW_CLOCK):
             m.set_return(0)           # a desktop with no other windows
+        elif variant == world.DEBUGGED and (found := debugger_window(
+                _arch(m).bits, klass, title)):
+            m.set_return(found)
         elif klass is not None and klass.lower() in OTHER_TOOLS:
             m.set_return(0)
         elif (klass or "").lower() in VIRTUALBOX_WINDOWS or \
@@ -763,7 +788,7 @@ def _get_context(m) -> None:
     arch = _arch(m)
     from elenchus.emulation.exceptions import CONTEXT
     at = context + CONTEXT[arch.bits]["dr0"]
-    for i, value in enumerate(raising.dr + [raising.dr6, raising.dr7]):
+    for i, value in enumerate(raising.dr + [raising.dr6, raising.dr7_read()]):
         m.write(at + arch.word * i, value.to_bytes(arch.word, "little"))
     _observe(m, world.DEBUGGER, "reads its debug registers (Dr0-Dr7)")
 

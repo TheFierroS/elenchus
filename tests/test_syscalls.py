@@ -29,7 +29,8 @@ def test_kuser_shared_data_is_the_worlds_machine(arch):
     assert len(page) == 0x1000
     assert int.from_bytes(page[0x26C:0x270], "little") == world.OS_MAJOR
     assert int.from_bytes(page[0x260:0x264], "little") == world.OS_BUILD
-    assert page[0x30:0x30 + 20] == "C:\\Windows".encode("utf-16-le")
+    root = world.SYSTEM_ROOT.encode("utf-16-le")
+    assert page[0x30:0x30 + len(root)] == root
     assert page[0x2D4] == 0                              # no kernel debugger
     assert int.from_bytes(page[0x308:0x30C], "little") == 0   # syscall
     assert int.from_bytes(page[0x3C0:0x3C4], "little") == world.PROCESSORS

@@ -1,0 +1,42 @@
+{"bits": 64, "debugged": 0, "probe": "version", "build": 26300}
+{"bits": 64, "debugged": 0, "probe": "debug_registers", "read": 1, "dr0": "0x0", "dr1": "0x0", "dr2": "0x0", "dr3": "0x0", "dr6": "0x0", "dr7": "0x0"}
+{"bits": 64, "debugged": 0, "probe": "int3", "handled": 1, "code": "0x80000003", "address_offset": 0, "ip_offset": 0}
+{"bits": 64, "debugged": 0, "probe": "int2d", "handled": 1, "code": "0x80000003", "address_offset": 3, "ip_offset": 2}
+{"bits": 64, "debugged": 0, "probe": "hardware_breakpoint", "set": 1, "single_steps": 1, "dr6": "0xffff0ff1", "result": 2}
+{"bits": 64, "debugged": 0, "probe": "io_breakpoint", "set": 1, "error": 0, "read": 1, "dr0": "0x80", "dr7": "0x20401"}
+{"bits": 64, "debugged": 0, "probe": "invalid_handle", "close_handle": 0, "error": 6, "exception": "0x00000000", "nt_close": "0xc0000008", "nt_exception": "0x00000000"}
+{"bits": 64, "debugged": 0, "probe": "module_paths", "kernel32": "C:/WINDOWS/System32/KERNEL32.DLL", "command_line_quoted": 1}
+{"bits": 64, "debugged": 0, "probe": "done", "ok": 1}
+{"bits": 32, "debugged": 0, "probe": "version", "build": 26300}
+{"bits": 32, "debugged": 0, "probe": "debug_registers", "read": 1, "dr0": "0x0", "dr1": "0x0", "dr2": "0x0", "dr3": "0x0", "dr6": "0x0", "dr7": "0x0"}
+{"bits": 32, "debugged": 0, "probe": "int3", "handled": 1, "code": "0x80000003", "address_offset": 0, "ip_offset": 0}
+{"bits": 32, "debugged": 0, "probe": "int2d", "handled": 1, "code": "0x80000003", "address_offset": 3, "ip_offset": 2}
+{"bits": 32, "debugged": 0, "probe": "hardware_breakpoint", "set": 1, "single_steps": 1, "dr6": "0xffff0ff1", "result": 2}
+{"bits": 32, "debugged": 0, "probe": "io_breakpoint", "set": 1, "error": 0, "read": 1, "dr0": "0x80", "dr7": "0x20001"}
+{"bits": 32, "debugged": 0, "probe": "invalid_handle", "close_handle": 0, "error": 6, "exception": "0x00000000", "nt_close": "0xc0000008", "nt_exception": "0x00000000"}
+{"bits": 32, "debugged": 0, "probe": "module_paths", "kernel32": "C:/WINDOWS/System32/KERNEL32.DLL", "command_line_quoted": 1}
+{"bits": 32, "debugged": 0, "probe": "done", "ok": 1}
+{"bits": 64, "debugged": 1, "probe": "version", "build": 26300}
+{"bits": 64, "debugged": 1, "probe": "debug_registers", "read": 1, "dr0": "0x0", "dr1": "0x0", "dr2": "0x0", "dr3": "0x0", "dr6": "0x0", "dr7": "0x0"}
+{"bits": 64, "debugged": 1, "probe": "int3", "handled": 1, "code": "0x80000003", "address_offset": 0, "ip_offset": 0}
+{"bits": 64, "debugged": 1, "probe": "int2d", "handled": 1, "code": "0x80000003", "address_offset": 3, "ip_offset": 2}
+{"bits": 64, "debugged": 1, "probe": "hardware_breakpoint", "set": 1, "single_steps": 1, "dr6": "0xffff0ff1", "result": 2}
+{"bits": 64, "debugged": 1, "probe": "io_breakpoint", "set": 1, "error": 0, "read": 1, "dr0": "0x80", "dr7": "0x20401"}
+{"bits": 64, "debugged": 1, "probe": "invalid_handle", "close_handle": 0, "error": 6, "exception": "0xc0000008", "nt_close": "0xc0000008", "nt_exception": "0xc0000008"}
+{"bits": 64, "debugged": 1, "probe": "module_paths", "kernel32": "C:/WINDOWS/System32/KERNEL32.DLL", "command_line_quoted": 1}
+{"bits": 64, "debugged": 1, "probe": "window", "class": "Qt5QWindowPopupDropShadowSaveBits", "title": "x64dbg", "visible": 0}
+{"bits": 64, "debugged": 1, "probe": "window", "class": "Qt5QWindowIcon", "title": "x64dbg", "visible": 0}
+{"bits": 64, "debugged": 1, "probe": "window", "class": "Qt5QWindowIcon", "title": "measure64.exe - PID: 15548 - Modül: ntdll.dll - Thread: Ana İşlem 27976 - x64dbg", "visible": 1}
+{"bits": 64, "debugged": 1, "probe": "done", "ok": 1}
+{"bits": 32, "debugged": 1, "probe": "version", "build": 26300}
+{"bits": 32, "debugged": 1, "probe": "debug_registers", "read": 1, "dr0": "0x0", "dr1": "0x0", "dr2": "0x0", "dr3": "0x0", "dr6": "0x0", "dr7": "0x0"}
+{"bits": 32, "debugged": 1, "probe": "int3", "handled": 1, "code": "0x80000003", "address_offset": 0, "ip_offset": 0}
+{"bits": 32, "debugged": 1, "probe": "int2d", "handled": 1, "code": "0x80000003", "address_offset": 3, "ip_offset": 2}
+{"bits": 32, "debugged": 1, "probe": "hardware_breakpoint", "set": 1, "single_steps": 1, "dr6": "0xffff0ff1", "result": 2}
+{"bits": 32, "debugged": 1, "probe": "io_breakpoint", "set": 1, "error": 0, "read": 1, "dr0": "0x80", "dr7": "0x20001"}
+{"bits": 32, "debugged": 1, "probe": "invalid_handle", "close_handle": 1, "error": 0, "exception": "0xc0000008", "nt_close": "0x00000000", "nt_exception": "0xc0000008"}
+{"bits": 32, "debugged": 1, "probe": "module_paths", "kernel32": "C:/WINDOWS/System32/KERNEL32.DLL", "command_line_quoted": 1}
+{"bits": 32, "debugged": 1, "probe": "window", "class": "Qt5QWindowPopupDropShadowSaveBits", "title": "x32dbg", "visible": 0}
+{"bits": 32, "debugged": 1, "probe": "window", "class": "Qt5QWindowIcon", "title": "x32dbg", "visible": 0}
+{"bits": 32, "debugged": 1, "probe": "window", "class": "Qt5QWindowIcon", "title": "measure32.exe - PID: 5388 - Modül: ntdll.dll - Thread: Ana İşlem 17084 - x32dbg", "visible": 1}
+{"bits": 32, "debugged": 1, "probe": "done", "ok": 1}

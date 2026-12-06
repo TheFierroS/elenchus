@@ -93,7 +93,28 @@ def _os_version() -> tuple:
         return 10, 0, 19045
 
 
+def measured() -> dict:
+    """What the measuring kit found on a real Windows (M5.3,
+    experiments/measure_windows, digested into exports/measured.json):
+    where no document settles what Windows or the debugger does, the
+    worlds answer as that machine did. Empty if it is not here."""
+    global _MEASURED
+    if _MEASURED is None:
+        import json
+        from pathlib import Path
+        path = Path(__file__).resolve().parent / "exports" / "measured.json"
+        try:
+            _MEASURED = json.loads(path.read_text())
+        except (OSError, ValueError):
+            _MEASURED = {}
+    return _MEASURED
+
+
+_MEASURED = None
 OS_MAJOR, OS_MINOR, OS_BUILD = _os_version()
+# The build the kernel reports (KUSER_SHARED_DATA.NtBuildNumber, measured),
+# which a Windows update can set past ntdll's own file version.
+OS_BUILD = measured().get("windows_build", OS_BUILD)
 OS_PLATFORM = 2
 HEAP_GROWABLE = 0x2        # an undebugged process heap's Flags
 
@@ -412,7 +433,9 @@ KUSER_TIME_FIELDS = {"TickCountLowDeprecated", "InterruptTime", "SystemTime",
 # GetTickCount is TickCount * TickCountMultiplier >> 24: this multiplier
 # is the 15.625 ms tick (15.625 * 2**24).
 TICK_COUNT_MULTIPLIER = 0x0FA0_0000
-SYSTEM_ROOT = "C:\\Windows"
+# As the loader's paths show it (measured: kernel32's is under it).
+SYSTEM_ROOT = measured().get("system32", "C:\\Windows\\System32\\").rsplit(
+    "\\", 2)[0]
 PHYSICAL_PAGES = 16 << 18               # 16 GiB of 4 KiB pages
 # IsProcessorFeaturePresent's indices that this machine's CPU has, as its
 # cpuid answers them (cpuid_override: no rdrand, no hypervisor):
